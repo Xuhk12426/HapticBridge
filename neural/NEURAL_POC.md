@@ -771,3 +771,30 @@ frozen at 42 conservative source groups (21 each for DX/FX; excludes the
 previous H3 groups); no new optimization or held-out draw. The reviewer
 rechecked the reconstructed source and frozen metadata after reset.
 [Protocol](research/prototype/H4H6_N1_RESIDUAL_MECHANISM_PROTOCOL.md).
+
+## 10:43 Pacific — actual mechanism and N3 source reachability
+
+N1 isolated train-only H4/H6: 42 actual recordings, 21 separate groups each.
+Matched conditions retain partial role discrimination, but FX is attenuated
+and timing/quiet detail lost even as waveform error falls. Actual renderer
+strict322/497 parent,10/497 +200,214/497 +800; quiet13/158,1/158,7/158.
+Scalar diagnostic does not reproduce actual tactile behavior. Independent
+review supports a specific tactile-relevance preservation hypothesis before
+new architecture/capacity changes, preserving full-band signed complex
+stereo/intermediate source targets. [Actual H4/H6](research/prototype/H4H6_TRAIN_RESIDUAL_ACTUAL_DIAGNOSTIC.json).
+
+N2 ordinary matched control actual +200: 14/2,713 strict, 8/1,196 quiet,
+134/271 onsets, 11.129dB median music digital attenuation by positive
+family. Balanced same budget 4/2,713 and 0/1,196. Both fail the combined
+learning requirement; continuing preregistered +400 control comparison.
+[Result](research/prototype/N2_MIXED_CONTROL_ACTUAL_EVAL200_PAIRED.json).
+
+N3 actual native X-Capture 23/24 train objects yielded digital reference
+activation (298/24,000 hops), no artificial scale, no held-out use. Hammer
+support/timing is ambiguous and not response ground truth. LARCO actual
+one lab cycle offers complementary sustained contact pickup + acceleration,
+but coarse uncertain alignment. [N3 actual native renderer](research/prototype/n3_cross_source/XCAPTURE_NATIVE_RENDERER_ACTUAL.json).
+Neither qualifies an N3 learned enhancement; user’s fullband audio-only,
+~1M total starting-capacity and task-specific objective clarification
+recorded in the research register. No new training objective or production
+gate is silently adopted.

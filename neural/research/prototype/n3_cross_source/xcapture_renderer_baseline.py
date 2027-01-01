@@ -21,13 +21,21 @@ def contact_support(v):
         result[str(z)]=dict(threshold=threshold,support=support,starts=starts)
     return med,mad,result
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--source',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--dotnet',default='dotnet');a=p.parse_args()
-    base=Path(__file__).resolve().parent;repo=base.parents[3]
-    dll=repo/'tests/NeuralLab/bin/Release/net10.0/NeuralLab.dll';profile=repo/'tests/NeuralLab/static.json'
-    if sha(profile.read_bytes())!='dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672':raise RuntimeError('Reference profile drift')
-    pinned=json.loads((base/'xcapture-pilot-acquisition.json').read_text())
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--source',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--dotnet',default='dotnet');p.add_argument('--renderer-dll',type=Path,required=True);p.add_argument('--renderer-profile',type=Path,required=True);a=p.parse_args()
+    base=Path(__file__).resolve().parent
+    dll=a.renderer_dll.resolve(strict=True);profile=a.renderer_profile.resolve(strict=True)
+    core=dll.with_name('HapticBridge.Core.dll')
+    pins=((dll,'200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a'),
+          (core,'693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb'),
+          (profile,'dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672'))
+    if any(sha(path.read_bytes())!=digest for path,digest in pins):raise RuntimeError('Exact reference renderer identity mismatch')
+    receipt=(base/'xcapture-pilot-acquisition.json').read_bytes()
+    if sha(receipt)!='d1e3d42dff0f1b9fea200d4350565e07c566e89cc1bf1bed61ed8a1f1bc68fa4':raise RuntimeError('Frozen public train-only receipt changed')
+    pinned=json.loads(receipt)
     train=[r for r in pinned['results'] if r['plan']['split']=='train']
     if len(train)!=24 or len({r['plan']['object'] for r in train})!=24:raise ValueError('Unexpected plan')
+    if sha(json.dumps(train,sort_keys=True,separators=(',',':')).encode())!='a0c05e8aaa2daaa84e8e8c543bfc386c63439b892d0ffaad53f6aa4d9145d661':raise ValueError('Train identities no longer match the frozen private plan')
+    if (a.source/'pilot'/'sealed-dev').exists():raise ValueError('Use isolated train-only recovery directory; do not materialize sealed dev')
     rows=[]
     for r in train:
         obj=r['plan']['object'];d=a.source/'pilot'/'train'/obj
@@ -58,8 +66,8 @@ def main():
                 quiet_mic_contact_hops=int((q&support).sum()),quiet_mic_contact_with_output=int((q&support&active).sum()),
                 digital_hops_before_first_contact=int(active[:first].sum()) if first is not None else None)
         rows.append(row)
-    out=dict(scope='24 object-ID-only single hammer rig, raw native mic mono duplicated, force excitation relative support not resulting vibration/physical/controller ground truth. Fixed noise median/MAD sensitivity, no gain or target shifts, no model. Early activity and post-contact acoustic tails not asserted false effects. No sealed dev access. Per-object continuous 5s reset reference, Universal strength/device profile.',
-             renderer_sha256=sha(dll.read_bytes()),core_sha256=sha(dll.with_name('HapticBridge.Core.dll').read_bytes()),profile_sha256=sha(profile.read_bytes()),
+    out=dict(scope='24 object-ID-only single hammer rig, raw native mic mono duplicated, force excitation relative support not resulting vibration/physical/controller ground truth. Fixed noise median/MAD sensitivity, no gain or target shifts, no model. Early activity and post-contact acoustic tails not asserted false effects. No sealed dev access. Per-object continuous 5s reset reference, Universal strength/device profile. Digital reference renderer only, no physical controller or provider hardware output.',
+             renderer_sha256=sha(dll.read_bytes()),core_sha256=sha(core.read_bytes()),profile_sha256=sha(profile.read_bytes()),
              receipt_sha256=sha((base/'xcapture-pilot-acquisition.json').read_bytes()),rows=rows)
     with a.output.open('x') as f:json.dump(out,f,indent=2,allow_nan=False);f.write('\n')
 if __name__=='__main__':main()

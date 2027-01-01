@@ -1,0 +1,3763 @@
+{
+  "actual_source_files_verified": 42,
+  "checkpoint_sha256": {
+    "mixed_800": "cc7751be8baad7819ddafb7563bd27300c7dbd2b9b339cd474b67b025395cc5e",
+    "retention_parent": "d24c0d78005c8f817bc58df237bc7fedc08f1ab67c998d107b3f7d5a9cd180b9",
+    "suppression_200": "c0731413e09e2556da09df47c9a8f0bb818008705421a119ab21815c259df5c4"
+  },
+  "code_sha256": "b3802a42f98fa9e759d5c7309a7f79f7dd294fd13b5892e9d5f2f168f18a4d29",
+  "hop_mechanism": {
+    "all_active_family_macro": {
+      "mixed_800": {
+        "gain_gap_fx_minus_speech": 0.21530450779388072,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 0.5299353976797542,
+            "families": 21,
+            "hops": 2497,
+            "orthogonal_relative_family_macro": 0.005965150230647054,
+            "output_rms_family_macro": 0.013932438225659469,
+            "signed_gain_family_macro": 0.7134302750578135
+          },
+          "speech": {
+            "energy_ratio_family_macro": 0.30027598989401866,
+            "families": 21,
+            "hops": 2528,
+            "orthogonal_relative_family_macro": 0.00717507146520592,
+            "output_rms_family_macro": 0.0034799850004631912,
+            "signed_gain_family_macro": 0.4981257672639328
+          }
+        }
+      },
+      "pass_through": {
+        "gain_gap_fx_minus_speech": 0.0,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 1.0,
+            "families": 21,
+            "hops": 2497,
+            "orthogonal_relative_family_macro": 0.0,
+            "output_rms_family_macro": 0.01842921140421063,
+            "signed_gain_family_macro": 1.0
+          },
+          "speech": {
+            "energy_ratio_family_macro": 1.0,
+            "families": 21,
+            "hops": 2528,
+            "orthogonal_relative_family_macro": 0.0,
+            "output_rms_family_macro": 0.009625534718324448,
+            "signed_gain_family_macro": 1.0
+          }
+        }
+      },
+      "retention_parent": {
+        "gain_gap_fx_minus_speech": 0.29741585185770575,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 0.5204347286272799,
+            "families": 21,
+            "hops": 2497,
+            "orthogonal_relative_family_macro": 0.018563417402243737,
+            "output_rms_family_macro": 0.01728958938493761,
+            "signed_gain_family_macro": 0.6664689606143702
+          },
+          "speech": {
+            "energy_ratio_family_macro": 0.21943925058095037,
+            "families": 21,
+            "hops": 2528,
+            "orthogonal_relative_family_macro": 0.024321956873530337,
+            "output_rms_family_macro": 0.004152860192852456,
+            "signed_gain_family_macro": 0.36905310875666447
+          }
+        }
+      },
+      "suppression_200": {
+        "gain_gap_fx_minus_speech": 0.2479789725565964,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 0.4852289088833309,
+            "families": 21,
+            "hops": 2497,
+            "orthogonal_relative_family_macro": 0.00735240561722835,
+            "output_rms_family_macro": 0.013863157632595139,
+            "signed_gain_family_macro": 0.6730291458710586
+          },
+          "speech": {
+            "energy_ratio_family_macro": 0.23563653073210789,
+            "families": 21,
+            "hops": 2528,
+            "orthogonal_relative_family_macro": 0.009546592059675021,
+            "output_rms_family_macro": 0.003487091525079449,
+            "signed_gain_family_macro": 0.42505017331446215
+          }
+        }
+      },
+      "zero": {
+        "gain_gap_fx_minus_speech": 0.0,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 0.0,
+            "families": 21,
+            "hops": 2497,
+            "orthogonal_relative_family_macro": 0.0,
+            "output_rms_family_macro": 0.0,
+            "signed_gain_family_macro": 0.0
+          },
+          "speech": {
+            "energy_ratio_family_macro": 0.0,
+            "families": 21,
+            "hops": 2528,
+            "orthogonal_relative_family_macro": 0.0,
+            "output_rms_family_macro": 0.0,
+            "signed_gain_family_macro": 0.0
+          }
+        }
+      }
+    },
+    "common_support_family_macro": {
+      "mixed_800": {
+        "gain_gap_fx_minus_speech": 0.1963979981716104,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 0.5361297723769612,
+            "families": 18,
+            "hops": 1778,
+            "orthogonal_relative_family_macro": 0.00505234281127888,
+            "output_rms_family_macro": 0.005775012954650529,
+            "signed_gain_family_macro": 0.7175318892312981
+          },
+          "speech": {
+            "energy_ratio_family_macro": 0.32372311104497836,
+            "families": 19,
+            "hops": 1778,
+            "orthogonal_relative_family_macro": 0.007650479954674269,
+            "output_rms_family_macro": 0.002810516229565075,
+            "signed_gain_family_macro": 0.5211338910596877
+          }
+        }
+      },
+      "pass_through": {
+        "gain_gap_fx_minus_speech": 0.0,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 1.0,
+            "families": 18,
+            "hops": 1778,
+            "orthogonal_relative_family_macro": 0.0,
+            "output_rms_family_macro": 0.007115654517779537,
+            "signed_gain_family_macro": 1.0
+          },
+          "speech": {
+            "energy_ratio_family_macro": 1.0,
+            "families": 19,
+            "hops": 1778,
+            "orthogonal_relative_family_macro": 0.0,
+            "output_rms_family_macro": 0.006991653871494058,
+            "signed_gain_family_macro": 1.0
+          }
+        }
+      },
+      "retention_parent": {
+        "gain_gap_fx_minus_speech": 0.27846270914958016,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 0.5027920471582789,
+            "families": 18,
+            "hops": 1778,
+            "orthogonal_relative_family_macro": 0.018454762317704217,
+            "output_rms_family_macro": 0.0062252000803494955,
+            "signed_gain_family_macro": 0.6547957556550656
+          },
+          "speech": {
+            "energy_ratio_family_macro": 0.2260181337406947,
+            "families": 19,
+            "hops": 1778,
+            "orthogonal_relative_family_macro": 0.026318178204657563,
+            "output_rms_family_macro": 0.0028532920686079924,
+            "signed_gain_family_macro": 0.3763330465054855
+          }
+        }
+      },
+      "suppression_200": {
+        "gain_gap_fx_minus_speech": 0.22903326026444543,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 0.48590056611572535,
+            "families": 18,
+            "hops": 1778,
+            "orthogonal_relative_family_macro": 0.007673770224054401,
+            "output_rms_family_macro": 0.005347175714725192,
+            "signed_gain_family_macro": 0.6708795228624262
+          },
+          "speech": {
+            "energy_ratio_family_macro": 0.25281120129084583,
+            "families": 19,
+            "hops": 1778,
+            "orthogonal_relative_family_macro": 0.010143270970840754,
+            "output_rms_family_macro": 0.0025422315456489417,
+            "signed_gain_family_macro": 0.4418462625979808
+          }
+        }
+      },
+      "zero": {
+        "gain_gap_fx_minus_speech": 0.0,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 0.0,
+            "families": 18,
+            "hops": 1778,
+            "orthogonal_relative_family_macro": 0.0,
+            "output_rms_family_macro": 0.0,
+            "signed_gain_family_macro": 0.0
+          },
+          "speech": {
+            "energy_ratio_family_macro": 0.0,
+            "families": 19,
+            "hops": 1778,
+            "orthogonal_relative_family_macro": 0.0,
+            "output_rms_family_macro": 0.0,
+            "signed_gain_family_macro": 0.0
+          }
+        }
+      }
+    },
+    "matched_input_hops": 3556,
+    "matching_strata": [
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 1,
+          "speech": 1
+        },
+        "input_hops": {
+          "effects": 1,
+          "speech": 1
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          0,
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 1,
+          "speech": 0
+        },
+        "input_hops": {
+          "effects": 6,
+          "speech": 0
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": true,
+        "input_groups": {
+          "effects": 5,
+          "speech": 7
+        },
+        "input_hops": {
+          "effects": 5,
+          "speech": 7
+        },
+        "matched_per_role": 5,
+        "stratum": [
+          0,
+          1,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": true,
+        "input_groups": {
+          "effects": 3,
+          "speech": 5
+        },
+        "input_hops": {
+          "effects": 266,
+          "speech": 132
+        },
+        "matched_per_role": 132,
+        "stratum": [
+          0,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 1,
+          "speech": 2
+        },
+        "input_hops": {
+          "effects": 1,
+          "speech": 2
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          0,
+          2,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": true,
+        "input_groups": {
+          "effects": 4,
+          "speech": 5
+        },
+        "input_hops": {
+          "effects": 328,
+          "speech": 138
+        },
+        "matched_per_role": 138,
+        "stratum": [
+          0,
+          2,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 0,
+          "speech": 1
+        },
+        "input_hops": {
+          "effects": 0,
+          "speech": 1
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          1,
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 0,
+          "speech": 2
+        },
+        "input_hops": {
+          "effects": 0,
+          "speech": 9
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          1,
+          0,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": true,
+        "input_groups": {
+          "effects": 2,
+          "speech": 4
+        },
+        "input_hops": {
+          "effects": 2,
+          "speech": 4
+        },
+        "matched_per_role": 2,
+        "stratum": [
+          1,
+          1,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": true,
+        "input_groups": {
+          "effects": 5,
+          "speech": 6
+        },
+        "input_hops": {
+          "effects": 82,
+          "speech": 153
+        },
+        "matched_per_role": 82,
+        "stratum": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 1,
+          "speech": 1
+        },
+        "input_hops": {
+          "effects": 1,
+          "speech": 1
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          1,
+          2,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": true,
+        "input_groups": {
+          "effects": 4,
+          "speech": 7
+        },
+        "input_hops": {
+          "effects": 154,
+          "speech": 201
+        },
+        "matched_per_role": 154,
+        "stratum": [
+          1,
+          2,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 0,
+          "speech": 2
+        },
+        "input_hops": {
+          "effects": 0,
+          "speech": 39
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          2,
+          0,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": true,
+        "input_groups": {
+          "effects": 2,
+          "speech": 2
+        },
+        "input_hops": {
+          "effects": 3,
+          "speech": 2
+        },
+        "matched_per_role": 2,
+        "stratum": [
+          2,
+          1,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 1,
+          "speech": 0
+        },
+        "input_hops": {
+          "effects": 1,
+          "speech": 0
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          2,
+          1,
+          0,
+          2,
+          2
+        ]
+      },
+      {
+        "common_support": true,
+        "input_groups": {
+          "effects": 8,
+          "speech": 9
+        },
+        "input_hops": {
+          "effects": 206,
+          "speech": 285
+        },
+        "matched_per_role": 206,
+        "stratum": [
+          2,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": true,
+        "input_groups": {
+          "effects": 2,
+          "speech": 3
+        },
+        "input_hops": {
+          "effects": 2,
+          "speech": 3
+        },
+        "matched_per_role": 2,
+        "stratum": [
+          2,
+          2,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": true,
+        "input_groups": {
+          "effects": 5,
+          "speech": 8
+        },
+        "input_hops": {
+          "effects": 288,
+          "speech": 314
+        },
+        "matched_per_role": 288,
+        "stratum": [
+          2,
+          2,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 0,
+          "speech": 2
+        },
+        "input_hops": {
+          "effects": 0,
+          "speech": 31
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          3,
+          0,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 1,
+          "speech": 0
+        },
+        "input_hops": {
+          "effects": 1,
+          "speech": 0
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          3,
+          1,
+          0,
+          2,
+          2
+        ]
+      },
+      {
+        "common_support": true,
+        "input_groups": {
+          "effects": 8,
+          "speech": 7
+        },
+        "input_hops": {
+          "effects": 291,
+          "speech": 285
+        },
+        "matched_per_role": 285,
+        "stratum": [
+          3,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 1,
+          "speech": 0
+        },
+        "input_hops": {
+          "effects": 1,
+          "speech": 0
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          3,
+          1,
+          1,
+          2,
+          2
+        ]
+      },
+      {
+        "common_support": true,
+        "input_groups": {
+          "effects": 5,
+          "speech": 7
+        },
+        "input_hops": {
+          "effects": 367,
+          "speech": 531
+        },
+        "matched_per_role": 367,
+        "stratum": [
+          3,
+          2,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 1,
+          "speech": 0
+        },
+        "input_hops": {
+          "effects": 1,
+          "speech": 0
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          4,
+          1,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": true,
+        "input_groups": {
+          "effects": 3,
+          "speech": 4
+        },
+        "input_hops": {
+          "effects": 139,
+          "speech": 84
+        },
+        "matched_per_role": 84,
+        "stratum": [
+          4,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 1,
+          "speech": 0
+        },
+        "input_hops": {
+          "effects": 79,
+          "speech": 0
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          4,
+          1,
+          1,
+          2,
+          2
+        ]
+      },
+      {
+        "common_support": true,
+        "input_groups": {
+          "effects": 2,
+          "speech": 5
+        },
+        "input_hops": {
+          "effects": 31,
+          "speech": 253
+        },
+        "matched_per_role": 31,
+        "stratum": [
+          4,
+          2,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 1,
+          "speech": 0
+        },
+        "input_hops": {
+          "effects": 1,
+          "speech": 0
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          5,
+          1,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 2,
+          "speech": 1
+        },
+        "input_hops": {
+          "effects": 102,
+          "speech": 31
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          5,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 1,
+          "speech": 2
+        },
+        "input_hops": {
+          "effects": 135,
+          "speech": 21
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          5,
+          2,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "common_support": false,
+        "input_groups": {
+          "effects": 1,
+          "speech": 0
+        },
+        "input_hops": {
+          "effects": 3,
+          "speech": 0
+        },
+        "matched_per_role": 0,
+        "stratum": [
+          6,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "quiet_input_family_macro": {
+      "mixed_800": {
+        "gain_gap_fx_minus_speech": 0.22363193296023498,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 0.5220840075582054,
+            "families": 16,
+            "hops": 1420,
+            "orthogonal_relative_family_macro": 0.005699630395413618,
+            "output_rms_family_macro": 0.003729597992610173,
+            "signed_gain_family_macro": 0.7066534589566856
+          },
+          "speech": {
+            "energy_ratio_family_macro": 0.28741751471064164,
+            "families": 20,
+            "hops": 1911,
+            "orthogonal_relative_family_macro": 0.0070307342310920225,
+            "output_rms_family_macro": 0.0018882889695163464,
+            "signed_gain_family_macro": 0.48302152599645065
+          }
+        }
+      },
+      "pass_through": {
+        "gain_gap_fx_minus_speech": 0.0,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 1.0,
+            "families": 16,
+            "hops": 1420,
+            "orthogonal_relative_family_macro": 0.0,
+            "output_rms_family_macro": 0.005095759576664982,
+            "signed_gain_family_macro": 1.0
+          },
+          "speech": {
+            "energy_ratio_family_macro": 1.0,
+            "families": 20,
+            "hops": 1911,
+            "orthogonal_relative_family_macro": 0.0,
+            "output_rms_family_macro": 0.004840905290687544,
+            "signed_gain_family_macro": 1.0
+          }
+        }
+      },
+      "retention_parent": {
+        "gain_gap_fx_minus_speech": 0.3214102582862126,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 0.5138113665555935,
+            "families": 16,
+            "hops": 1420,
+            "orthogonal_relative_family_macro": 0.014765739831919148,
+            "output_rms_family_macro": 0.003883292463768169,
+            "signed_gain_family_macro": 0.6688580497024509
+          },
+          "speech": {
+            "energy_ratio_family_macro": 0.20977271019661545,
+            "families": 20,
+            "hops": 1911,
+            "orthogonal_relative_family_macro": 0.022843253354050654,
+            "output_rms_family_macro": 0.0016933944029830894,
+            "signed_gain_family_macro": 0.34744779141623827
+          }
+        }
+      },
+      "suppression_200": {
+        "gain_gap_fx_minus_speech": 0.2661164648998671,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 0.4819393131380232,
+            "families": 16,
+            "hops": 1420,
+            "orthogonal_relative_family_macro": 0.007420705333929541,
+            "output_rms_family_macro": 0.0035850482690116,
+            "signed_gain_family_macro": 0.6659146498318402
+          },
+          "speech": {
+            "energy_ratio_family_macro": 0.22016035417369925,
+            "families": 20,
+            "hops": 1911,
+            "orthogonal_relative_family_macro": 0.010324161875427134,
+            "output_rms_family_macro": 0.0015986474784778055,
+            "signed_gain_family_macro": 0.3997981849319731
+          }
+        }
+      },
+      "zero": {
+        "gain_gap_fx_minus_speech": 0.0,
+        "roles": {
+          "effects": {
+            "energy_ratio_family_macro": 0.0,
+            "families": 16,
+            "hops": 1420,
+            "orthogonal_relative_family_macro": 0.0,
+            "output_rms_family_macro": 0.0,
+            "signed_gain_family_macro": 0.0
+          },
+          "speech": {
+            "energy_ratio_family_macro": 0.0,
+            "families": 20,
+            "hops": 1911,
+            "orthogonal_relative_family_macro": 0.0,
+            "output_rms_family_macro": 0.0,
+            "signed_gain_family_macro": 0.0
+          }
+        }
+      }
+    },
+    "scope": "descriptive TRAIN mechanism evidence; family macro, not independent frame inference",
+    "unmatched_active_input_hops": 1469,
+    "within_corpus_family_macro": {
+      "FSD50K/Freesound": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.53672956467809,
+              "families": 18,
+              "hops": 2220,
+              "orthogonal_relative_family_macro": 0.006110659307705402,
+              "output_rms_family_macro": 0.0151423751137354,
+              "signed_gain_family_macro": 0.7166127914618727
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 18,
+              "hops": 2220,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.019914793222916675,
+              "signed_gain_family_macro": 1.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.5259912440894358,
+              "families": 18,
+              "hops": 2220,
+              "orthogonal_relative_family_macro": 0.017696242127591424,
+              "output_rms_family_macro": 0.018881561354889675,
+              "signed_gain_family_macro": 0.6669413610116259
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.4876310925636526,
+              "families": 18,
+              "hops": 2220,
+              "orthogonal_relative_family_macro": 0.00716506448677822,
+              "output_rms_family_macro": 0.015066849160481578,
+              "signed_gain_family_macro": 0.6723270394653432
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 18,
+              "hops": 2220,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        }
+      },
+      "LibriSpeech": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.3721348608812193,
+              "families": 2,
+              "hops": 113,
+              "orthogonal_relative_family_macro": 0.017208914926681723,
+              "output_rms_family_macro": 0.012964897391563706,
+              "signed_gain_family_macro": 0.5482634000190426
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 2,
+              "hops": 113,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.03354734646200826,
+              "signed_gain_family_macro": 1.0
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.3473073838143706,
+              "families": 2,
+              "hops": 113,
+              "orthogonal_relative_family_macro": 0.03604048280784879,
+              "output_rms_family_macro": 0.016327536645191463,
+              "signed_gain_family_macro": 0.5303543665270877
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.37272372560828193,
+              "families": 2,
+              "hops": 113,
+              "orthogonal_relative_family_macro": 0.011194046874244532,
+              "output_rms_family_macro": 0.015167836236714591,
+              "signed_gain_family_macro": 0.5736487113640576
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 2,
+              "hops": 113,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            }
+          }
+        }
+      },
+      "Oculus Audio Pack 01": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.4891703956897387,
+              "families": 3,
+              "hops": 277,
+              "orthogonal_relative_family_macro": 0.005092095768296968,
+              "output_rms_family_macro": 0.006672816897203916,
+              "signed_gain_family_macro": 0.694335176633459
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 3,
+              "hops": 277,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.009515720491974402,
+              "signed_gain_family_macro": 1.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.4870956358543448,
+              "families": 3,
+              "hops": 277,
+              "orthogonal_relative_family_macro": 0.0237664690501576,
+              "output_rms_family_macro": 0.007737757565225181,
+              "signed_gain_family_macro": 0.6636345582308364
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.4708158068013999,
+              "families": 3,
+              "hops": 277,
+              "orthogonal_relative_family_macro": 0.008476452399929132,
+              "output_rms_family_macro": 0.006641008465276525,
+              "signed_gain_family_macro": 0.6772417843053513
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 3,
+              "hops": 277,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        }
+      },
+      "speech-chinese-slr93-aishell3": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.28873206710141647,
+              "families": 13,
+              "hops": 1745,
+              "orthogonal_relative_family_macro": 0.00613508587335549,
+              "output_rms_family_macro": 0.002678105839507584,
+              "signed_gain_family_macro": 0.4869351881281067
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 13,
+              "hops": 1745,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.00787230806102607,
+              "signed_gain_family_macro": 1.0
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.19632635803483262,
+              "families": 13,
+              "hops": 1745,
+              "orthogonal_relative_family_macro": 0.024016983410437984,
+              "output_rms_family_macro": 0.0031574482129533396,
+              "signed_gain_family_macro": 0.33503862721784894
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.20979696453804708,
+              "families": 13,
+              "hops": 1745,
+              "orthogonal_relative_family_macro": 0.009430893525294512,
+              "output_rms_family_macro": 0.0024114262511512516,
+              "signed_gain_family_macro": 0.3939163908242281
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 13,
+              "hops": 1745,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            }
+          }
+        }
+      },
+      "speech-english-slr12-librispeech-hq": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.38621299657401353,
+              "families": 1,
+              "hops": 77,
+              "orthogonal_relative_family_macro": 0.009498095108765668,
+              "output_rms_family_macro": 0.006173922573973443,
+              "signed_gain_family_macro": 0.5966565975291653
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 1,
+              "hops": 77,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.011084408579806257,
+              "signed_gain_family_macro": 1.0
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.39903455562521467,
+              "families": 1,
+              "hops": 77,
+              "orthogonal_relative_family_macro": 0.024074430524703427,
+              "output_rms_family_macro": 0.007234385675690669,
+              "signed_gain_family_macro": 0.5877493780745354
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.3009840332263156,
+              "families": 1,
+              "hops": 77,
+              "orthogonal_relative_family_macro": 0.007552173009272321,
+              "output_rms_family_macro": 0.005608073028633952,
+              "signed_gain_family_macro": 0.5248318420297411
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 1,
+              "hops": 77,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            }
+          }
+        }
+      },
+      "speech-english-slr83-google-british-isles": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.2843592394239052,
+              "families": 5,
+              "hops": 593,
+              "orthogonal_relative_family_macro": 0.00540089189071476,
+              "output_rms_family_macro": 0.001232118347805516,
+              "signed_gain_family_macro": 0.48746005386199
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 5,
+              "hops": 593,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0043234245575303415,
+              "signed_gain_family_macro": 1.0
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.19246645689863556,
+              "families": 5,
+              "hops": 593,
+              "orthogonal_relative_family_macro": 0.02047698277360845,
+              "output_rms_family_macro": 0.0012547556630869128,
+              "signed_gain_family_macro": 0.3492310037858414
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.2349150243873548,
+              "families": 5,
+              "hops": 593,
+              "orthogonal_relative_family_macro": 0.009587310133317081,
+              "output_rms_family_macro": 0.0011873270519278055,
+              "signed_gain_family_macro": 0.4266022588261763
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 5,
+              "hops": 593,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            }
+          }
+        }
+      }
+    },
+    "within_input_level_bin_family_macro": {
+      "0": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": 0.0682657198094726,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.66287268749857,
+              "families": 10,
+              "hops": 607,
+              "orthogonal_relative_family_macro": 0.031070481347011257,
+              "output_rms_family_macro": 0.00010350313951721344,
+              "signed_gain_family_macro": 0.7696678547182827
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.5513037967652307,
+              "families": 15,
+              "hops": 280,
+              "orthogonal_relative_family_macro": 0.04025957487694224,
+              "output_rms_family_macro": 0.00010142278260967581,
+              "signed_gain_family_macro": 0.7014021349088101
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 10,
+              "hops": 607,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.00013822817315075757,
+              "signed_gain_family_macro": 1.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 15,
+              "hops": 280,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.00014656571627722037,
+              "signed_gain_family_macro": 1.0
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": 0.16472540803564534,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.39837039817571973,
+              "families": 10,
+              "hops": 607,
+              "orthogonal_relative_family_macro": 0.04207918382308565,
+              "output_rms_family_macro": 8.056819472750264e-05,
+              "signed_gain_family_macro": 0.5775769566024571
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.31207876557249187,
+              "families": 15,
+              "hops": 280,
+              "orthogonal_relative_family_macro": 0.10728843204396804,
+              "output_rms_family_macro": 6.641003380046163e-05,
+              "signed_gain_family_macro": 0.4128515485668118
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": 0.15806031122714226,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.5895248878089376,
+              "families": 10,
+              "hops": 607,
+              "orthogonal_relative_family_macro": 0.03780154598306339,
+              "output_rms_family_macro": 9.807228293076881e-05,
+              "signed_gain_family_macro": 0.7254040505929218
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.3521212714961276,
+              "families": 15,
+              "hops": 280,
+              "orthogonal_relative_family_macro": 0.015152266464398522,
+              "output_rms_family_macro": 8.257176515582769e-05,
+              "signed_gain_family_macro": 0.5673437393657795
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 10,
+              "hops": 607,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 15,
+              "hops": 280,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            }
+          }
+        }
+      },
+      "1": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": 0.12098214757927173,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.5374977396774486,
+              "families": 10,
+              "hops": 239,
+              "orthogonal_relative_family_macro": 0.001441026892609084,
+              "output_rms_family_macro": 0.0005159536195231936,
+              "signed_gain_family_macro": 0.7272224632857844
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.3962649786497153,
+              "families": 17,
+              "hops": 369,
+              "orthogonal_relative_family_macro": 0.0022771658337111325,
+              "output_rms_family_macro": 0.00039981886245614326,
+              "signed_gain_family_macro": 0.6062403157065127
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 10,
+              "hops": 239,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0007071910015560921,
+              "signed_gain_family_macro": 1.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 17,
+              "hops": 369,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0006567161997804011,
+              "signed_gain_family_macro": 1.0
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": 0.24343395528131762,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.44039337220735436,
+              "families": 10,
+              "hops": 239,
+              "orthogonal_relative_family_macro": 0.014950968629151976,
+              "output_rms_family_macro": 0.0004592704392953205,
+              "signed_gain_family_macro": 0.623509294187964
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.22260946781795685,
+              "families": 17,
+              "hops": 369,
+              "orthogonal_relative_family_macro": 0.027370488966839517,
+              "output_rms_family_macro": 0.0002827812728125573,
+              "signed_gain_family_macro": 0.38007533890664635
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": 0.1688190361731059,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.48331691425356044,
+              "families": 10,
+              "hops": 239,
+              "orthogonal_relative_family_macro": 0.003737926847941589,
+              "output_rms_family_macro": 0.0004814500536199021,
+              "signed_gain_family_macro": 0.6805207578798346
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.30962191722936133,
+              "families": 17,
+              "hops": 369,
+              "orthogonal_relative_family_macro": 0.010860355545708413,
+              "output_rms_family_macro": 0.0003474716113626035,
+              "signed_gain_family_macro": 0.5117017217067287
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 10,
+              "hops": 239,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 17,
+              "hops": 369,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            }
+          }
+        }
+      },
+      "2": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": 0.10763947553946718,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.487397819394218,
+              "families": 16,
+              "hops": 500,
+              "orthogonal_relative_family_macro": 0.005053721895704252,
+              "output_rms_family_macro": 0.001707458810675938,
+              "signed_gain_family_macro": 0.6853213898914994
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.36212041281178137,
+              "families": 19,
+              "hops": 643,
+              "orthogonal_relative_family_macro": 0.005343060380706333,
+              "output_rms_family_macro": 0.00132633685300531,
+              "signed_gain_family_macro": 0.5776819143520322
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 16,
+              "hops": 500,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0024403172754376683,
+              "signed_gain_family_macro": 1.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 19,
+              "hops": 643,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0023024708000344697,
+              "signed_gain_family_macro": 1.0
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": 0.2313242318396429,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.48017648077661856,
+              "families": 16,
+              "hops": 500,
+              "orthogonal_relative_family_macro": 0.012102891533188788,
+              "output_rms_family_macro": 0.001691711703619413,
+              "signed_gain_family_macro": 0.650180835369041
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.257749818440223,
+              "families": 19,
+              "hops": 643,
+              "orthogonal_relative_family_macro": 0.02540234774104272,
+              "output_rms_family_macro": 0.0010588865468731674,
+              "signed_gain_family_macro": 0.41885660352939813
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": 0.17009059903167628,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.45396883061677684,
+              "families": 16,
+              "hops": 500,
+              "orthogonal_relative_family_macro": 0.00713956060804692,
+              "output_rms_family_macro": 0.0016265546757459589,
+              "signed_gain_family_macro": 0.6478949537670948
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.2801277739541041,
+              "families": 19,
+              "hops": 643,
+              "orthogonal_relative_family_macro": 0.01206294097510149,
+              "output_rms_family_macro": 0.0011178382777718837,
+              "signed_gain_family_macro": 0.47780435473541855
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 16,
+              "hops": 500,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 19,
+              "hops": 643,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            }
+          }
+        }
+      },
+      "3": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": 0.3255873195634441,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.5177735519145181,
+              "families": 14,
+              "hops": 660,
+              "orthogonal_relative_family_macro": 0.007767231089254012,
+              "output_rms_family_macro": 0.005636470803726729,
+              "signed_gain_family_macro": 0.6973431462471049
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.1885220688527003,
+              "families": 16,
+              "hops": 847,
+              "orthogonal_relative_family_macro": 0.01033422912489519,
+              "output_rms_family_macro": 0.002878702865888407,
+              "signed_gain_family_macro": 0.3717558266836608
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 14,
+              "hops": 660,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.007857434416816899,
+              "signed_gain_family_macro": 1.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 16,
+              "hops": 847,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.008038098229357233,
+              "signed_gain_family_macro": 1.0
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": 0.4148664405904995,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.5764699104438364,
+              "families": 14,
+              "hops": 660,
+              "orthogonal_relative_family_macro": 0.011697768442907623,
+              "output_rms_family_macro": 0.005961624651499085,
+              "signed_gain_family_macro": 0.7085401996422876
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.17437570430497407,
+              "families": 16,
+              "hops": 847,
+              "orthogonal_relative_family_macro": 0.022772842984649697,
+              "output_rms_family_macro": 0.0026648036629131158,
+              "signed_gain_family_macro": 0.29367375905178816
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": 0.35471673646287205,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.4775387658758329,
+              "families": 14,
+              "hops": 660,
+              "orthogonal_relative_family_macro": 0.008211870694958675,
+              "output_rms_family_macro": 0.005435716252820673,
+              "signed_gain_family_macro": 0.6532159710990159
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.13932192008094293,
+              "families": 16,
+              "hops": 847,
+              "orthogonal_relative_family_macro": 0.011716060257101259,
+              "output_rms_family_macro": 0.002448200368009382,
+              "signed_gain_family_macro": 0.2984992346361438
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 14,
+              "hops": 660,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 16,
+              "hops": 847,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            }
+          }
+        }
+      },
+      "4": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": 0.4531633167842387,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.612985968147645,
+              "families": 7,
+              "hops": 250,
+              "orthogonal_relative_family_macro": 0.010275953489847611,
+              "output_rms_family_macro": 0.022602551460134238,
+              "signed_gain_family_macro": 0.7687876679650358
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.15075339259565226,
+              "families": 9,
+              "hops": 337,
+              "orthogonal_relative_family_macro": 0.017215048830936466,
+              "output_rms_family_macro": 0.00967366439915735,
+              "signed_gain_family_macro": 0.3156243511807971
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 7,
+              "hops": 250,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.028395892682149253,
+              "signed_gain_family_macro": 1.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 9,
+              "hops": 337,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.027508733558581227,
+              "signed_gain_family_macro": 1.0
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": 0.5584440703167044,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.8032006393928369,
+              "families": 7,
+              "hops": 250,
+              "orthogonal_relative_family_macro": 0.002048731111782315,
+              "output_rms_family_macro": 0.02600858684566748,
+              "signed_gain_family_macro": 0.8904686694902703
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.21890617477791668,
+              "families": 9,
+              "hops": 337,
+              "orthogonal_relative_family_macro": 0.0334387566289981,
+              "output_rms_family_macro": 0.011845112538206155,
+              "signed_gain_family_macro": 0.3320245991735658
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": 0.47925256865936156,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.5745794771043006,
+              "families": 7,
+              "hops": 250,
+              "orthogonal_relative_family_macro": 0.006793796257415172,
+              "output_rms_family_macro": 0.021629008027085065,
+              "signed_gain_family_macro": 0.7493445288719179
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.1103862756206509,
+              "families": 9,
+              "hops": 337,
+              "orthogonal_relative_family_macro": 0.01210102385389257,
+              "output_rms_family_macro": 0.008870316644151562,
+              "signed_gain_family_macro": 0.2700919602125564
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 7,
+              "hops": 250,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 9,
+              "hops": 337,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            }
+          }
+        }
+      },
+      "5": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": 0.6425855423300768,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.723077698970676,
+              "families": 3,
+              "hops": 238,
+              "orthogonal_relative_family_macro": 0.012680816756581899,
+              "output_rms_family_macro": 0.09955159258468049,
+              "signed_gain_family_macro": 0.8309462044156207
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.07294236436086864,
+              "families": 3,
+              "hops": 52,
+              "orthogonal_relative_family_macro": 0.015851524553933526,
+              "output_rms_family_macro": 0.018274978586191218,
+              "signed_gain_family_macro": 0.18836066208554395
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 3,
+              "hops": 238,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.12432749105737302,
+              "signed_gain_family_macro": 1.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 3,
+              "hops": 52,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.07687103263812987,
+              "signed_gain_family_macro": 1.0
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": 0.6024963425913192,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 1.0181458304841697,
+              "families": 3,
+              "hops": 238,
+              "orthogonal_relative_family_macro": 0.0007956917369677636,
+              "output_rms_family_macro": 0.12414362802368419,
+              "signed_gain_family_macro": 1.007977944636011
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.26921236095096307,
+              "families": 3,
+              "hops": 52,
+              "orthogonal_relative_family_macro": 0.030880374174729594,
+              "output_rms_family_macro": 0.03514964433075588,
+              "signed_gain_family_macro": 0.4054816020446919
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": 0.5110143135498193,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.6531983782406031,
+              "families": 3,
+              "hops": 238,
+              "orthogonal_relative_family_macro": 0.0033850769616216793,
+              "output_rms_family_macro": 0.09787325339437554,
+              "signed_gain_family_macro": 0.8035051237338542
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.11089380896785202,
+              "families": 3,
+              "hops": 52,
+              "orthogonal_relative_family_macro": 0.010735639188909884,
+              "output_rms_family_macro": 0.024457849028153223,
+              "signed_gain_family_macro": 0.2924908101840349
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 3,
+              "hops": 238,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 3,
+              "hops": 52,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            }
+          }
+        }
+      },
+      "6": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.49656339957328727,
+              "families": 1,
+              "hops": 3,
+              "orthogonal_relative_family_macro": 0.017401408055541474,
+              "output_rms_family_macro": 0.18030729878940557,
+              "signed_gain_family_macro": 0.6839729694628615
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 1,
+              "hops": 3,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.2579736759332583,
+              "signed_gain_family_macro": 1.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.9508682392611968,
+              "families": 1,
+              "hops": 3,
+              "orthogonal_relative_family_macro": 0.0007097625522580249,
+              "output_rms_family_macro": 0.251548598027221,
+              "signed_gain_family_macro": 0.9747466157855175
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.548184154280905,
+              "families": 1,
+              "hops": 3,
+              "orthogonal_relative_family_macro": 0.0027995121785436995,
+              "output_rms_family_macro": 0.19092882638209108,
+              "signed_gain_family_macro": 0.7381977818627949
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": null,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 1,
+              "hops": 3,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": null,
+              "families": 0,
+              "hops": 0,
+              "orthogonal_relative_family_macro": null,
+              "output_rms_family_macro": null,
+              "signed_gain_family_macro": null
+            }
+          }
+        }
+      }
+    },
+    "within_occupancy_bin_family_macro": {
+      "0": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": 0.11997761773568594,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.48090935036548743,
+              "families": 1,
+              "hops": 7,
+              "orthogonal_relative_family_macro": 0.0007036596338162632,
+              "output_rms_family_macro": 7.889604478660997e-05,
+              "signed_gain_family_macro": 0.6928739198619545
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.3453288326331715,
+              "families": 2,
+              "hops": 81,
+              "orthogonal_relative_family_macro": 0.0019834393057508387,
+              "output_rms_family_macro": 0.0019171559601428882,
+              "signed_gain_family_macro": 0.5728963021262685
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 1,
+              "hops": 7,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.00011485316154972814,
+              "signed_gain_family_macro": 1.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 2,
+              "hops": 81,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.003581340979834852,
+              "signed_gain_family_macro": 1.0
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": 0.06891204513006755,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.2802814672028589,
+              "families": 1,
+              "hops": 7,
+              "orthogonal_relative_family_macro": 0.052679078671013846,
+              "output_rms_family_macro": 5.2879455428207096e-05,
+              "signed_gain_family_macro": 0.4674611484899601
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.2283887551109331,
+              "families": 2,
+              "hops": 81,
+              "orthogonal_relative_family_macro": 0.007580563878728129,
+              "output_rms_family_macro": 0.0017607671892880064,
+              "signed_gain_family_macro": 0.3985491033598926
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": 0.17189634843833507,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.41238037719169635,
+              "families": 1,
+              "hops": 7,
+              "orthogonal_relative_family_macro": 0.011527605433249008,
+              "output_rms_family_macro": 6.983602248391038e-05,
+              "signed_gain_family_macro": 0.6308772000684308
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.24866862315048036,
+              "families": 2,
+              "hops": 81,
+              "orthogonal_relative_family_macro": 0.004812995050474262,
+              "output_rms_family_macro": 0.0017075534865311208,
+              "signed_gain_family_macro": 0.4589808516300958
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 1,
+              "hops": 7,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 2,
+              "hops": 81,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            }
+          }
+        }
+      },
+      "1": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": 0.16955256078804215,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.5251640759498878,
+              "families": 12,
+              "hops": 1183,
+              "orthogonal_relative_family_macro": 0.007704764265845612,
+              "output_rms_family_macro": 0.01622944256077404,
+              "signed_gain_family_macro": 0.7049744914276018
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.33054346055954426,
+              "families": 11,
+              "hops": 983,
+              "orthogonal_relative_family_macro": 0.006902802503016289,
+              "output_rms_family_macro": 0.0040397967288423155,
+              "signed_gain_family_macro": 0.5354219306395597
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 12,
+              "hops": 1183,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.02279931722241718,
+              "signed_gain_family_macro": 1.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 11,
+              "hops": 983,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.009963940515693671,
+              "signed_gain_family_macro": 1.0
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": 0.29593798544904676,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.5424730773738969,
+              "families": 12,
+              "hops": 1183,
+              "orthogonal_relative_family_macro": 0.0158061490885288,
+              "output_rms_family_macro": 0.021099825307250946,
+              "signed_gain_family_macro": 0.673431851007683
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.2229071956958547,
+              "families": 11,
+              "hops": 983,
+              "orthogonal_relative_family_macro": 0.026044536767664384,
+              "output_rms_family_macro": 0.004305234374945125,
+              "signed_gain_family_macro": 0.37749386555863623
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": 0.21409790455264954,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.4838769153149593,
+              "families": 12,
+              "hops": 1183,
+              "orthogonal_relative_family_macro": 0.00747871384967904,
+              "output_rms_family_macro": 0.0167800309208199,
+              "signed_gain_family_macro": 0.6626063308193456
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.2560623234996513,
+              "families": 11,
+              "hops": 983,
+              "orthogonal_relative_family_macro": 0.009454383329874043,
+              "output_rms_family_macro": 0.003955141038597628,
+              "signed_gain_family_macro": 0.44850842626669607
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 12,
+              "hops": 1183,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 11,
+              "hops": 983,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            }
+          }
+        }
+      },
+      "2": {
+        "mixed_800": {
+          "gain_gap_fx_minus_speech": 0.3005325859957515,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.5432206361888372,
+              "families": 8,
+              "hops": 1307,
+              "orthogonal_relative_family_macro": 0.0040134155024530655,
+              "output_rms_family_macro": 0.012218624495596735,
+              "signed_gain_family_macro": 0.7286834949026133
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.24739500704413278,
+              "families": 8,
+              "hops": 1464,
+              "orthogonal_relative_family_macro": 0.008847349328080428,
+              "output_rms_family_macro": 0.0031009511340219717,
+              "signed_gain_family_macro": 0.4281509089068618
+            }
+          }
+        },
+        "pass_through": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 8,
+              "hops": 1307,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.01416334745723342,
+              "signed_gain_family_macro": 1.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 1.0,
+              "families": 8,
+              "hops": 1464,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.010671275181564164,
+              "signed_gain_family_macro": 1.0
+            }
+          }
+        },
+        "retention_parent": {
+          "gain_gap_fx_minus_speech": 0.330827532036806,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.5173963631854069,
+              "families": 8,
+              "hops": 1307,
+              "orthogonal_relative_family_macro": 0.018434862214219867,
+              "output_rms_family_macro": 0.013728824242656274,
+              "signed_gain_family_macro": 0.6809006015399522
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.2124334499154612,
+              "families": 8,
+              "hops": 1464,
+              "orthogonal_relative_family_macro": 0.026138757767796575,
+              "output_rms_family_macro": 0.004541368943366147,
+              "signed_gain_family_macro": 0.35007306950314626
+            }
+          }
+        },
+        "suppression_200": {
+          "gain_gap_fx_minus_speech": 0.30961995574772494,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.4963629656973424,
+              "families": 8,
+              "hops": 1307,
+              "orthogonal_relative_family_macro": 0.006641043291549736,
+              "output_rms_family_macro": 0.011212012901521908,
+              "signed_gain_family_macro": 0.6939323616739568
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.20429304257214262,
+              "families": 8,
+              "hops": 1464,
+              "orthogonal_relative_family_macro": 0.010856778315451556,
+              "output_rms_family_macro": 0.003288407953629035,
+              "signed_gain_family_macro": 0.38431240592623184
+            }
+          }
+        },
+        "zero": {
+          "gain_gap_fx_minus_speech": 0.0,
+          "roles": {
+            "effects": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 8,
+              "hops": 1307,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            },
+            "speech": {
+              "energy_ratio_family_macro": 0.0,
+              "families": 8,
+              "hops": 1464,
+              "orthogonal_relative_family_macro": 0.0,
+              "output_rms_family_macro": 0.0,
+              "signed_gain_family_macro": 0.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "neural_updates": 0,
+  "paired_checkpoint_projection": {
+    "retention_parent_to_mixed_800": {
+      "effects": {
+        "energy_ratio": {
+          "delta_family_mean": -0.04833002964276227,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.12815657125959445,
+            0.03226702368572866
+          ],
+          "groups": 21
+        },
+        "onsets_retained": {
+          "delta_family_mean": -0.194011544011544,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.35916305916305913,
+            -0.06565656565656565
+          ],
+          "supported_groups": 11
+        },
+        "orthogonal_relative": {
+          "delta_family_mean": -0.009673074913835868,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.01928226286912278,
+            -0.0004322765832713675
+          ],
+          "groups": 21
+        },
+        "quiet_retained": {
+          "delta_family_mean": -0.023137254901960787,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.056078431372549024,
+            0.0
+          ],
+          "supported_groups": 9
+        },
+        "signed_gain": {
+          "delta_family_mean": 0.002582833289592304,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.06951500240725371,
+            0.07951326985492643
+          ],
+          "groups": 21
+        },
+        "strict": {
+          "delta_family_mean": -0.16583390501317105,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.3541463867222726,
+            -0.02584867075664622
+          ],
+          "supported_groups": 12
+        }
+      },
+      "speech": {
+        "energy_ratio": {
+          "delta_family_mean": 0.019085944441298592,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.05368023323625255,
+            0.08647986099424806
+          ],
+          "groups": 21
+        },
+        "onsets_retained": {
+          "delta_family_mean": null,
+          "diagnostic_family_bootstrap_ci95": null,
+          "supported_groups": 0
+        },
+        "orthogonal_relative": {
+          "delta_family_mean": -0.025293318883170636,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.03470151879750336,
+            -0.01656733760028781
+          ],
+          "groups": 21
+        },
+        "quiet_retained": {
+          "delta_family_mean": null,
+          "diagnostic_family_bootstrap_ci95": null,
+          "supported_groups": 0
+        },
+        "signed_gain": {
+          "delta_family_mean": 0.07163845865089635,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.01439168650611235,
+            0.15069365305388388
+          ],
+          "groups": 21
+        },
+        "strict": {
+          "delta_family_mean": null,
+          "diagnostic_family_bootstrap_ci95": null,
+          "supported_groups": 0
+        }
+      }
+    },
+    "retention_parent_to_suppression_200": {
+      "effects": {
+        "energy_ratio": {
+          "delta_family_mean": -0.08973070700611778,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.1565481516342361,
+            -0.022988729639208245
+          ],
+          "groups": 21
+        },
+        "onsets_retained": {
+          "delta_family_mean": -0.09754689754689755,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.1675324675324675,
+            -0.0376298701298706
+          ],
+          "supported_groups": 11
+        },
+        "orthogonal_relative": {
+          "delta_family_mean": -0.009354169246595368,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.015459612716527021,
+            -0.0037358706171810954
+          ],
+          "groups": 21
+        },
+        "quiet_retained": {
+          "delta_family_mean": -0.12017429193899781,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.30535947712418304,
+            0.0
+          ],
+          "supported_groups": 9
+        },
+        "signed_gain": {
+          "delta_family_mean": -0.035817519177612604,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.08639220778364437,
+            0.01651107502097873
+          ],
+          "groups": 21
+        },
+        "strict": {
+          "delta_family_mean": -0.3129493965275272,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.545503043334828,
+            -0.09298871063576947
+          ],
+          "supported_groups": 12
+        }
+      },
+      "speech": {
+        "energy_ratio": {
+          "delta_family_mean": -0.03133018670223588,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.08736433030838907,
+            0.017832419835094423
+          ],
+          "groups": 21
+        },
+        "onsets_retained": {
+          "delta_family_mean": null,
+          "diagnostic_family_bootstrap_ci95": null,
+          "supported_groups": 0
+        },
+        "orthogonal_relative": {
+          "delta_family_mean": -0.026188193454080005,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.03560292650076986,
+            -0.018130704240875005
+          ],
+          "groups": 21
+        },
+        "quiet_retained": {
+          "delta_family_mean": null,
+          "diagnostic_family_bootstrap_ci95": null,
+          "supported_groups": 0
+        },
+        "signed_gain": {
+          "delta_family_mean": 0.008488597285100633,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.0448104626710919,
+            0.05566869942256193
+          ],
+          "groups": 21
+        },
+        "strict": {
+          "delta_family_mean": null,
+          "diagnostic_family_bootstrap_ci95": null,
+          "supported_groups": 0
+        }
+      }
+    },
+    "suppression_200_to_mixed_800": {
+      "effects": {
+        "energy_ratio": {
+          "delta_family_mean": 0.04140067736335553,
+          "diagnostic_family_bootstrap_ci95": [
+            0.00849526459769,
+            0.07721369368592797
+          ],
+          "groups": 21
+        },
+        "onsets_retained": {
+          "delta_family_mean": -0.09646464646464646,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.19550505050505046,
+            -0.0202020202020202
+          ],
+          "supported_groups": 11
+        },
+        "orthogonal_relative": {
+          "delta_family_mean": -0.0003189056672404993,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.004214014226649431,
+            0.00402889597885573
+          ],
+          "groups": 21
+        },
+        "quiet_retained": {
+          "delta_family_mean": 0.09703703703703705,
+          "diagnostic_family_bootstrap_ci95": [
+            0.0,
+            0.2822222222222222
+          ],
+          "supported_groups": 9
+        },
+        "signed_gain": {
+          "delta_family_mean": 0.03840035246720491,
+          "diagnostic_family_bootstrap_ci95": [
+            0.007267297024267732,
+            0.07939308414391007
+          ],
+          "groups": 21
+        },
+        "strict": {
+          "delta_family_mean": 0.1471154915143561,
+          "diagnostic_family_bootstrap_ci95": [
+            0.010796019900497512,
+            0.3300514345913119
+          ],
+          "supported_groups": 12
+        }
+      },
+      "speech": {
+        "energy_ratio": {
+          "delta_family_mean": 0.05041613114353448,
+          "diagnostic_family_bootstrap_ci95": [
+            0.02327483592737784,
+            0.07771368694983992
+          ],
+          "groups": 21
+        },
+        "onsets_retained": {
+          "delta_family_mean": null,
+          "diagnostic_family_bootstrap_ci95": null,
+          "supported_groups": 0
+        },
+        "orthogonal_relative": {
+          "delta_family_mean": 0.0008948745709093739,
+          "diagnostic_family_bootstrap_ci95": [
+            -0.004441416939430652,
+            0.0063049136797688615
+          ],
+          "groups": 21
+        },
+        "quiet_retained": {
+          "delta_family_mean": null,
+          "diagnostic_family_bootstrap_ci95": null,
+          "supported_groups": 0
+        },
+        "signed_gain": {
+          "delta_family_mean": 0.06314986136579573,
+          "diagnostic_family_bootstrap_ci95": [
+            0.019729055262619602,
+            0.10621864508111968
+          ],
+          "groups": 21
+        },
+        "strict": {
+          "delta_family_mean": null,
+          "diagnostic_family_bootstrap_ci95": null,
+          "supported_groups": 0
+        }
+      }
+    }
+  },
+  "plan_sha256": "e7a96b39737e183c9974556787ed9492f8e5417dbd926fbf924cf0e541d574f6",
+  "private_result_sha256": "a7eeb020fd3c31f3d746a4ab266e92edd7eb0ba352851359a6112b85a6a2beba",
+  "renderer": {
+    "core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+    "dll": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+  },
+  "schema": "HB-H4H6-N1-RESIDUAL-MECHANISM-1",
+  "scope": "TRAIN-only diagnostic, no model or optimizer updates; no gate or independent generalization claim; sanitized aggregate, exact per-recording evidence separately preserved",
+  "source_config_sha256": "654d17543ba1406762e5868cacbc8949c78076bb0c898f81d8ab0aef215e32c6",
+  "summary": {
+    "mixed_800": {
+      "effects": {
+        "acoustic_nuisance_attenuation_db_median": null,
+        "baseline_energy": 274017602.40833336,
+        "candidate_energy": 197664445.70833334,
+        "digital_attenuation_db": 1.4184990309152794,
+        "direction_retained": 1,
+        "direction_reversed": 0,
+        "directional_blocks": 10,
+        "examples": 21,
+        "family_macro_quiet": 0.11555555555555556,
+        "family_macro_strict": 0.15421098633991226,
+        "inactive_excess": 2828544.8249999997,
+        "independent_leakage_components": 21,
+        "invalid": 0,
+        "mean_waveform_relative_error": 0.11185004180807051,
+        "new_active_blocks": 13,
+        "onsets": [
+          36,
+          64
+        ],
+        "positive_baseline_components": 13,
+        "positive_baseline_family_median_attenuation_db": 3.0114269165312364,
+        "projection_supported_families": 21,
+        "quiet": [
+          7,
+          158
+        ],
+        "quiet_recall": 0.04430379746835443,
+        "quiet_ref_active_output_zero": 18,
+        "quiet_supported_families": 9,
+        "ref_active_output_zero": 19,
+        "sampling_families": 21,
+        "silent_baseline_examples": 8,
+        "silent_baseline_false_active_blocks": 0,
+        "spectral_mask_family_median": {
+          "residual_imag_abs_mean": 0.0026368731632828712,
+          "residual_mask_energy_ratio": 0.5093973875045776,
+          "residual_real_mean": 0.6966817378997803,
+          "speech_imag_abs_mean": 0.0026368731632828712,
+          "speech_mask_energy_ratio": 0.09625349193811417,
+          "speech_near_real_one_weight": 0.0,
+          "speech_near_real_zero_weight": 0.0,
+          "speech_negative_real_weight": 0.0,
+          "speech_real_mean": 0.3033181428909302,
+          "speech_real_over_one_weight": 0.0
+        },
+        "strict": [
+          214,
+          497
+        ],
+        "strict_recall": 0.4305835010060362,
+        "supported_families": 12,
+        "unsupported_active_blocks": 0,
+        "unwanted_positive_blocks": 0,
+        "whole_score_projection_family_median": {
+          "energy_ratio": 0.49807281843735574,
+          "orthogonal_relative": 0.0072441185277527295,
+          "signed_gain": 0.6965202183139114
+        },
+        "zero_candidate_with_positive_baseline": false
+      },
+      "noncausal_scalar_oracle_summary": {
+        "effects": {
+          "acoustic_nuisance_attenuation_db_median": null,
+          "baseline_energy": 274017602.40833336,
+          "candidate_energy": 170559105.89166668,
+          "digital_attenuation_db": 2.0590355134409375,
+          "direction_retained": 0,
+          "direction_reversed": 0,
+          "directional_blocks": 10,
+          "examples": 21,
+          "family_macro_quiet": 0.1111111111111111,
+          "family_macro_strict": 0.0843558282208589,
+          "inactive_excess": 6.77500000000001,
+          "independent_leakage_components": 21,
+          "invalid": 0,
+          "mean_waveform_relative_error": 0.10074772342579387,
+          "new_active_blocks": 0,
+          "onsets": [
+            41,
+            64
+          ],
+          "positive_baseline_components": 13,
+          "positive_baseline_family_median_attenuation_db": 3.5369948064098624,
+          "quiet": [
+            6,
+            158
+          ],
+          "quiet_recall": 0.0379746835443038,
+          "quiet_supported_families": 9,
+          "sampling_families": 21,
+          "silent_baseline_examples": 8,
+          "silent_baseline_false_active_blocks": 0,
+          "strict": [
+            101,
+            497
+          ],
+          "strict_recall": 0.20321931589537223,
+          "supported_families": 12,
+          "unsupported_active_blocks": 0,
+          "unwanted_positive_blocks": 0,
+          "zero_candidate_with_positive_baseline": false
+        },
+        "speech": {
+          "acoustic_nuisance_attenuation_db_median": 7.588057563855165,
+          "baseline_energy": 6540981.733333333,
+          "candidate_energy": 52113.975000000006,
+          "digital_attenuation_db": 20.98688736005156,
+          "direction_retained": 0,
+          "direction_reversed": 0,
+          "directional_blocks": 0,
+          "examples": 21,
+          "family_macro_quiet": null,
+          "family_macro_strict": null,
+          "inactive_excess": 52113.975000000006,
+          "independent_leakage_components": 21,
+          "invalid": 0,
+          "mean_waveform_relative_error": 0.1900095777837388,
+          "new_active_blocks": 119,
+          "onsets": [
+            0,
+            0
+          ],
+          "positive_baseline_components": 14,
+          "positive_baseline_family_median_attenuation_db": 33.05635281100446,
+          "quiet": [
+            0,
+            0
+          ],
+          "quiet_recall": null,
+          "quiet_supported_families": 0,
+          "sampling_families": 21,
+          "silent_baseline_examples": 7,
+          "silent_baseline_false_active_blocks": 0,
+          "strict": [
+            0,
+            0
+          ],
+          "strict_recall": null,
+          "supported_families": 0,
+          "unsupported_active_blocks": 119,
+          "unwanted_positive_blocks": 199,
+          "zero_candidate_with_positive_baseline": false
+        }
+      },
+      "speech": {
+        "acoustic_nuisance_attenuation_db_median": 6.841934861560922,
+        "baseline_energy": 6540981.733333333,
+        "candidate_energy": 1695152.2750000001,
+        "digital_attenuation_db": 5.864342194723067,
+        "direction_retained": 0,
+        "direction_reversed": 0,
+        "directional_blocks": 0,
+        "examples": 21,
+        "family_macro_quiet": null,
+        "family_macro_strict": null,
+        "inactive_excess": 1695152.2750000001,
+        "independent_leakage_components": 21,
+        "invalid": 0,
+        "mean_waveform_relative_error": 0.21278408213677547,
+        "new_active_blocks": 185,
+        "onsets": [
+          0,
+          0
+        ],
+        "positive_baseline_components": 14,
+        "positive_baseline_family_median_attenuation_db": 9.571409086966582,
+        "projection_supported_families": 21,
+        "quiet": [
+          0,
+          0
+        ],
+        "quiet_recall": null,
+        "quiet_ref_active_output_zero": 0,
+        "quiet_supported_families": 0,
+        "ref_active_output_zero": 0,
+        "sampling_families": 21,
+        "silent_baseline_examples": 7,
+        "silent_baseline_false_active_blocks": 0,
+        "spectral_mask_family_median": {
+          "residual_imag_abs_mean": 0.003712187521159649,
+          "residual_mask_energy_ratio": 0.2125091552734375,
+          "residual_real_mean": 0.42249980568885803,
+          "speech_imag_abs_mean": 0.003712187521159649,
+          "speech_mask_energy_ratio": 0.36750951409339905,
+          "speech_near_real_one_weight": 0.0,
+          "speech_near_real_zero_weight": 0.0,
+          "speech_negative_real_weight": 0.0,
+          "speech_real_mean": 0.5775001645088196,
+          "speech_real_over_one_weight": 0.0
+        },
+        "strict": [
+          0,
+          0
+        ],
+        "strict_recall": null,
+        "supported_families": 0,
+        "unsupported_active_blocks": 185,
+        "unwanted_positive_blocks": 367,
+        "whole_score_projection_family_median": {
+          "energy_ratio": 0.2069219268273558,
+          "orthogonal_relative": 0.021779872560888397,
+          "signed_gain": 0.4174429414207312
+        },
+        "zero_candidate_with_positive_baseline": false
+      }
+    },
+    "pass_through": {
+      "effects": {
+        "acoustic_nuisance_attenuation_db_median": null,
+        "baseline_energy": 274017602.40833336,
+        "candidate_energy": 274017602.40833336,
+        "digital_attenuation_db": 0.0,
+        "direction_retained": 10,
+        "direction_reversed": 0,
+        "directional_blocks": 10,
+        "examples": 21,
+        "family_macro_quiet": 1.0,
+        "family_macro_strict": 1.0,
+        "inactive_excess": 0,
+        "independent_leakage_components": 21,
+        "invalid": 0,
+        "mean_waveform_relative_error": 0.0,
+        "new_active_blocks": 0,
+        "onsets": [
+          64,
+          64
+        ],
+        "positive_baseline_components": 13,
+        "positive_baseline_family_median_attenuation_db": 0.0,
+        "projection_supported_families": 21,
+        "quiet": [
+          158,
+          158
+        ],
+        "quiet_recall": 1.0,
+        "quiet_ref_active_output_zero": 0,
+        "quiet_supported_families": 9,
+        "ref_active_output_zero": 0,
+        "sampling_families": 21,
+        "silent_baseline_examples": 8,
+        "silent_baseline_false_active_blocks": 0,
+        "strict": [
+          497,
+          497
+        ],
+        "strict_recall": 1.0,
+        "supported_families": 12,
+        "unsupported_active_blocks": 0,
+        "unwanted_positive_blocks": 0,
+        "whole_score_projection_family_median": {
+          "energy_ratio": 1.0,
+          "orthogonal_relative": 0.0,
+          "signed_gain": 1.0
+        },
+        "zero_candidate_with_positive_baseline": false
+      },
+      "speech": {
+        "acoustic_nuisance_attenuation_db_median": 0.0,
+        "baseline_energy": 6540981.733333333,
+        "candidate_energy": 6540981.733333333,
+        "digital_attenuation_db": 0.0,
+        "direction_retained": 0,
+        "direction_reversed": 0,
+        "directional_blocks": 0,
+        "examples": 21,
+        "family_macro_quiet": null,
+        "family_macro_strict": null,
+        "inactive_excess": 6540981.733333333,
+        "independent_leakage_components": 21,
+        "invalid": 0,
+        "mean_waveform_relative_error": 1.0,
+        "new_active_blocks": 421,
+        "onsets": [
+          0,
+          0
+        ],
+        "positive_baseline_components": 14,
+        "positive_baseline_family_median_attenuation_db": 0.0,
+        "projection_supported_families": 21,
+        "quiet": [
+          0,
+          0
+        ],
+        "quiet_recall": null,
+        "quiet_ref_active_output_zero": 0,
+        "quiet_supported_families": 0,
+        "ref_active_output_zero": 0,
+        "sampling_families": 21,
+        "silent_baseline_examples": 7,
+        "silent_baseline_false_active_blocks": 0,
+        "strict": [
+          0,
+          0
+        ],
+        "strict_recall": null,
+        "supported_families": 0,
+        "unsupported_active_blocks": 421,
+        "unwanted_positive_blocks": 591,
+        "whole_score_projection_family_median": {
+          "energy_ratio": 1.0,
+          "orthogonal_relative": 0.0,
+          "signed_gain": 1.0
+        },
+        "zero_candidate_with_positive_baseline": false
+      }
+    },
+    "retention_parent": {
+      "effects": {
+        "acoustic_nuisance_attenuation_db_median": null,
+        "baseline_energy": 274017602.40833336,
+        "candidate_energy": 299346427.94166666,
+        "digital_attenuation_db": -0.3839561810898455,
+        "direction_retained": 7,
+        "direction_reversed": 0,
+        "directional_blocks": 10,
+        "examples": 21,
+        "family_macro_quiet": 0.13869281045751633,
+        "family_macro_strict": 0.3200448913530834,
+        "inactive_excess": 384860.3458333333,
+        "independent_leakage_components": 21,
+        "invalid": 0,
+        "mean_waveform_relative_error": 0.16534573803001737,
+        "new_active_blocks": 3,
+        "onsets": [
+          52,
+          64
+        ],
+        "positive_baseline_components": 13,
+        "positive_baseline_family_median_attenuation_db": 1.402274919680906,
+        "projection_supported_families": 21,
+        "quiet": [
+          13,
+          158
+        ],
+        "quiet_recall": 0.08227848101265822,
+        "quiet_ref_active_output_zero": 15,
+        "quiet_supported_families": 9,
+        "ref_active_output_zero": 15,
+        "sampling_families": 21,
+        "silent_baseline_examples": 8,
+        "silent_baseline_false_active_blocks": 0,
+        "spectral_mask_family_median": {
+          "residual_imag_abs_mean": 0.003365135984495282,
+          "residual_mask_energy_ratio": 0.6091217398643494,
+          "residual_real_mean": 0.7707025408744812,
+          "speech_imag_abs_mean": 0.003365135984495282,
+          "speech_mask_energy_ratio": 0.056577492505311966,
+          "speech_near_real_one_weight": 0.0,
+          "speech_near_real_zero_weight": 0.0,
+          "speech_negative_real_weight": 0.0,
+          "speech_real_mean": 0.22929741442203522,
+          "speech_real_over_one_weight": 0.0
+        },
+        "strict": [
+          322,
+          497
+        ],
+        "strict_recall": 0.647887323943662,
+        "supported_families": 12,
+        "unsupported_active_blocks": 0,
+        "unwanted_positive_blocks": 0,
+        "whole_score_projection_family_median": {
+          "energy_ratio": 0.6073025588471508,
+          "orthogonal_relative": 0.008117201101731118,
+          "signed_gain": 0.7710163327134211
+        },
+        "zero_candidate_with_positive_baseline": false
+      },
+      "noncausal_scalar_oracle_summary": {
+        "effects": {
+          "acoustic_nuisance_attenuation_db_median": null,
+          "baseline_energy": 274017602.40833336,
+          "candidate_energy": 277315349.39166665,
+          "digital_attenuation_db": -0.051954463931001844,
+          "direction_retained": 0,
+          "direction_reversed": 0,
+          "directional_blocks": 10,
+          "examples": 21,
+          "family_macro_quiet": 0.11666666666666667,
+          "family_macro_strict": 0.24135006784260515,
+          "inactive_excess": 56109.5,
+          "independent_leakage_components": 21,
+          "invalid": 0,
+          "mean_waveform_relative_error": 0.1445703447696025,
+          "new_active_blocks": 2,
+          "onsets": [
+            53,
+            64
+          ],
+          "positive_baseline_components": 13,
+          "positive_baseline_family_median_attenuation_db": 2.148923378889353,
+          "quiet": [
+            7,
+            158
+          ],
+          "quiet_recall": 0.04430379746835443,
+          "quiet_supported_families": 9,
+          "sampling_families": 21,
+          "silent_baseline_examples": 8,
+          "silent_baseline_false_active_blocks": 0,
+          "strict": [
+            320,
+            497
+          ],
+          "strict_recall": 0.6438631790744467,
+          "supported_families": 12,
+          "unsupported_active_blocks": 0,
+          "unwanted_positive_blocks": 0,
+          "zero_candidate_with_positive_baseline": false
+        },
+        "speech": {
+          "acoustic_nuisance_attenuation_db_median": 10.529171969347768,
+          "baseline_energy": 6540981.733333333,
+          "candidate_energy": 97162.8,
+          "digital_attenuation_db": 18.28142914657694,
+          "direction_retained": 0,
+          "direction_reversed": 0,
+          "directional_blocks": 0,
+          "examples": 21,
+          "family_macro_quiet": null,
+          "family_macro_strict": null,
+          "inactive_excess": 97162.8,
+          "independent_leakage_components": 21,
+          "invalid": 0,
+          "mean_waveform_relative_error": 0.14563031431272086,
+          "new_active_blocks": 153,
+          "onsets": [
+            0,
+            0
+          ],
+          "positive_baseline_components": 14,
+          "positive_baseline_family_median_attenuation_db": 31.0900313408846,
+          "quiet": [
+            0,
+            0
+          ],
+          "quiet_recall": null,
+          "quiet_supported_families": 0,
+          "sampling_families": 21,
+          "silent_baseline_examples": 7,
+          "silent_baseline_false_active_blocks": 0,
+          "strict": [
+            0,
+            0
+          ],
+          "strict_recall": null,
+          "supported_families": 0,
+          "unsupported_active_blocks": 153,
+          "unwanted_positive_blocks": 223,
+          "zero_candidate_with_positive_baseline": false
+        }
+      },
+      "speech": {
+        "acoustic_nuisance_attenuation_db_median": 8.811213877975346,
+        "baseline_energy": 6540981.733333333,
+        "candidate_energy": 957309.0541666666,
+        "digital_attenuation_db": 8.34590769840057,
+        "direction_retained": 0,
+        "direction_reversed": 0,
+        "directional_blocks": 0,
+        "examples": 21,
+        "family_macro_quiet": null,
+        "family_macro_strict": null,
+        "inactive_excess": 957309.0541666666,
+        "independent_leakage_components": 21,
+        "invalid": 0,
+        "mean_waveform_relative_error": 0.1936981376954769,
+        "new_active_blocks": 320,
+        "onsets": [
+          0,
+          0
+        ],
+        "positive_baseline_components": 14,
+        "positive_baseline_family_median_attenuation_db": 7.4782145515853315,
+        "projection_supported_families": 21,
+        "quiet": [
+          0,
+          0
+        ],
+        "quiet_recall": null,
+        "quiet_ref_active_output_zero": 0,
+        "quiet_supported_families": 0,
+        "ref_active_output_zero": 0,
+        "sampling_families": 21,
+        "silent_baseline_examples": 7,
+        "silent_baseline_false_active_blocks": 0,
+        "spectral_mask_family_median": {
+          "residual_imag_abs_mean": 0.003588919760659337,
+          "residual_mask_energy_ratio": 0.1374744474887848,
+          "residual_real_mean": 0.3023429214954376,
+          "speech_imag_abs_mean": 0.003588919760659337,
+          "speech_mask_energy_ratio": 0.5376570820808411,
+          "speech_near_real_one_weight": 0.026455359533429146,
+          "speech_near_real_zero_weight": 0.0,
+          "speech_negative_real_weight": 0.0,
+          "speech_real_mean": 0.6976571083068848,
+          "speech_real_over_one_weight": 0.0
+        },
+        "strict": [
+          0,
+          0
+        ],
+        "strict_recall": null,
+        "supported_families": 0,
+        "unsupported_active_blocks": 320,
+        "unwanted_positive_blocks": 557,
+        "whole_score_projection_family_median": {
+          "energy_ratio": 0.13148572706815265,
+          "orthogonal_relative": 0.0416795495627286,
+          "signed_gain": 0.29753728793251927
+        },
+        "zero_candidate_with_positive_baseline": false
+      }
+    },
+    "suppression_200": {
+      "effects": {
+        "acoustic_nuisance_attenuation_db_median": null,
+        "baseline_energy": 274017602.40833336,
+        "candidate_energy": 146987496.55416667,
+        "digital_attenuation_db": 2.704980688355005,
+        "direction_retained": 0,
+        "direction_reversed": 0,
+        "directional_blocks": 10,
+        "examples": 21,
+        "family_macro_quiet": 0.018518518518518517,
+        "family_macro_strict": 0.0070954948255561754,
+        "inactive_excess": 175142.50833333333,
+        "independent_leakage_components": 21,
+        "invalid": 0,
+        "mean_waveform_relative_error": 0.14725006937912477,
+        "new_active_blocks": 1,
+        "onsets": [
+          42,
+          64
+        ],
+        "positive_baseline_components": 13,
+        "positive_baseline_family_median_attenuation_db": 3.2398185396251042,
+        "projection_supported_families": 21,
+        "quiet": [
+          1,
+          158
+        ],
+        "quiet_recall": 0.006329113924050633,
+        "quiet_ref_active_output_zero": 17,
+        "quiet_supported_families": 9,
+        "ref_active_output_zero": 19,
+        "sampling_families": 21,
+        "silent_baseline_examples": 8,
+        "silent_baseline_false_active_blocks": 0,
+        "spectral_mask_family_median": {
+          "residual_imag_abs_mean": 0.003532927017658949,
+          "residual_mask_energy_ratio": 0.5107552409172058,
+          "residual_real_mean": 0.7099234461784363,
+          "speech_imag_abs_mean": 0.003532927017658949,
+          "speech_mask_energy_ratio": 0.09090839326381683,
+          "speech_near_real_one_weight": 0.0,
+          "speech_near_real_zero_weight": 0.0,
+          "speech_negative_real_weight": 0.0,
+          "speech_real_mean": 0.29007649421691895,
+          "speech_real_over_one_weight": 0.0
+        },
+        "strict": [
+          10,
+          497
+        ],
+        "strict_recall": 0.02012072434607646,
+        "supported_families": 12,
+        "unsupported_active_blocks": 0,
+        "unwanted_positive_blocks": 0,
+        "whole_score_projection_family_median": {
+          "energy_ratio": 0.509808374185101,
+          "orthogonal_relative": 0.0071992729112156355,
+          "signed_gain": 0.7099301680114517
+        },
+        "zero_candidate_with_positive_baseline": false
+      },
+      "noncausal_scalar_oracle_summary": {
+        "effects": {
+          "acoustic_nuisance_attenuation_db_median": null,
+          "baseline_energy": 274017602.40833336,
+          "candidate_energy": 146540513.84583333,
+          "digital_attenuation_db": 2.718207519656117,
+          "direction_retained": 0,
+          "direction_reversed": 0,
+          "directional_blocks": 10,
+          "examples": 21,
+          "family_macro_quiet": 0.0,
+          "family_macro_strict": 0.0,
+          "inactive_excess": 16.716666666666665,
+          "independent_leakage_components": 21,
+          "invalid": 0,
+          "mean_waveform_relative_error": 0.13582884536948425,
+          "new_active_blocks": 0,
+          "onsets": [
+            40,
+            64
+          ],
+          "positive_baseline_components": 13,
+          "positive_baseline_family_median_attenuation_db": 3.671534179392166,
+          "quiet": [
+            0,
+            158
+          ],
+          "quiet_recall": 0.0,
+          "quiet_supported_families": 9,
+          "sampling_families": 21,
+          "silent_baseline_examples": 8,
+          "silent_baseline_false_active_blocks": 0,
+          "strict": [
+            0,
+            497
+          ],
+          "strict_recall": 0.0,
+          "supported_families": 12,
+          "unsupported_active_blocks": 0,
+          "unwanted_positive_blocks": 0,
+          "zero_candidate_with_positive_baseline": false
+        },
+        "speech": {
+          "acoustic_nuisance_attenuation_db_median": 10.154310643081526,
+          "baseline_energy": 6540981.733333333,
+          "candidate_energy": 83635.85833333335,
+          "digital_attenuation_db": 18.93250417984661,
+          "direction_retained": 0,
+          "direction_reversed": 0,
+          "directional_blocks": 0,
+          "examples": 21,
+          "family_macro_quiet": null,
+          "family_macro_strict": null,
+          "inactive_excess": 83635.85833333335,
+          "independent_leakage_components": 21,
+          "invalid": 0,
+          "mean_waveform_relative_error": 0.14048832081132853,
+          "new_active_blocks": 127,
+          "onsets": [
+            0,
+            0
+          ],
+          "positive_baseline_components": 14,
+          "positive_baseline_family_median_attenuation_db": 34.01845746955624,
+          "quiet": [
+            0,
+            0
+          ],
+          "quiet_recall": null,
+          "quiet_supported_families": 0,
+          "sampling_families": 21,
+          "silent_baseline_examples": 7,
+          "silent_baseline_false_active_blocks": 0,
+          "strict": [
+            0,
+            0
+          ],
+          "strict_recall": null,
+          "supported_families": 0,
+          "unsupported_active_blocks": 127,
+          "unwanted_positive_blocks": 192,
+          "zero_candidate_with_positive_baseline": false
+        }
+      },
+      "speech": {
+        "acoustic_nuisance_attenuation_db_median": 8.944842029134016,
+        "baseline_energy": 6540981.733333333,
+        "candidate_energy": 148917.14583333334,
+        "digital_attenuation_db": 16.426982324237112,
+        "direction_retained": 0,
+        "direction_reversed": 0,
+        "directional_blocks": 0,
+        "examples": 21,
+        "family_macro_quiet": null,
+        "family_macro_strict": null,
+        "inactive_excess": 148917.14583333334,
+        "independent_leakage_components": 21,
+        "invalid": 0,
+        "mean_waveform_relative_error": 0.162367950993241,
+        "new_active_blocks": 239,
+        "onsets": [
+          0,
+          0
+        ],
+        "positive_baseline_components": 14,
+        "positive_baseline_family_median_attenuation_db": 11.867172814269946,
+        "projection_supported_families": 21,
+        "quiet": [
+          0,
+          0
+        ],
+        "quiet_recall": null,
+        "quiet_ref_active_output_zero": 0,
+        "quiet_supported_families": 0,
+        "ref_active_output_zero": 0,
+        "sampling_families": 21,
+        "silent_baseline_examples": 7,
+        "silent_baseline_false_active_blocks": 0,
+        "spectral_mask_family_median": {
+          "residual_imag_abs_mean": 0.005601189564913511,
+          "residual_mask_energy_ratio": 0.13200651109218597,
+          "residual_real_mean": 0.31188449263572693,
+          "speech_imag_abs_mean": 0.005601189564913511,
+          "speech_mask_energy_ratio": 0.5068672299385071,
+          "speech_near_real_one_weight": 0.0,
+          "speech_near_real_zero_weight": 0.0,
+          "speech_negative_real_weight": 0.0,
+          "speech_real_mean": 0.6881155967712402,
+          "speech_real_over_one_weight": 0.0
+        },
+        "strict": [
+          0,
+          0
+        ],
+        "strict_recall": null,
+        "supported_families": 0,
+        "unsupported_active_blocks": 239,
+        "unwanted_positive_blocks": 424,
+        "whole_score_projection_family_median": {
+          "energy_ratio": 0.1275016476723124,
+          "orthogonal_relative": 0.019544063893786448,
+          "signed_gain": 0.31065937799771354
+        },
+        "zero_candidate_with_positive_baseline": false
+      }
+    },
+    "zero": {
+      "effects": {
+        "acoustic_nuisance_attenuation_db_median": null,
+        "baseline_energy": 274017602.40833336,
+        "candidate_energy": 0,
+        "digital_attenuation_db": null,
+        "direction_retained": 0,
+        "direction_reversed": 0,
+        "directional_blocks": 10,
+        "examples": 21,
+        "family_macro_quiet": 0.0,
+        "family_macro_strict": 0.0,
+        "inactive_excess": 0,
+        "independent_leakage_components": 21,
+        "invalid": 0,
+        "mean_waveform_relative_error": 1.0,
+        "new_active_blocks": 0,
+        "onsets": [
+          0,
+          64
+        ],
+        "positive_baseline_components": 13,
+        "positive_baseline_family_median_attenuation_db": 230.25264892154507,
+        "projection_supported_families": 21,
+        "quiet": [
+          0,
+          158
+        ],
+        "quiet_recall": 0.0,
+        "quiet_ref_active_output_zero": 158,
+        "quiet_supported_families": 9,
+        "ref_active_output_zero": 497,
+        "sampling_families": 21,
+        "silent_baseline_examples": 8,
+        "silent_baseline_false_active_blocks": 0,
+        "strict": [
+          0,
+          497
+        ],
+        "strict_recall": 0.0,
+        "supported_families": 12,
+        "unsupported_active_blocks": 0,
+        "unwanted_positive_blocks": 0,
+        "whole_score_projection_family_median": {
+          "energy_ratio": 0.0,
+          "orthogonal_relative": 0.0,
+          "signed_gain": 0.0
+        },
+        "zero_candidate_with_positive_baseline": true
+      },
+      "speech": {
+        "acoustic_nuisance_attenuation_db_median": 200.0,
+        "baseline_energy": 6540981.733333333,
+        "candidate_energy": 0,
+        "digital_attenuation_db": null,
+        "direction_retained": 0,
+        "direction_reversed": 0,
+        "directional_blocks": 0,
+        "examples": 21,
+        "family_macro_quiet": null,
+        "family_macro_strict": null,
+        "inactive_excess": 0,
+        "independent_leakage_components": 21,
+        "invalid": 0,
+        "mean_waveform_relative_error": 0.0,
+        "new_active_blocks": 0,
+        "onsets": [
+          0,
+          0
+        ],
+        "positive_baseline_components": 14,
+        "positive_baseline_family_median_attenuation_db": 232.8075305557047,
+        "projection_supported_families": 21,
+        "quiet": [
+          0,
+          0
+        ],
+        "quiet_recall": null,
+        "quiet_ref_active_output_zero": 0,
+        "quiet_supported_families": 0,
+        "ref_active_output_zero": 0,
+        "sampling_families": 21,
+        "silent_baseline_examples": 7,
+        "silent_baseline_false_active_blocks": 0,
+        "strict": [
+          0,
+          0
+        ],
+        "strict_recall": null,
+        "supported_families": 0,
+        "unsupported_active_blocks": 0,
+        "unwanted_positive_blocks": 0,
+        "whole_score_projection_family_median": {
+          "energy_ratio": 0.0,
+          "orthogonal_relative": 0.0,
+          "signed_gain": 0.0
+        },
+        "zero_candidate_with_positive_baseline": true
+      }
+    }
+  },
+  "unavailable": []
+}

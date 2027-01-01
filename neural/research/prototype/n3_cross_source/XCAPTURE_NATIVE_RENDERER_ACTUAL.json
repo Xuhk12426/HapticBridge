@@ -1,0 +1,64 @@
+{
+  "actual_objects": 24,
+  "core_sha256": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+  "objects_with_active_digital_output": 23,
+  "private_result_sha256": "c758e7608e8d60d0183a54c4e81dbabd6572b331190444556d9f17b5a71674b5",
+  "profile_sha256": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672",
+  "qualification": "Native reachability only; no contact-force target accuracy, measured acceleration, human preference, hardware output, spatial or calibrated timing claim.",
+  "receipt_sha256": "d1e3d42dff0f1b9fea200d4350565e07c566e89cc1bf1bed61ed8a1f1bc68fa4",
+  "renderer_sha256": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+  "scope": "24 object-ID-only single hammer rig, raw native mic mono duplicated, force excitation relative support not resulting vibration/physical/controller ground truth. Fixed noise median/MAD sensitivity, no gain or target shifts, no model. Early activity and post-contact acoustic tails not asserted false effects. No sealed dev access. Per-object continuous 5s reset reference, Universal strength/device profile. Digital reference renderer only, no physical controller or provider hardware output.",
+  "thresholds": {
+    "3.0": {
+      "contact_hops": 1290,
+      "contact_hops_with_output": 93,
+      "contact_regions": 354,
+      "digital_hops_before_first_contact": 4,
+      "first_contact_objects": 23,
+      "first_contact_then_output_objects": 22,
+      "nominal_lag_hops_min_median_max": [
+        0,
+        3.0,
+        104
+      ],
+      "quiet_mic_contact_hops": 621,
+      "quiet_mic_contact_with_output": 59
+    },
+    "6.0": {
+      "contact_hops": 554,
+      "contact_hops_with_output": 63,
+      "contact_regions": 67,
+      "digital_hops_before_first_contact": 5,
+      "first_contact_objects": 22,
+      "first_contact_then_output_objects": 21,
+      "nominal_lag_hops_min_median_max": [
+        0,
+        0,
+        104
+      ],
+      "quiet_mic_contact_hops": 266,
+      "quiet_mic_contact_with_output": 32
+    },
+    "9.0": {
+      "contact_hops": 362,
+      "contact_hops_with_output": 47,
+      "contact_regions": 42,
+      "digital_hops_before_first_contact": 5,
+      "first_contact_objects": 21,
+      "first_contact_then_output_objects": 20,
+      "nominal_lag_hops_min_median_max": [
+        0,
+        0.0,
+        104
+      ],
+      "quiet_mic_contact_hops": 174,
+      "quiet_mic_contact_with_output": 21
+    }
+  },
+  "totals": {
+    "digital_active_hops": 298,
+    "mic_quiet_hops": 6423,
+    "mic_quiet_with_digital": 235,
+    "total_hops": 24000
+  }
+}

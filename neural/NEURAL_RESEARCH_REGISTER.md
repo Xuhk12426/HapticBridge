@@ -224,3 +224,64 @@ source after the cloud reset and the frozen plan (SHA256
 e7a96b39737e183c9974556787ed9492f8e5417dbd926fbf924cf0e541d574f6);
 four lightweight mechanism/selection tests passed. Model inference has
 not yet run. [Protocol](research/prototype/H4H6_N1_RESIDUAL_MECHANISM_PROTOCOL.md).
+
+**H4/H6 actual result and independent review:** 42/42 verified train-only
+originals, 8,004 5ms hops; 5,025 active, 3,556 matched common-support hops
+(1,778/role, 18 FX/19 DX groups). Input RMS matched .007116/.006992.
+Actual matched signed FX/DX gains: parent .655/.376, mixed+200 .671/.442,
+mixed+800 .718/.521; role gap narrows .278→.229→.196. This is partial
+role discrimination, not pure global attenuation. Quiet FX retains roughly
+.51/.48/.52 input energy. Actual renderer strict 322/497→10/497→214/497,
+quiet 13/158→1/158→7/158, onset 52/64→42/64→36/64 while waveform error
+.165→.147→.112. The exact scalar analytical comparator strict 320→0→101
+and quiet 7→0→6; it can also overstate speech rejection (noncausal pooled
+18.28/18.93/20.99dB vs real8.35/16.43/5.86dB). Both broad intensity loss
+and spectral/temporal departures contribute; no classifier-only or blanket
+amplification solution follows. Paired +800 vs parent strict family delta
+−.166 CI[−.354,−.026], onset−.194 CI[−.359,−.066]. No held-out qualification
+or causal optimizer proof. [Actual aggregate](research/prototype/H4H6_TRAIN_RESIDUAL_ACTUAL_DIAGNOSTIC.json).
+Next justified H4 hypothesis: one task-specific tactile preservation
+auxiliary, preserve full complex source supervision/role rejection, verify
+actual renderer relevance and gradient behavior before a matched optimizer
+experiment; no threshold shift, no new architecture search.
+
+**N2 matched control +200:** exact original ordinary control local200/Adam400,
+actual frozen renderer strict14/2713 quiet8/1196 onset134/271, pooled music
+attenuation18.423dB, independent family median11.129dB. Balanced +200
+strict4/2713 quiet0/1196, pooled15.923dB, family12.749dB. Both severe
+physical collapse; matched +400 required before conclusion. Actual
+paired physical family .60189→.00427 (−.5976 CI[−.714,−.478]), quiet
+.68510→.00322, nuisance median +11.02dB, onset−.2943.
+[Paired control](research/prototype/N2_MIXED_CONTROL_ACTUAL_EVAL200_PAIRED.json).
+
+**10:42 maintainer LiteCASS adaptation clarification:** optimize for tactile
+fidelity, not listening-quality nuisance stems; preserve fullband signed
+complex stereo/source supervision, quiet/intensity/transients/timing/dynamic
+spatial evidence. Smaller windows, efficient cached history independent of
+lookahead, and capacity changes only by evidence. Historical matched signed
+window trial 512/128,1024/256,2048/512 (171,120 params, 100 updates,
+12 train/9 dev) tactile retention .867/.667/.5, acoustic error .191/.296/.245,
+leakage .354/.464/.477, offline 186/225/223ms per audio-second; none passes.
+256 is untested, no immediate window sweep. Tiny 21K vs171K models at400
+updates did not establish a capacity limit or sufficiency; current N1+N2
+164,172 and N3 10,918 are reduced scale, not the ~1M target. Keep starting
+450K/500K/30K flexible; ~2M only when controlled quality and measured runtime
+justify. Causal fullband signed phase and joint stereo remain; existing
+history probe inconclusive for tap change, not evidence against history
+in general. Separate objective quality from acoustic benchmark and from
+offline throughput, future lookahead, reconstruction, streaming latency,
+jitter and hardware. Prior co-loaded compiled T1/T2 parity ≤7.45e−8 but
+median4.253/P95 10.105/P99 17.204ms; 188/563 >5ms, no admitted neural
+selection; isolated exact trained runtime benchmark needed before optimizing
+a measured bottleneck. No production/laptop/model activation.
+
+**N3 X-Capture raw native renderer actual:** 23/24 train objects produced
+digital reference output, 298/24,000 total hops, 235/6,423 native quiet
+input hops with output. 3/6/9 MAD relative hammer support 1290/554/362
+hops, overlap actual output 93/63/47; ambiguous first-contact-to-output
+outliers up to104 hops. No normalized mic or gain shifts, mono duplicated
+joint stereo, all24 including silent, no sealed dev used. Contact excitation
+is not perceived vibration, no precise force/latency or grip claim.
+[Actual aggregate](research/prototype/n3_cross_source/XCAPTURE_NATIVE_RENDERER_ACTUAL.json).
+LARCO paired lab cycle: contact pickup, not airborne, weak 1s relative
+acceleration correlations; no exact timing or calibrated controller response.
