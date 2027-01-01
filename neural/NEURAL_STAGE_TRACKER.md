@@ -419,3 +419,23 @@ is NO-GO. Correct actual waveform fidelity and safe amplitude evidence before
 further quiet gain or widening trials; separate training supervised signal
 constraints from runtime checked fallback. No stage advance or final test.
 Sanitized aggregate `research/prototype/N1_BROAD_NATIVE_RECEIPT.json`.
+
+### Exact-parent waveform/PCM corrective fork — completed, rejected
+
+Matched 160 local updates from broad native400 (actual global560) across
+210 eligible train families, same exact original seed/plan prefix, original
+13 disclosed development observations only. Corrected objective uses actual
+causal WOLA residual normalized waveform MSE plus signed PCM excursion
+penalty. Train-only gradient calibration approved, original coefficients
+1/20 frozen. Eight scoped tests and independent actual lineage/renderer
+review completed. Frozen parent/control/corrected strict digital FX
+13/151→36/151→43/151; unchanged V2 151/151. Both forks still fail two FX
+cases on routed PCM rails; safety penalty activated only 1/160 steps.
+Speech acoustic leakage worsened and digital nuisance attenuation dropped
+from 37.70 to31.58dB versus control. Native/quiet acoustic FX residual
+power improves but neither output qualifies. No quiet digital denominator,
+no true stereo or physical qualification. Reject both arms; next diagnose
+train-only actual near-rail/crest exposure and complex mask contributions
+before another bounded learning correction. See
+`research/prototype/N1_WAVEFORM_FORK.md` and `N1_WAVEFORM_FORK_RECEIPT.json`.
+Preserve the exact checkpoints; no N2/production/deployment GO.

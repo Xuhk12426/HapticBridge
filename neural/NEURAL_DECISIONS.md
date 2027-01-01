@@ -148,3 +148,22 @@ fails. Keep all experimental paths inactive. [Evidence and limitations](research
 - Source decoding/hash validation took 17.2 seconds for 38 train/validation sources; mixture and STFT construction took 0.26 seconds. Those stages occur before the trainer starts its elapsed-time timer. The preloaded update loop is CPU-compute-bound on this small workload; memory was not the limiting resource. This is not a renderer or final streaming-latency result.
 - Decision: use one intra-op thread, one inter-op thread and class-balanced microbatch-2 gradient accumulation as the next small-diagnostic benchmark starting point. Preserve deterministic source sampling, checkpoint and optimizer state, and verify the selected implementation before any training. No additional training run was launched here.
 - Status: **measured CPU recommendation only; no architecture, acceptance threshold or production-training change.**
+
+## N-022 — 2027-01-01: actual waveform regression and safety supervision
+
+- The exact-parent matched continuation tests a specific missing waveform
+  target with actual causal differentiable WOLA and explicit PCM rails;
+  neither a frequency-domain average nor a synthetic safety fixture is
+  sufficient. Preflight and independent actual results are recorded in
+  `research/prototype/N1_WAVEFORM_FORK.md`.
+- Corrected actual strict digital retention 43/151 versus 36/151 matched
+  control; both fail two real effects on PCM range, with safety active in
+  only one corrected update and worse speech leakage. Retain all states as
+  research checkpoints; reject advancement. No arbitrary gain/clamp or
+  threshold change.
+- Next investigate exact model-mask contribution and train-only naturally
+  near-rail input exposure. Additional training is contingent on actual
+  evidence of a sufficient high-risk natural source panel and a single
+  preregistered matched exposure correction, not repeated coefficient
+  sweeps. No disclosed-development data in training. Official DnR v3
+  remains the mandatory independent representative benchmark.

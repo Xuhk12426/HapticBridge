@@ -23,6 +23,36 @@ from train_n1_gain_diversity import (bank_from_selection, canonical, exact_sourc
 from train_preliminary import actual_renderer, families, renderer_identity
 
 
+
+def verify_completed_lineage(run,result,state,checkpoint_sha256):
+    """Validate a completed isolated pilot or exact-parent fork receipt.
+    Renderer still uses the exact base source/selection and model tensors;
+    a fork additionally binds its distinct optimizer lineage and final state.
+    """
+    if (result.get('config')!=run or result.get('checkpoint_sha256')!=checkpoint_sha256
+            or state.get('config')!=run or state.get('cursor')!=run.get('updates')):
+        raise ValueError('Incomplete or mismatched isolated checkpoint/receipt')
+    if run.get('schema')=='HB-N1-GAIN-DIAGNOSTIC-1':
+        if (run.get('arm') not in ('native','matched') or type(run.get('updates')) is not int
+                or run['updates']<1 or 'fork_source_sha256' in run or 'global_step' in state):
+            raise ValueError('Invalid legacy isolated pilot lineage')
+        return False
+    from train_n1_waveform_fork import SCHEMA,PARENT_STEPS,FORK_STEPS,fork_source_sha256
+    if (run.get('schema')!=SCHEMA or run.get('arm') not in ('control','waveform-pcm')
+            or run.get('fork_source_sha256')!=fork_source_sha256()
+            or run.get('parent_global_step')!=PARENT_STEPS or run.get('updates')!=FORK_STEPS
+            or state.get('global_step')!=PARENT_STEPS+FORK_STEPS):
+        raise ValueError('Invalid or incomplete exact-parent fork lineage')
+    evaluations=state.get('evaluations',[])
+    snapshots=result.get('evaluated_checkpoint_sha256',{})
+    if ([(v.get('step'),v.get('global_step')) for v in evaluations]!=[(80,480),(160,560)]
+            or set(snapshots)!={'80','160'} or snapshots['160']!=checkpoint_sha256
+            or result.get('final')!=evaluations[-1].get('evaluations')
+            or result.get('interim')!=evaluations[:-1]):
+        raise ValueError('Fork final evaluated checkpoint receipt mismatch')
+    return True
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for key in ('root','manifest','selection','run-folder','renderer-dll','renderer-profile','output'):
@@ -50,8 +80,11 @@ def main():
         raise ValueError('Earlier completed pilot receipt mismatch')
     data=exact_bytes(a.run_folder/'current.pt',expected_sha=a.checkpoint_sha256,cap=128*1024**2)
     state=torch.load(io.BytesIO(data),map_location='cpu',weights_only=True)
-    if state['config']!=run or state['cursor']!=run['updates']:
-        raise ValueError('Incomplete or mismatched pilot checkpoint')
+    if verify_completed_lineage(run,result,state,a.checkpoint_sha256):
+        # The immutable final evaluation snapshot must be the exact current
+        # completed checkpoint, as attested by the fork result receipt.
+        exact_bytes(a.run_folder/'evaluated-local160-global560.pt',
+                    expected_sha=a.checkpoint_sha256,cap=128*1024**2)
     head=Head(48,1,phase=True,signed=True,frequency_layout='ordered').eval()
     expected=head.state_dict()
     observed=state['model']
