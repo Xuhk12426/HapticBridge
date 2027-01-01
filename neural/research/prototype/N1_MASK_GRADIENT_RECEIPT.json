@@ -1,0 +1,1548 @@
+{
+  "scope": "Train-only natural exposure and frozen component/local-gradient attribution; not model qualification",
+  "census_receipt_sha256": "cd84b9bb77ac635ddc456f1dfbae5bbf47b19d7b702936ec95fcb97307d4a143",
+  "census_producer_sha256": "1226610d5de9e8c51905ce1c69b942c76d3bebf6e12699360e49e05e7bcf5fb8",
+  "counts": {
+    "dx": {
+      "all": {
+        "sources": 85,
+        "families": 85
+      },
+      "near": {
+        "sources": 0,
+        "families": 0
+      },
+      "near_high": {
+        "sources": 0,
+        "families": 0
+      }
+    },
+    "mx": {
+      "all": {
+        "sources": 1,
+        "families": 1
+      },
+      "near": {
+        "sources": 0,
+        "families": 0
+      },
+      "near_high": {
+        "sources": 0,
+        "families": 0
+      }
+    },
+    "fx": {
+      "all": {
+        "sources": 124,
+        "families": 124
+      },
+      "near": {
+        "sources": 34,
+        "families": 34
+      },
+      "near_high": {
+        "sources": 29,
+        "families": 29
+      }
+    }
+  },
+  "windows": {
+    "dx": {
+      "candidate_windows": 27113,
+      "active_windows": 27113,
+      "near_rail_windows": 0,
+      "near_rail_high_crest_windows": 0
+    },
+    "fx": {
+      "candidate_windows": 83792,
+      "active_windows": 83792,
+      "near_rail_windows": 3004,
+      "near_rail_high_crest_windows": 1626
+    },
+    "mx": {
+      "candidate_windows": 2970,
+      "active_windows": 2970,
+      "near_rail_windows": 0,
+      "near_rail_high_crest_windows": 0
+    }
+  },
+  "prior400_exposure": {
+    "dx": {
+      "crops": 800,
+      "near_crops": 0,
+      "near_families": 0,
+      "near_high_crops": 0,
+      "near_high_families": 0
+    },
+    "fx": {
+      "crops": 750,
+      "near_crops": 15,
+      "near_families": 12,
+      "near_high_crops": 7,
+      "near_high_families": 7
+    },
+    "mx": {
+      "crops": 50,
+      "near_crops": 0,
+      "near_families": 0,
+      "near_high_crops": 0,
+      "near_high_families": 0
+    }
+  },
+  "reference_feature_medians": {
+    "dx": {
+      "0": {
+        "median_score_rms": 0.02572121445107881,
+        "median_within_crop_feature_quantiles": {
+          "abs_asinh_real": [
+            6.215240864548834e-05,
+            0.0007429094694089144,
+            0.02265726942569021,
+            0.44336237162351255
+          ],
+          "abs_asinh_imag": [
+            5.587009945884348e-05,
+            0.0007190133328549564,
+            0.021344092115759904,
+            0.4523734548687927
+          ],
+          "log1p_mag": [
+            0.00015366266015917062,
+            0.0012585524818859994,
+            0.036574040725827255,
+            0.538644592165945
+          ]
+        }
+      },
+      "-12": {
+        "median_score_rms": 0.006460876771845077,
+        "median_within_crop_feature_quantiles": {
+          "abs_asinh_real": [
+            1.5615035226801418e-05,
+            0.0001866111342678778,
+            0.00569171244278551,
+            0.11479992114007376
+          ],
+          "abs_asinh_imag": [
+            1.4037037908565257e-05,
+            0.00018060293223243207,
+            0.005361775122582926,
+            0.11727750673890092
+          ],
+          "log1p_mag": [
+            3.860300967062358e-05,
+            0.0003162897046422586,
+            0.00931355319917203,
+            0.16489473491907047
+          ]
+        }
+      }
+    },
+    "fx": {
+      "0": {
+        "median_score_rms": 0.02471058735863385,
+        "median_within_crop_feature_quantiles": {
+          "abs_asinh_real": [
+            9.754891943885015e-05,
+            0.002126986684743315,
+            0.04091682005673655,
+            0.45141429066657895
+          ],
+          "abs_asinh_imag": [
+            7.956440094858408e-05,
+            0.002007126866374165,
+            0.037784045562148136,
+            0.3878802458941909
+          ],
+          "log1p_mag": [
+            0.00022930244813323952,
+            0.003986043622717261,
+            0.0652850721031428,
+            0.5008663478493666
+          ]
+        }
+      },
+      "-12": {
+        "median_score_rms": 0.006207018729293945,
+        "median_within_crop_feature_quantiles": {
+          "abs_asinh_real": [
+            2.4503263921360487e-05,
+            0.0005342750082490966,
+            0.010280535044148584,
+            0.11701476741582122
+          ],
+          "abs_asinh_imag": [
+            1.9984974642284214e-05,
+            0.0005041641998104751,
+            0.00949304238893093,
+            0.09972828719764873
+          ],
+          "log1p_mag": [
+            5.760344047303079e-05,
+            0.0010027512907981873,
+            0.0168040349148214,
+            0.1512698892503968
+          ]
+        }
+      }
+    },
+    "mx": {
+      "0": {
+        "median_score_rms": 0.03262858642898607,
+        "median_within_crop_feature_quantiles": {
+          "abs_asinh_real": [
+            1.4970252959756195e-05,
+            9.487605711910874e-05,
+            0.003309199307113903,
+            0.8966748231649272
+          ],
+          "abs_asinh_imag": [
+            1.3039431178185628e-05,
+            8.309837721753865e-05,
+            0.002705157687887574,
+            0.903638531565663
+          ],
+          "log1p_mag": [
+            4.4089623042964386e-05,
+            0.00014701140753459185,
+            0.0059221059549600325,
+            0.9938958090543739
+          ]
+        }
+      },
+      "-12": {
+        "median_score_rms": 0.008195930112595508,
+        "median_within_crop_feature_quantiles": {
+          "abs_asinh_real": [
+            3.765253086385201e-06,
+            2.3834721105231438e-05,
+            0.0008312172023579521,
+            0.2539175406098322
+          ],
+          "abs_asinh_imag": [
+            3.2792995625641197e-06,
+            2.0878327632090077e-05,
+            0.0006795059016440124,
+            0.2563441652059544
+          ],
+          "log1p_mag": [
+            1.1074777921749047e-05,
+            3.692089921969455e-05,
+            0.0014908781624399237,
+            0.35589496374130214
+          ]
+        }
+      }
+    }
+  },
+  "attribution": {
+    "n1-broad-native": {
+      "receipt_sha256": "039aec2371a7d6486f423f6c60ee83a774141bff90c1e62d16ce669e8c1f1836",
+      "script_sha256": "3b105e6b655d14dd7a7a35d43787616d68633bf1256a466a6758000300764c65",
+      "checkpoint_sha256": "c85166c09ebd55ce7956e97f96a64cab9aaf7c0386151de6a2fc3945ae209ff9",
+      "cases": 8,
+      "variants": {
+        "unsigned": {
+          "routed_invalid_samples": 0,
+          "full_invalid_samples": 0,
+          "invalid_cases": 0,
+          "mean_FX_residual_power": 0.46000609012404386,
+          "mean_DX_residual_power": 0.21533235140181384
+        },
+        "signed_real": {
+          "routed_invalid_samples": 3406,
+          "full_invalid_samples": 3529,
+          "invalid_cases": 3,
+          "mean_FX_residual_power": 0.9718651218594282,
+          "mean_DX_residual_power": 0.17950779931323171
+        },
+        "complex": {
+          "routed_invalid_samples": 3427,
+          "full_invalid_samples": 3550,
+          "invalid_cases": 3,
+          "mean_FX_residual_power": 0.9726842379496565,
+          "mean_DX_residual_power": 0.18008586531240428
+        }
+      },
+      "same_complex_excursion_locations": {
+        "context": {
+          "count": 1480,
+          "unsigned_same_sample_exceeds": 0,
+          "signed_same_sample_exceeds": 1407,
+          "signed_delta_toward_rail_count": 1480,
+          "imag_delta_toward_rail_count": 769
+        },
+        "score": {
+          "count": 1947,
+          "unsigned_same_sample_exceeds": 0,
+          "signed_same_sample_exceeds": 1842,
+          "signed_delta_toward_rail_count": 1947,
+          "imag_delta_toward_rail_count": 1125
+        },
+        "suffix": {
+          "count": 123,
+          "unsigned_same_sample_exceeds": 0,
+          "signed_same_sample_exceeds": 119,
+          "signed_delta_toward_rail_count": 123,
+          "imag_delta_toward_rail_count": 56
+        }
+      },
+      "max_parity_errors": {
+        "identity_max_abs_error": 3.5762786865234375e-07,
+        "actual_max_abs_error": 0.0,
+        "mixture_max_abs_error": 2.980232238769531e-07,
+        "stream_max_abs_error": 4.76837158203125e-07
+      }
+    },
+    "n1-waveform-control": {
+      "receipt_sha256": "9bf9e88fd887c87718b88ec8c17a1890bbb2910b35b3c92d53505d5a78d4eae6",
+      "script_sha256": "3b105e6b655d14dd7a7a35d43787616d68633bf1256a466a6758000300764c65",
+      "checkpoint_sha256": "9055869d0b50bf31ae976ac64fea66571c0a1ef84b36e73b9dc21dce77fcdccc",
+      "cases": 8,
+      "variants": {
+        "unsigned": {
+          "routed_invalid_samples": 0,
+          "full_invalid_samples": 0,
+          "invalid_cases": 0,
+          "mean_FX_residual_power": 0.44626525597001987,
+          "mean_DX_residual_power": 0.24817862481051012
+        },
+        "signed_real": {
+          "routed_invalid_samples": 2524,
+          "full_invalid_samples": 2607,
+          "invalid_cases": 3,
+          "mean_FX_residual_power": 0.9378851011312934,
+          "mean_DX_residual_power": 0.17820476891418763
+        },
+        "complex": {
+          "routed_invalid_samples": 2513,
+          "full_invalid_samples": 2597,
+          "invalid_cases": 3,
+          "mean_FX_residual_power": 0.938340521242514,
+          "mean_DX_residual_power": 0.1784594934181058
+        }
+      },
+      "same_complex_excursion_locations": {
+        "context": {
+          "count": 1172,
+          "unsigned_same_sample_exceeds": 0,
+          "signed_same_sample_exceeds": 1115,
+          "signed_delta_toward_rail_count": 1172,
+          "imag_delta_toward_rail_count": 643
+        },
+        "score": {
+          "count": 1341,
+          "unsigned_same_sample_exceeds": 0,
+          "signed_same_sample_exceeds": 1268,
+          "signed_delta_toward_rail_count": 1341,
+          "imag_delta_toward_rail_count": 751
+        },
+        "suffix": {
+          "count": 84,
+          "unsigned_same_sample_exceeds": 0,
+          "signed_same_sample_exceeds": 79,
+          "signed_delta_toward_rail_count": 84,
+          "imag_delta_toward_rail_count": 45
+        }
+      },
+      "max_parity_errors": {
+        "identity_max_abs_error": 3.5762786865234375e-07,
+        "actual_max_abs_error": 0.0,
+        "mixture_max_abs_error": 2.980232238769531e-07,
+        "stream_max_abs_error": 3.5762786865234375e-07
+      }
+    },
+    "n1-waveform-waveform-pcm": {
+      "receipt_sha256": "76b4c030d2a6bf9f83dd57005f8ec561e45f778093829e5ae6150e757444859c",
+      "script_sha256": "3b105e6b655d14dd7a7a35d43787616d68633bf1256a466a6758000300764c65",
+      "checkpoint_sha256": "cabf300034b9a5ad8a4b0ecf0835e7d8c23b2213618c81e76f8ed3763c0cffe1",
+      "cases": 8,
+      "variants": {
+        "unsigned": {
+          "routed_invalid_samples": 0,
+          "full_invalid_samples": 0,
+          "invalid_cases": 0,
+          "mean_FX_residual_power": 0.43323839329282415,
+          "mean_DX_residual_power": 0.23523973905503956
+        },
+        "signed_real": {
+          "routed_invalid_samples": 1488,
+          "full_invalid_samples": 1529,
+          "invalid_cases": 3,
+          "mean_FX_residual_power": 0.9146138246898305,
+          "mean_DX_residual_power": 0.1936192682099524
+        },
+        "complex": {
+          "routed_invalid_samples": 1705,
+          "full_invalid_samples": 1761,
+          "invalid_cases": 3,
+          "mean_FX_residual_power": 0.9176172869937631,
+          "mean_DX_residual_power": 0.1952008377619161
+        }
+      },
+      "same_complex_excursion_locations": {
+        "context": {
+          "count": 859,
+          "unsigned_same_sample_exceeds": 0,
+          "signed_same_sample_exceeds": 669,
+          "signed_delta_toward_rail_count": 859,
+          "imag_delta_toward_rail_count": 521
+        },
+        "score": {
+          "count": 846,
+          "unsigned_same_sample_exceeds": 0,
+          "signed_same_sample_exceeds": 679,
+          "signed_delta_toward_rail_count": 846,
+          "imag_delta_toward_rail_count": 550
+        },
+        "suffix": {
+          "count": 56,
+          "unsigned_same_sample_exceeds": 0,
+          "signed_same_sample_exceeds": 39,
+          "signed_delta_toward_rail_count": 56,
+          "imag_delta_toward_rail_count": 38
+        }
+      },
+      "max_parity_errors": {
+        "identity_max_abs_error": 3.5762786865234375e-07,
+        "actual_max_abs_error": 0.0,
+        "mixture_max_abs_error": 2.980232238769531e-07,
+        "stream_max_abs_error": 3.5762786865234375e-07
+      }
+    }
+  },
+  "gradient_receipt_sha256": "b5ddbe04201d2d99b1018c50da2148412ae8f8780bd6b5c09eb273119e780bd2",
+  "gradient_scope": "frozen train-only local first-order derivatives; no optimizer step, Adam direction, or qualification",
+  "gradient_cases": [
+    {
+      "step": 401,
+      "condition": "actual_native_plan",
+      "roles": [
+        "dx",
+        "fx",
+        "dx",
+        "fx"
+      ],
+      "actual_input_rms": [
+        0.06067073717713356,
+        0.1219576895236969,
+        0.007989700883626938,
+        0.04119430109858513
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "models": {
+        "parent": {
+          "losses": {
+            "dx": {
+              "spectral": 0.16604809404816478,
+              "waveform": 0.16031086607836187,
+              "pcm": 0.0
+            },
+            "fx": {
+              "spectral": 0.015593953197821975,
+              "waveform": 0.013974790694192052,
+              "pcm": 0.0
+            }
+          },
+          "global_gradient_directions": {
+            "dx_vs_fx_spectral": {
+              "dot": -0.004328126032701553,
+              "norm_a": 0.5190637975607338,
+              "norm_b": 0.11974605097973427,
+              "cosine": -0.06963345737387786,
+              "first_order_derivative_along_negative_b": 0.004328126032701553
+            },
+            "dx_vs_fx_combined": {
+              "dot": -0.01306863069935441,
+              "norm_a": 1.027508035698728,
+              "norm_b": 0.23634305450269832,
+              "cosine": -0.05381483518741254,
+              "first_order_derivative_along_negative_b": 0.01306863069935441
+            },
+            "spectral_vs_waveform_dx": {
+              "dot": 0.26386451244266235,
+              "norm_a": 0.5190637975607338,
+              "norm_b": 0.5085435272012082,
+              "cosine": 0.9996135039938371,
+              "first_order_derivative_along_negative_b": -0.26386451244266235
+            },
+            "spectral_vs_waveform_fx": {
+              "dot": 0.013937123798757943,
+              "norm_a": 0.11974605097973427,
+              "norm_b": 0.11681042307760624,
+              "cosine": 0.9963922956474311,
+              "first_order_derivative_along_negative_b": -0.013937123798757943
+            },
+            "dx_spectral_vs_control_direction": {
+              "dot": 0.13254954986414852,
+              "norm_a": 0.5190637975607338,
+              "norm_b": 0.26225469024106796,
+              "cosine": 0.9737203655220636,
+              "first_order_derivative_along_negative_b": -0.13254954986414852
+            },
+            "fx_spectral_vs_control_direction": {
+              "dot": 0.005005495338792086,
+              "norm_a": 0.11974605097973427,
+              "norm_b": 0.26225469024106796,
+              "cosine": 0.15939056029126733,
+              "first_order_derivative_along_negative_b": -0.005005495338792086
+            },
+            "dx_spectral_vs_corrected_direction": {
+              "dot": 0.26350330909907865,
+              "norm_a": 0.5190637975607338,
+              "norm_b": 0.5209351053794355,
+              "cosine": 0.9744996972882927,
+              "first_order_derivative_along_negative_b": -0.26350330909907865
+            },
+            "fx_spectral_vs_corrected_direction": {
+              "dot": 0.009696465578461624,
+              "norm_a": 0.11974605097973427,
+              "norm_b": 0.5209351053794355,
+              "cosine": 0.1554420928465752,
+              "first_order_derivative_along_negative_b": -0.009696465578461624
+            },
+            "dx_combined_vs_corrected_direction": {
+              "dot": 0.5213520652600276,
+              "norm_a": 1.027508035698728,
+              "norm_b": 0.5209351053794355,
+              "cosine": 0.9740073768755133,
+              "first_order_derivative_along_negative_b": -0.5213520652600276
+            },
+            "fx_combined_vs_corrected_direction": {
+              "dot": 0.021394704116259763,
+              "norm_a": 0.23634305450269832,
+              "norm_b": 0.5209351053794355,
+              "cosine": 0.17377200634798345,
+              "first_order_derivative_along_negative_b": -0.021394704116259763
+            }
+          }
+        },
+        "control": {
+          "losses": {
+            "dx": {
+              "spectral": 0.11838173680007458,
+              "waveform": 0.11500835930928588,
+              "pcm": 0.0
+            },
+            "fx": {
+              "spectral": 0.01922449842095375,
+              "waveform": 0.017442286480218172,
+              "pcm": 0.0
+            }
+          },
+          "global_gradient_directions": {
+            "dx_vs_fx_spectral": {
+              "dot": -0.009168497458686484,
+              "norm_a": 0.5269732720524816,
+              "norm_b": 0.15302209752983773,
+              "cosine": -0.11369868184778896,
+              "first_order_derivative_along_negative_b": 0.009168497458686484
+            },
+            "dx_vs_fx_combined": {
+              "dot": -0.03129877592599302,
+              "norm_a": 1.0425036086347446,
+              "norm_b": 0.3036778391025185,
+              "cosine": -0.09886366027951402,
+              "first_order_derivative_along_negative_b": 0.03129877592599302
+            },
+            "spectral_vs_waveform_dx": {
+              "dot": 0.2716065641399049,
+              "norm_a": 0.5269732720524816,
+              "norm_b": 0.5156547531145804,
+              "cosine": 0.9995226682212588,
+              "first_order_derivative_along_negative_b": -0.2716065641399049
+            },
+            "spectral_vs_waveform_fx": {
+              "dot": 0.023025527436419318,
+              "norm_a": 0.15302209752983773,
+              "norm_b": 0.15084234222666382,
+              "cosine": 0.9975442488617958,
+              "first_order_derivative_along_negative_b": -0.023025527436419318
+            },
+            "dx_spectral_vs_control_direction": {
+              "dot": 0.1342661660140152,
+              "norm_a": 0.5269732720524816,
+              "norm_b": 0.26588512415329146,
+              "cosine": 0.9582613223427918,
+              "first_order_derivative_along_negative_b": -0.1342661660140152
+            },
+            "fx_spectral_vs_control_direction": {
+              "dot": 0.007123632450185252,
+              "norm_a": 0.15302209752983773,
+              "norm_b": 0.26588512415329146,
+              "cosine": 0.17508676274941865,
+              "first_order_derivative_along_negative_b": -0.007123632450185252
+            },
+            "dx_spectral_vs_corrected_direction": {
+              "dot": 0.26680571151004856,
+              "norm_a": 0.5269732720524816,
+              "norm_b": 0.5283077820233255,
+              "cosine": 0.9583398023084823,
+              "first_order_derivative_along_negative_b": -0.26680571151004856
+            },
+            "fx_spectral_vs_corrected_direction": {
+              "dot": 0.014096531306166891,
+              "norm_a": 0.15302209752983773,
+              "norm_b": 0.5283077820233255,
+              "cosine": 0.17436973259744057,
+              "first_order_derivative_along_negative_b": -0.014096531306166891
+            },
+            "dx_combined_vs_corrected_direction": {
+              "dot": 0.5277574987786825,
+              "norm_a": 1.0425036086347446,
+              "norm_b": 0.5283077820233255,
+              "cosine": 0.9582301641727684,
+              "first_order_derivative_along_negative_b": -0.5277574987786825
+            },
+            "fx_combined_vs_corrected_direction": {
+              "dot": 0.03046072679933644,
+              "norm_a": 0.3036778391025185,
+              "norm_b": 0.5283077820233255,
+              "cosine": 0.18986291881782763,
+              "first_order_derivative_along_negative_b": -0.03046072679933644
+            }
+          }
+        },
+        "corrected": {
+          "losses": {
+            "dx": {
+              "spectral": 0.12137811398133636,
+              "waveform": 0.11771456198766828,
+              "pcm": 0.0
+            },
+            "fx": {
+              "spectral": 0.021341728512197733,
+              "waveform": 0.019340950530022383,
+              "pcm": 0.0
+            }
+          },
+          "global_gradient_directions": {
+            "dx_vs_fx_spectral": {
+              "dot": -0.0058051102827122725,
+              "norm_a": 0.6577294904507524,
+              "norm_b": 0.20077750685664222,
+              "cosine": -0.04395903022342764,
+              "first_order_derivative_along_negative_b": 0.0058051102827122725
+            },
+            "dx_vs_fx_combined": {
+              "dot": -0.017723841883427686,
+              "norm_a": 1.3054383620710412,
+              "norm_b": 0.3993570678455424,
+              "cosine": -0.03399696288291267,
+              "first_order_derivative_along_negative_b": 0.017723841883427686
+            },
+            "spectral_vs_waveform_dx": {
+              "dot": 0.42592709987687866,
+              "norm_a": 0.6577294904507524,
+              "norm_b": 0.6478479964348978,
+              "cosine": 0.9995737409400512,
+              "first_order_derivative_along_negative_b": -0.42592709987687866
+            },
+            "spectral_vs_waveform_fx": {
+              "dot": 0.03979925838410543,
+              "norm_a": 0.20077750685664222,
+              "norm_b": 0.198937040482852,
+              "cosine": 0.9964242068835966,
+              "first_order_derivative_along_negative_b": -0.03979925838410543
+            },
+            "dx_spectral_vs_control_direction": {
+              "dot": 0.21340148588957186,
+              "norm_a": 0.6577294904507524,
+              "norm_b": 0.33959883255175777,
+              "cosine": 0.9553971376336946,
+              "first_order_derivative_along_negative_b": -0.21340148588957186
+            },
+            "fx_spectral_vs_control_direction": {
+              "dot": 0.017253248506632565,
+              "norm_a": 0.20077750685664222,
+              "norm_b": 0.33959883255175777,
+              "cosine": 0.2530402640035892,
+              "first_order_derivative_along_negative_b": -0.017253248506632565
+            },
+            "dx_spectral_vs_corrected_direction": {
+              "dot": 0.42489571031260104,
+              "norm_a": 0.6577294904507524,
+              "norm_b": 0.6760561556909545,
+              "cosine": 0.9555474555079537,
+              "first_order_derivative_along_negative_b": -0.42489571031260104
+            },
+            "fx_spectral_vs_corrected_direction": {
+              "dot": 0.034209919194608834,
+              "norm_a": 0.20077750685664222,
+              "norm_b": 0.6760561556909545,
+              "cosine": 0.25203114921596514,
+              "first_order_derivative_along_negative_b": -0.034209919194608834
+            },
+            "dx_combined_vs_corrected_direction": {
+              "dot": 0.8432227381738399,
+              "norm_a": 1.3054383620710412,
+              "norm_b": 0.6760561556909545,
+              "cosine": 0.9554394443413384,
+              "first_order_derivative_along_negative_b": -0.8432227381738399
+            },
+            "fx_combined_vs_corrected_direction": {
+              "dot": 0.07088111273330612,
+              "norm_a": 0.3993570678455424,
+              "norm_b": 0.6760561556909545,
+              "cosine": 0.262534498498835,
+              "first_order_derivative_along_negative_b": -0.07088111273330612
+            }
+          }
+        }
+      }
+    },
+    {
+      "step": 401,
+      "condition": "attenuated_at_train_q10",
+      "roles": [
+        "dx",
+        "fx",
+        "dx",
+        "fx"
+      ],
+      "actual_input_rms": [
+        0.003158286213874817,
+        0.003158286213874817,
+        0.003158286213874817,
+        0.0031582859810441732
+      ],
+      "scale": [
+        0.052056171000003815,
+        0.025896573439240456,
+        0.3952946662902832,
+        0.07666803151369095
+      ],
+      "models": {
+        "parent": {
+          "losses": {
+            "dx": {
+              "spectral": 0.12782065570354462,
+              "waveform": 0.12489054538309574,
+              "pcm": 0.0
+            },
+            "fx": {
+              "spectral": 0.12919799238443375,
+              "waveform": 0.12978552281856537,
+              "pcm": 0.0
+            }
+          },
+          "global_gradient_directions": {
+            "dx_vs_fx_spectral": {
+              "dot": -0.1266262698443118,
+              "norm_a": 0.3612539691422867,
+              "norm_b": 0.4397285912786524,
+              "cosine": -0.7971250948858636,
+              "first_order_derivative_along_negative_b": 0.1266262698443118
+            },
+            "dx_vs_fx_combined": {
+              "dot": -0.507689999794044,
+              "norm_a": 0.7224575216840105,
+              "norm_b": 0.8852952599123055,
+              "cosine": -0.7937763460412853,
+              "first_order_derivative_along_negative_b": 0.507689999794044
+            },
+            "spectral_vs_waveform_dx": {
+              "dot": 0.13046887227319703,
+              "norm_a": 0.3612539691422867,
+              "norm_b": 0.3612515663420112,
+              "cosine": 0.9997341840625815,
+              "first_order_derivative_along_negative_b": -0.13046887227319703
+            },
+            "spectral_vs_waveform_fx": {
+              "dot": 0.19590453359311572,
+              "norm_a": 0.4397285912786524,
+              "norm_b": 0.44562023677286466,
+              "cosine": 0.9997579745131053,
+              "first_order_derivative_along_negative_b": -0.19590453359311572
+            },
+            "dx_spectral_vs_control_direction": {
+              "dot": 0.0019390801763174577,
+              "norm_a": 0.3612539691422867,
+              "norm_b": 0.13286565070951026,
+              "cosine": 0.040398981870778644,
+              "first_order_derivative_along_negative_b": -0.0019390801763174577
+            },
+            "fx_spectral_vs_control_direction": {
+              "dot": 0.033367482092229304,
+              "norm_a": 0.4397285912786524,
+              "norm_b": 0.13286565070951026,
+              "cosine": 0.5711182165243989,
+              "first_order_derivative_along_negative_b": -0.033367482092229304
+            },
+            "dx_spectral_vs_corrected_direction": {
+              "dot": 0.0033055090283191178,
+              "norm_a": 0.3612539691422867,
+              "norm_b": 0.26940330774115473,
+              "cosine": 0.03396431003250906,
+              "first_order_derivative_along_negative_b": -0.0033055090283191178
+            },
+            "fx_spectral_vs_corrected_direction": {
+              "dot": 0.06826339760003561,
+              "norm_a": 0.4397285912786524,
+              "norm_b": 0.26940330774115473,
+              "cosine": 0.5762358472551229,
+              "first_order_derivative_along_negative_b": -0.06826339760003561
+            },
+            "dx_combined_vs_corrected_direction": {
+              "dot": 0.007127435374558862,
+              "norm_a": 0.7224575216840105,
+              "norm_b": 0.26940330774115473,
+              "cosine": 0.03661997534029918,
+              "first_order_derivative_along_negative_b": -0.007127435374558862
+            },
+            "fx_combined_vs_corrected_direction": {
+              "dot": 0.1380288489155442,
+              "norm_a": 0.8852952599123055,
+              "norm_b": 0.26940330774115473,
+              "cosine": 0.5787337417058503,
+              "first_order_derivative_along_negative_b": -0.1380288489155442
+            }
+          }
+        },
+        "control": {
+          "losses": {
+            "dx": {
+              "spectral": 0.1609059888869524,
+              "waveform": 0.15764877013862133,
+              "pcm": 0.0
+            },
+            "fx": {
+              "spectral": 0.09000265598297119,
+              "waveform": 0.08933486416935921,
+              "pcm": 0.0
+            }
+          },
+          "global_gradient_directions": {
+            "dx_vs_fx_spectral": {
+              "dot": -0.09587029672449635,
+              "norm_a": 0.48930903543014026,
+              "norm_b": 0.30502271099469236,
+              "cosine": -0.6423454607670881,
+              "first_order_derivative_along_negative_b": 0.09587029672449635
+            },
+            "dx_vs_fx_combined": {
+              "dot": -0.38005266986408875,
+              "norm_a": 0.9735954846196441,
+              "norm_b": 0.6123923966864799,
+              "cosine": -0.6374343262222555,
+              "first_order_derivative_along_negative_b": 0.38005266986408875
+            },
+            "spectral_vs_waveform_dx": {
+              "dot": 0.23695495115729087,
+              "norm_a": 0.48930903543014026,
+              "norm_b": 0.4843087206318633,
+              "cosine": 0.999908506652229,
+              "first_order_derivative_along_negative_b": -0.23695495115729087
+            },
+            "spectral_vs_waveform_fx": {
+              "dot": 0.09373127861724141,
+              "norm_a": 0.30502271099469236,
+              "norm_b": 0.30744599567671804,
+              "cosine": 0.9995016692293586,
+              "first_order_derivative_along_negative_b": -0.09373127861724141
+            },
+            "dx_spectral_vs_control_direction": {
+              "dot": 0.07177651759600104,
+              "norm_a": 0.48930903543014026,
+              "norm_b": 0.1875643840522524,
+              "cosine": 0.7820756658833111,
+              "first_order_derivative_along_negative_b": -0.07177651759600104
+            },
+            "fx_spectral_vs_control_direction": {
+              "dot": -0.0014157211993169232,
+              "norm_a": 0.30502271099469236,
+              "norm_b": 0.1875643840522524,
+              "cosine": -0.024745440170814856,
+              "first_order_derivative_along_negative_b": 0.0014157211993169232
+            },
+            "dx_spectral_vs_corrected_direction": {
+              "dot": 0.14229676308485256,
+              "norm_a": 0.48930903543014026,
+              "norm_b": 0.37510241224579927,
+              "cosine": 0.7752859767260062,
+              "first_order_derivative_along_negative_b": -0.14229676308485256
+            },
+            "fx_spectral_vs_corrected_direction": {
+              "dot": -0.0016071818867241295,
+              "norm_a": 0.30502271099469236,
+              "norm_b": 0.37510241224579927,
+              "cosine": -0.014046981013636823,
+              "first_order_derivative_along_negative_b": 0.0016071818867241295
+            },
+            "dx_combined_vs_corrected_direction": {
+              "dot": 0.28391774998972946,
+              "norm_a": 0.9735954846196441,
+              "norm_b": 0.37510241224579927,
+              "cosine": 0.7774350857848761,
+              "first_order_derivative_along_negative_b": -0.28391774998972946
+            },
+            "fx_combined_vs_corrected_direction": {
+              "dot": -0.0025141114513636724,
+              "norm_a": 0.6123923966864799,
+              "norm_b": 0.37510241224579927,
+              "cosine": -0.01094472563796029,
+              "first_order_derivative_along_negative_b": 0.0025141114513636724
+            }
+          }
+        },
+        "corrected": {
+          "losses": {
+            "dx": {
+              "spectral": 0.17644465900957584,
+              "waveform": 0.17256488092243671,
+              "pcm": 0.0
+            },
+            "fx": {
+              "spectral": 0.06068501062691212,
+              "waveform": 0.059323130175471306,
+              "pcm": 0.0
+            }
+          },
+          "global_gradient_directions": {
+            "dx_vs_fx_spectral": {
+              "dot": -0.07003823895378203,
+              "norm_a": 0.507548378864856,
+              "norm_b": 0.2374523038507629,
+              "cosine": -0.5811408242606024,
+              "first_order_derivative_along_negative_b": 0.07003823895378203
+            },
+            "dx_vs_fx_combined": {
+              "dot": -0.2754192130416134,
+              "norm_a": 1.0078078361719396,
+              "norm_b": 0.4750273542023345,
+              "cosine": -0.5753046485445502,
+              "first_order_derivative_along_negative_b": 0.2754192130416134
+            },
+            "spectral_vs_waveform_dx": {
+              "dot": 0.2538942714062162,
+              "norm_a": 0.507548378864856,
+              "norm_b": 0.5002826586894387,
+              "cosine": 0.9999079190218236,
+              "first_order_derivative_along_negative_b": -0.2538942714062162
+            },
+            "spectral_vs_waveform_fx": {
+              "dot": 0.056395735546793425,
+              "norm_a": 0.2374523038507629,
+              "norm_b": 0.23764662383646812,
+              "cosine": 0.99939743145128,
+              "first_order_derivative_along_negative_b": -0.056395735546793425
+            },
+            "dx_spectral_vs_control_direction": {
+              "dot": 0.09378355904657679,
+              "norm_a": 0.507548378864856,
+              "norm_b": 0.20851407381696888,
+              "cosine": 0.8861635687941687,
+              "first_order_derivative_along_negative_b": -0.09378355904657679
+            },
+            "fx_spectral_vs_control_direction": {
+              "dot": -0.006827321170624867,
+              "norm_a": 0.2374523038507629,
+              "norm_b": 0.20851407381696888,
+              "cosine": -0.13789184179861141,
+              "first_order_derivative_along_negative_b": 0.006827321170624867
+            },
+            "dx_spectral_vs_corrected_direction": {
+              "dot": 0.18607524245074028,
+              "norm_a": 0.507548378864856,
+              "norm_b": 0.41547839791816427,
+              "cosine": 0.882394312671767,
+              "first_order_derivative_along_negative_b": -0.18607524245074028
+            },
+            "fx_spectral_vs_corrected_direction": {
+              "dot": -0.012826397906516695,
+              "norm_a": 0.2374523038507629,
+              "norm_b": 0.41547839791816427,
+              "cosine": -0.13001093234106958,
+              "first_order_derivative_along_negative_b": 0.012826397906516695
+            },
+            "dx_combined_vs_corrected_direction": {
+              "dot": 0.37012871119272384,
+              "norm_a": 1.0078078361719396,
+              "norm_b": 0.41547839791816427,
+              "cosine": 0.8839477522362854,
+              "first_order_derivative_along_negative_b": -0.37012871119272384
+            },
+            "fx_combined_vs_corrected_direction": {
+              "dot": -0.024884113104376868,
+              "norm_a": 0.4750273542023345,
+              "norm_b": 0.41547839791816427,
+              "cosine": -0.12608258355915894,
+              "first_order_derivative_along_negative_b": 0.024884113104376868
+            }
+          }
+        }
+      }
+    },
+    {
+      "step": 402,
+      "condition": "actual_native_plan",
+      "roles": [
+        "dx",
+        "fx",
+        "dx",
+        "fx"
+      ],
+      "actual_input_rms": [
+        0.002544296905398369,
+        0.016068072989583015,
+        0.019346507266163826,
+        0.029412891715765
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "models": {
+        "parent": {
+          "losses": {
+            "dx": {
+              "spectral": 0.09279376920312643,
+              "waveform": 0.09098467463627458,
+              "pcm": 0.0
+            },
+            "fx": {
+              "spectral": 0.20399165153503418,
+              "waveform": 0.1969398334622383,
+              "pcm": 0.0
+            }
+          },
+          "global_gradient_directions": {
+            "dx_vs_fx_spectral": {
+              "dot": -0.12349626077615924,
+              "norm_a": 0.23624865550612822,
+              "norm_b": 0.7987563610741502,
+              "cosine": -0.6544404473220035,
+              "first_order_derivative_along_negative_b": 0.12349626077615924
+            },
+            "dx_vs_fx_combined": {
+              "dot": -0.49332669160548126,
+              "norm_a": 0.46918870830575515,
+              "norm_b": 1.591923846096345,
+              "cosine": -0.660487760058106,
+              "first_order_derivative_along_negative_b": 0.49332669160548126
+            },
+            "spectral_vs_waveform_dx": {
+              "dot": 0.05502734596159594,
+              "norm_a": 0.23624865550612822,
+              "norm_b": 0.2329590629045875,
+              "cosine": 0.9998379352683958,
+              "first_order_derivative_along_negative_b": -0.05502734596159594
+            },
+            "spectral_vs_waveform_fx": {
+              "dot": 0.6331484772532745,
+              "norm_a": 0.7987563610741502,
+              "norm_b": 0.7936704913337363,
+              "cosine": 0.9987366872575716,
+              "first_order_derivative_along_negative_b": -0.6331484772532745
+            },
+            "dx_spectral_vs_control_direction": {
+              "dot": -0.033841416836287504,
+              "norm_a": 0.23624865550612822,
+              "norm_b": 0.33422770312645256,
+              "cosine": -0.4285847830463834,
+              "first_order_derivative_along_negative_b": 0.033841416836287504
+            },
+            "fx_spectral_vs_control_direction": {
+              "dot": 0.2572577318816098,
+              "norm_a": 0.7987563610741502,
+              "norm_b": 0.33422770312645256,
+              "cosine": 0.9636329955432313,
+              "first_order_derivative_along_negative_b": -0.2572577318816098
+            },
+            "dx_spectral_vs_corrected_direction": {
+              "dot": -0.06894138524232031,
+              "norm_a": 0.23624865550612822,
+              "norm_b": 0.6647755616780717,
+              "cosine": -0.438970781743617,
+              "first_order_derivative_along_negative_b": 0.06894138524232031
+            },
+            "fx_spectral_vs_corrected_direction": {
+              "dot": 0.5131009605409645,
+              "norm_a": 0.7987563610741502,
+              "norm_b": 0.6647755616780717,
+              "cosine": 0.9663032767676539,
+              "first_order_derivative_along_negative_b": -0.5131009605409645
+            },
+            "dx_combined_vs_corrected_direction": {
+              "dot": -0.13659432351038675,
+              "norm_a": 0.46918870830575515,
+              "norm_b": 0.6647755616780717,
+              "cosine": -0.43793540204229214,
+              "first_order_derivative_along_negative_b": 0.13659432351038675
+            },
+            "fx_combined_vs_corrected_direction": {
+              "dot": 1.0204474190549921,
+              "norm_a": 1.591923846096345,
+              "norm_b": 0.6647755616780717,
+              "cosine": 0.9642581043262338,
+              "first_order_derivative_along_negative_b": -1.0204474190549921
+            }
+          }
+        },
+        "control": {
+          "losses": {
+            "dx": {
+              "spectral": 0.07904244121164083,
+              "waveform": 0.0773601196706295,
+              "pcm": 0.0
+            },
+            "fx": {
+              "spectral": 0.13782988488674164,
+              "waveform": 0.13444501534104347,
+              "pcm": 0.0
+            }
+          },
+          "global_gradient_directions": {
+            "dx_vs_fx_spectral": {
+              "dot": -0.12651717904667806,
+              "norm_a": 0.3264449905510124,
+              "norm_b": 0.47971921041884036,
+              "cosine": -0.8078902765263943,
+              "first_order_derivative_along_negative_b": 0.12651717904667806
+            },
+            "dx_vs_fx_combined": {
+              "dot": -0.4935940582345041,
+              "norm_a": 0.64655949498904,
+              "norm_b": 0.9536010046662561,
+              "cosine": -0.8005615530643507,
+              "first_order_derivative_along_negative_b": 0.4935940582345041
+            },
+            "spectral_vs_waveform_dx": {
+              "dot": 0.10447533542374388,
+              "norm_a": 0.3264449905510124,
+              "norm_b": 0.3201908452874745,
+              "cosine": 0.9995277475865145,
+              "first_order_derivative_along_negative_b": -0.10447533542374388
+            },
+            "spectral_vs_waveform_fx": {
+              "dot": 0.22726305289705448,
+              "norm_a": 0.47971921041884036,
+              "norm_b": 0.47402347393515254,
+              "cosine": 0.9994058274914378,
+              "first_order_derivative_along_negative_b": -0.22726305289705448
+            },
+            "dx_spectral_vs_control_direction": {
+              "dot": -0.009975423614327815,
+              "norm_a": 0.3264449905510124,
+              "norm_b": 0.1446223483069959,
+              "cosine": -0.21129339912056577,
+              "first_order_derivative_along_negative_b": 0.009975423614327815
+            },
+            "fx_spectral_vs_control_direction": {
+              "dot": 0.05180667089600036,
+              "norm_a": 0.47971921041884036,
+              "norm_b": 0.1446223483069959,
+              "cosine": 0.7467292546672091,
+              "first_order_derivative_along_negative_b": -0.05180667089600036
+            },
+            "dx_spectral_vs_corrected_direction": {
+              "dot": -0.019762380206858682,
+              "norm_a": 0.3264449905510124,
+              "norm_b": 0.29163587733637236,
+              "cosine": -0.20758133065789922,
+              "first_order_derivative_along_negative_b": 0.019762380206858682
+            },
+            "fx_spectral_vs_corrected_direction": {
+              "dot": 0.10406939712407731,
+              "norm_a": 0.47971921041884036,
+              "norm_b": 0.29163587733637236,
+              "cosine": 0.743866461485069,
+              "first_order_derivative_along_negative_b": -0.10406939712407731
+            },
+            "dx_combined_vs_corrected_direction": {
+              "dot": -0.03777743887895232,
+              "norm_a": 0.64655949498904,
+              "norm_b": 0.29163587733637236,
+              "cosine": -0.20034710322224542,
+              "first_order_derivative_along_negative_b": 0.03777743887895232
+            },
+            "fx_combined_vs_corrected_direction": {
+              "dot": 0.20788040887669976,
+              "norm_a": 0.9536010046662561,
+              "norm_b": 0.29163587733637236,
+              "cosine": 0.7474909038512944,
+              "first_order_derivative_along_negative_b": -0.20788040887669976
+            }
+          }
+        },
+        "corrected": {
+          "losses": {
+            "dx": {
+              "spectral": 0.08410666789859533,
+              "waveform": 0.08193357847630978,
+              "pcm": 0.0
+            },
+            "fx": {
+              "spectral": 0.12588762119412422,
+              "waveform": 0.12180782109498978,
+              "pcm": 0.0
+            }
+          },
+          "global_gradient_directions": {
+            "dx_vs_fx_spectral": {
+              "dot": -0.11647961133296701,
+              "norm_a": 0.33104863079946983,
+              "norm_b": 0.43747014327584893,
+              "cosine": -0.8042844986896185,
+              "first_order_derivative_along_negative_b": 0.11647961133296701
+            },
+            "dx_vs_fx_combined": {
+              "dot": -0.45150965176179564,
+              "norm_a": 0.6540840732121508,
+              "norm_b": 0.8664592193475039,
+              "cosine": -0.7966826093469218,
+              "first_order_derivative_along_negative_b": 0.45150965176179564
+            },
+            "spectral_vs_waveform_dx": {
+              "dot": 0.10690206322586057,
+              "norm_a": 0.33104863079946983,
+              "norm_b": 0.3231542291044682,
+              "cosine": 0.999273677071807,
+              "first_order_derivative_along_negative_b": -0.10690206322586057
+            },
+            "spectral_vs_waveform_fx": {
+              "dot": 0.18759704714427225,
+              "norm_a": 0.43747014327584893,
+              "norm_b": 0.42915889144704156,
+              "cosine": 0.9992161963788284,
+              "first_order_derivative_along_negative_b": -0.18759704714427225
+            },
+            "dx_spectral_vs_control_direction": {
+              "dot": -0.003443207682982887,
+              "norm_a": 0.33104863079946983,
+              "norm_b": 0.1303975648705212,
+              "cosine": -0.0797630847585977,
+              "first_order_derivative_along_negative_b": 0.003443207682982887
+            },
+            "fx_spectral_vs_control_direction": {
+              "dot": 0.03745025749366003,
+              "norm_a": 0.43747014327584893,
+              "norm_b": 0.1303975648705212,
+              "cosine": 0.6565032925433668,
+              "first_order_derivative_along_negative_b": -0.03745025749366003
+            },
+            "dx_spectral_vs_corrected_direction": {
+              "dot": -0.0067308244214074565,
+              "norm_a": 0.33104863079946983,
+              "norm_b": 0.2624682123116355,
+              "cosine": -0.07746397033923792,
+              "first_order_derivative_along_negative_b": 0.0067308244214074565
+            },
+            "fx_spectral_vs_corrected_direction": {
+              "dot": 0.07512204872081532,
+              "norm_a": 0.43747014327584893,
+              "norm_b": 0.2624682123116355,
+              "cosine": 0.6542478314606437,
+              "first_order_derivative_along_negative_b": -0.07512204872081532
+            },
+            "dx_combined_vs_corrected_direction": {
+              "dot": -0.011841838609865667,
+              "norm_a": 0.6540840732121508,
+              "norm_b": 0.2624682123116355,
+              "cosine": -0.06897772242839703,
+              "first_order_derivative_along_negative_b": 0.011841838609865667
+            },
+            "fx_combined_vs_corrected_direction": {
+              "dot": 0.14962096360855462,
+              "norm_a": 0.8664592193475039,
+              "norm_b": 0.2624682123116355,
+              "cosine": 0.657911695938837,
+              "first_order_derivative_along_negative_b": -0.14962096360855462
+            }
+          }
+        }
+      }
+    },
+    {
+      "step": 402,
+      "condition": "attenuated_at_train_q10",
+      "roles": [
+        "dx",
+        "fx",
+        "dx",
+        "fx"
+      ],
+      "actual_input_rms": [
+        0.002544296905398369,
+        0.003158286213874817,
+        0.003158286213874817,
+        0.0031582859810441732
+      ],
+      "scale": [
+        1.0,
+        0.19655662775039673,
+        0.16324838995933533,
+        0.10737761110067368
+      ],
+      "models": {
+        "parent": {
+          "losses": {
+            "dx": {
+              "spectral": 0.14161559846252203,
+              "waveform": 0.1394511633552611,
+              "pcm": 0.0
+            },
+            "fx": {
+              "spectral": 0.31272701174020767,
+              "waveform": 0.31446798890829086,
+              "pcm": 0.0
+            }
+          },
+          "global_gradient_directions": {
+            "dx_vs_fx_spectral": {
+              "dot": -0.3431902616966938,
+              "norm_a": 0.502912794872954,
+              "norm_b": 0.9045976132455728,
+              "cosine": -0.7543742114538573,
+              "first_order_derivative_along_negative_b": 0.3431902616966938
+            },
+            "dx_vs_fx_combined": {
+              "dot": -1.3842813796845965,
+              "norm_a": 1.0004013780463712,
+              "norm_b": 1.8296044220189878,
+              "cosine": -0.7562979001362984,
+              "first_order_derivative_along_negative_b": 1.3842813796845965
+            },
+            "spectral_vs_waveform_dx": {
+              "dot": 0.2501895921627971,
+              "norm_a": 0.502912794872954,
+              "norm_b": 0.49749618451463695,
+              "cosine": 0.9999696062538136,
+              "first_order_derivative_along_negative_b": -0.2501895921627971
+            },
+            "spectral_vs_waveform_fx": {
+              "dot": 0.8367132399234521,
+              "norm_a": 0.9045976132455728,
+              "norm_b": 0.9250562258741457,
+              "cosine": 0.9998919530049606,
+              "first_order_derivative_along_negative_b": -0.8367132399234521
+            },
+            "dx_spectral_vs_control_direction": {
+              "dot": -0.045134491111590964,
+              "norm_a": 0.502912794872954,
+              "norm_b": 0.31017640035118793,
+              "cosine": -0.2893390916401833,
+              "first_order_derivative_along_negative_b": 0.045134491111590964
+            },
+            "fx_spectral_vs_control_direction": {
+              "dot": 0.23755328988219257,
+              "norm_a": 0.9045976132455728,
+              "norm_b": 0.31017640035118793,
+              "cosine": 0.8466362513635398,
+              "first_order_derivative_along_negative_b": -0.23755328988219257
+            },
+            "dx_spectral_vs_corrected_direction": {
+              "dot": -0.09633293004809154,
+              "norm_a": 0.502912794872954,
+              "norm_b": 0.6284290939690126,
+              "cosine": -0.3048076074163043,
+              "first_order_derivative_along_negative_b": 0.09633293004809154
+            },
+            "fx_spectral_vs_corrected_direction": {
+              "dot": 0.4861090274874967,
+              "norm_a": 0.9045976132455728,
+              "norm_b": 0.6284290939690126,
+              "cosine": 0.8551099616006116,
+              "first_order_derivative_along_negative_b": -0.4861090274874967
+            },
+            "dx_combined_vs_corrected_direction": {
+              "dot": -0.1917392312412224,
+              "norm_a": 1.0004013780463712,
+              "norm_b": 0.6284290939690126,
+              "cosine": -0.3049863604982184,
+              "first_order_derivative_along_negative_b": 0.1917392312412224
+            },
+            "fx_combined_vs_corrected_direction": {
+              "dot": 0.9815854821127663,
+              "norm_a": 1.8296044220189878,
+              "norm_b": 0.6284290939690126,
+              "cosine": 0.8537184006581828,
+              "first_order_derivative_along_negative_b": -0.9815854821127663
+            }
+          }
+        },
+        "control": {
+          "losses": {
+            "dx": {
+              "spectral": 0.140864378772676,
+              "waveform": 0.1391996331512928,
+              "pcm": 0.0
+            },
+            "fx": {
+              "spectral": 0.17047133296728134,
+              "waveform": 0.17093545198440552,
+              "pcm": 0.0
+            }
+          },
+          "global_gradient_directions": {
+            "dx_vs_fx_spectral": {
+              "dot": -0.2721946462856171,
+              "norm_a": 0.5861555733137188,
+              "norm_b": 0.6256613092557589,
+              "cosine": -0.7422109906378801,
+              "first_order_derivative_along_negative_b": 0.2721946462856171
+            },
+            "dx_vs_fx_combined": {
+              "dot": -1.0892166170702489,
+              "norm_a": 1.166550178912683,
+              "norm_b": 1.2575358381453088,
+              "cosine": -0.7424897505423893,
+              "first_order_derivative_along_negative_b": 1.0892166170702489
+            },
+            "spectral_vs_waveform_dx": {
+              "dot": 0.34019809873751244,
+              "norm_a": 0.5861555733137188,
+              "norm_b": 0.5804005050248464,
+              "cosine": 0.9999797415173638,
+              "first_order_derivative_along_negative_b": -0.34019809873751244
+            },
+            "spectral_vs_waveform_fx": {
+              "dot": 0.395324711747118,
+              "norm_a": 0.6256613092557589,
+              "norm_b": 0.6318978570721226,
+              "cosine": 0.9999258163025416,
+              "first_order_derivative_along_negative_b": -0.395324711747118
+            },
+            "dx_spectral_vs_control_direction": {
+              "dot": 0.035691854807336706,
+              "norm_a": 0.5861555733137188,
+              "norm_b": 0.21831235481029557,
+              "cosine": 0.2789188749457465,
+              "first_order_derivative_along_negative_b": -0.035691854807336706
+            },
+            "fx_spectral_vs_control_direction": {
+              "dot": 0.05962871381926227,
+              "norm_a": 0.6256613092557589,
+              "norm_b": 0.21831235481029557,
+              "cosine": 0.4365538558811253,
+              "first_order_derivative_along_negative_b": -0.05962871381926227
+            },
+            "dx_spectral_vs_corrected_direction": {
+              "dot": 0.06805337364892977,
+              "norm_a": 0.5861555733137188,
+              "norm_b": 0.43697896666430136,
+              "cosine": 0.26569062322749637,
+              "first_order_derivative_along_negative_b": -0.06805337364892977
+            },
+            "fx_spectral_vs_corrected_direction": {
+              "dot": 0.12271645095455991,
+              "norm_a": 0.6256613092557589,
+              "norm_b": 0.43697896666430136,
+              "cosine": 0.44885178248043056,
+              "first_order_derivative_along_negative_b": -0.12271645095455991
+            },
+            "dx_combined_vs_corrected_direction": {
+              "dot": 0.13581135120299795,
+              "norm_a": 1.166550178912683,
+              "norm_b": 0.43697896666430136,
+              "cosine": 0.26642324405912965,
+              "first_order_derivative_along_negative_b": -0.13581135120299795
+            },
+            "fx_combined_vs_corrected_direction": {
+              "dot": 0.24608988360413733,
+              "norm_a": 1.2575358381453088,
+              "norm_b": 0.43697896666430136,
+              "cosine": 0.4478296631112232,
+              "first_order_derivative_along_negative_b": -0.24608988360413733
+            }
+          }
+        },
+        "corrected": {
+          "losses": {
+            "dx": {
+              "spectral": 0.15349603351205587,
+              "waveform": 0.15154903940856457,
+              "pcm": 0.0
+            },
+            "fx": {
+              "spectral": 0.13540828973054886,
+              "waveform": 0.13526639714837074,
+              "pcm": 0.0
+            }
+          },
+          "global_gradient_directions": {
+            "dx_vs_fx_spectral": {
+              "dot": -0.2581954373671287,
+              "norm_a": 0.6450540283618815,
+              "norm_b": 0.5397261207210855,
+              "cosine": -0.7416159043808799,
+              "first_order_derivative_along_negative_b": 0.2581954373671287
+            },
+            "dx_vs_fx_combined": {
+              "dot": -1.0323784591333176,
+              "norm_a": 1.28293370767505,
+              "norm_b": 1.0840394891645613,
+              "cosine": -0.7423173571546575,
+              "first_order_derivative_along_negative_b": 1.0323784591333176
+            },
+            "spectral_vs_waveform_dx": {
+              "dot": 0.4114618009618007,
+              "norm_a": 0.6450540283618815,
+              "norm_b": 0.6378875957971055,
+              "cosine": 0.999975302450461,
+              "first_order_derivative_along_negative_b": -0.4114618009618007
+            },
+            "spectral_vs_waveform_fx": {
+              "dot": 0.29376288062856054,
+              "norm_a": 0.5397261207210855,
+              "norm_b": 0.5443450835097183,
+              "cosine": 0.9998829817960009,
+              "first_order_derivative_along_negative_b": -0.29376288062856054
+            },
+            "dx_spectral_vs_control_direction": {
+              "dot": 0.07894963107639952,
+              "norm_a": 0.6450540283618815,
+              "norm_b": 0.21852237308098793,
+              "cosine": 0.5600903692281638,
+              "first_order_derivative_along_negative_b": -0.07894963107639952
+            },
+            "fx_spectral_vs_control_direction": {
+              "dot": 0.01655442400061327,
+              "norm_a": 0.5397261207210855,
+              "norm_b": 0.21852237308098793,
+              "cosine": 0.1403604427329183,
+              "first_order_derivative_along_negative_b": -0.01655442400061327
+            },
+            "dx_spectral_vs_corrected_direction": {
+              "dot": 0.1541581349179451,
+              "norm_a": 0.6450540283618815,
+              "norm_b": 0.4348285853760133,
+              "cosine": 0.5496070171866769,
+              "first_order_derivative_along_negative_b": -0.1541581349179451
+            },
+            "fx_spectral_vs_corrected_direction": {
+              "dot": 0.035856166565668174,
+              "norm_a": 0.5397261207210855,
+              "norm_b": 0.4348285853760133,
+              "cosine": 0.15278205008244092,
+              "first_order_derivative_along_negative_b": -0.035856166565668174
+            },
+            "dx_combined_vs_corrected_direction": {
+              "dot": 0.30677022005588295,
+              "norm_a": 1.28293370767505,
+              "norm_b": 0.4348285853760133,
+              "cosine": 0.5499090858515319,
+              "first_order_derivative_along_negative_b": -0.30677022005588295
+            },
+            "fx_combined_vs_corrected_direction": {
+              "dot": 0.07138157712681638,
+              "norm_a": 1.0840394891645613,
+              "norm_b": 0.4348285853760133,
+              "cosine": 0.15143384505909144,
+              "first_order_derivative_along_negative_b": -0.07138157712681638
+            }
+          }
+        }
+      }
+    }
+  ],
+  "private_receipt_archive_sha256": "c71134f42bd33126efbd8dd2116e51cd3056288f308f1982440f324f5c7a4566",
+  "decision": "No mask removal or model qualification; natural near-rail effects underexposed, DX peak distributions differ, strongest class conflict at low level. Investigate a preregistered bounded matched training correction after independent review."
+}

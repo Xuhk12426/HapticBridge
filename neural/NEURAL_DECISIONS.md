@@ -167,3 +167,17 @@ fails. Keep all experimental paths inactive. [Evidence and limitations](research
   preregistered matched exposure correction, not repeated coefficient
   sweeps. No disclosed-development data in training. Official DnR v3
   remains the mandatory independent representative benchmark.
+
+## N-023 — 2027-01-01: separate peak exposure from semantic objective conflict
+
+- Actual natural training census and frozen mask attribution identify
+  underexposure of high-crest near-rail FX and signed-real residual
+  excursions. Removing mask correction also destroys useful FX. Train-only
+  actual gradient probe shows the spectral and waveform directions are
+  nearly collinear, while quiet DX/FX gradients strongly oppose one another.
+- Both failures require measured corrections; do not artificially boost
+  quiet or loud data, clamp inference, or disable complex mask capability.
+  Preserve ordinary family-balanced replay and exact frozen checkpoints.
+  Only choose a bounded matched corrective experiment after review;
+  no held-out tuning, change to production thresholds, or N2 advancement.
+  Evidence: `research/prototype/N1_MASK_GRADIENT_DIAGNOSTIC.md`.

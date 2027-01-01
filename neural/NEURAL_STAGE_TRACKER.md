@@ -439,3 +439,20 @@ train-only actual near-rail/crest exposure and complex mask contributions
 before another bounded learning correction. See
 `research/prototype/N1_WAVEFORM_FORK.md` and `N1_WAVEFORM_FORK_RECEIPT.json`.
 Preserve the exact checkpoints; no N2/production/deployment GO.
+
+### Frozen natural exposure and class-gradient diagnosis — completed
+
+Actual train-only census 210 families: 34 FX near rail, 29 high-crest near
+rail; no DX/MX naturally near rail. Original400 exposed only 15/750 FX
+near rail and seven high-crest near rail. Falsifies blanket data scarcity,
+but demonstrates imbalanced natural peak opportunity. Frozen exact U/S/C
+counterfactuals on eight independent train families: signed-real correction
+primary cause of 3,427/2,513/1,705 actual routed invalid samples across
+parent/control/corrected; disabling it also loses >50% FX residual power.
+Identity, mixture and stateful parity preserved. Gradient probes on exact
+first two real train-only batches expose strong quiet DX/FX conflicts
+(cosine −.581 to−.797 at local401), spectral and waveform class gradients
+nearly collinear. No arbitrary gain, clip, mask disabling, optimizer update,
+validation use or changed gates. Six focused tests; see
+`research/prototype/N1_MASK_GRADIENT_DIAGNOSTIC.md` and receipt. Need one
+preregistered targeted intervention, not another ungrounded weight sweep.
