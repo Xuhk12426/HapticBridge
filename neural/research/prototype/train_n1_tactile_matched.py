@@ -136,7 +136,7 @@ def main():
         history.append({"attempt":attempts,"step":step,"loss":vv.tolist(),"auxiliary_loss":av.tolist(),
                         "raw_gradient_norm":norm,"exposure":exposure})
         if step%20==0:print("step",a.arm,step,"global",global_parent+step,"base",vv.tolist(),"aux",av.tolist(),"seconds",round(time.monotonic()-start,2),flush=True)
-        if step%50==0:checkpoint()
+        if step%25==0:checkpoint()
         if cont.evaluated_due(step,BUDGET,CADENCE):checkpoint();evaluate()
     old.save_json(a.output/"result.json",{"config":config,"step":step,"global_step":global_parent+step,
         "attempts":attempts,"evaluations":evals,"checkpoint_sha256":old.sha(a.output/"current.pt"),

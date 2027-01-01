@@ -362,3 +362,27 @@ official smaller dataset found. No bypass or full 20GB transfer. One
 conditional minimal member calibration described, not acquired or waveform
 verified. [Exact access evidence](research/prototype/n3_havdb/HAVDB_SELECTIVE_ACCESS.md).
 No new authored paired commercial target established.
+
+**11:24 PT recovery-only cadence correction** (not a research hypothesis
+or an accepted training step): repeated cloud resets lost unpersisted
+updates. After the second restoration both matched arms had durable local
+100/Adam1020 exact state; old validators passed. Independent review approved
+one line changing atomic checkpoint cadence from every50 to every25
+successful updates; BUDGET400, evaluation cadence200, stop200, deck, model,
+objective, coefficient, optimizer, roles and RNG unchanged. Old plan,
+actual preflight and exact original checkpoint bytes preserved. New
+binding updates only runner source hash and derived plan/preflight digest,
+not earlier inference or evidence. Both migrated checkpoint configs update
+only the runner source hash and preflight digest; back-map to original and
+recursive exact model/Adam/RNG/history/evaluations equality verified after
+atomic serialization. Discarded actual +101 clones (three original roles)
+also match loss, aux, gradients, draw and mixture/target/metadata hashes,
+model/Adam/RNG after one next update exactly in each arm. No new accepted
+optimizer steps or dev evaluation; both migrated remain local100. Existing
+validate-only passed for both, independent reviewer accepted recovery
+migration; private receipt SHA
+c65d14808491ceb2d931c39d59a4542e3e5892301dc7faec3b09316522633c89.
+Durable newer snapshots must be uploaded every25; local atomic save by
+itself does not survive executor loss. Prior +100 checkpoints retained
+as recovery baseline; no scientific change or claim of +125 boundary
+behavior until actually observed.
