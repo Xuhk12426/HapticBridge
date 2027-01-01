@@ -482,3 +482,28 @@ acquired. Metadata supports a potentially distinct measured-haptic
 display benchmark (only three materials, prepared stimulus level and
 device-response dependence), not currently available as actual
 supervision. [Access report](research/prototype/n3_cluster/DE_PRA_SOURCE_ACCESS.md).
+
+**12:20 PT independent N2 role-domain review:** historical verified active
+train music69 original/20 groups/14,022.5s, FX951 original/719 groups/
+7,663.0s. Music60 stereo,68 compressed versus FX18 stereo,954/954 rows
+WAV. Source collections completely role-confounded; prior +400 negative
+level intervention doesn't isolate channel/format role cues. Official FSD
+metadata phrase screen identifies only 11 prospective original
+CC0 author-created phrase recordings across seven uploaders, no shared
+FX uploader, zero newly acquired. No hard arbitrary training-count
+requirement or claim these satisfy source rights/generalization. Proposal:
+one predeclared role-blind common channel/format conditioning matched
+ordinary comparison after actual source restoration and renderer
+preflight, native data/reference unchanged, no gain boost or sweep.
+[N2 source-domain review](research/prototype/N2_SOURCE_DOMAIN_REASSESSMENT.md).
+
+**Fresh supplementary development source challenge:** all 42 eligible
+FSD speech candidate uploader groups have prior exposure; loosening
+hypothetical unacquired DnR-general training membership does not create
+an untouched group. Keep expansion TRAIN only; designated validation can
+monitor progress but not substitute fresh same-corpus qualification.
+BSD35k-CS recent mixed-role source collection official metadata request
+HTTP429, no bytes; no supported alternate publisher metadata found.
+Official original Freesound downloads require OAuth2 credentials; no
+authorized token or tested selective archive route. No mixed full archive,
+no bypass, no new data claim or lowered family gate.
