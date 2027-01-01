@@ -553,3 +553,65 @@ Preserve an ordinary mixed-deck matched-control experiment definition;
 do not ascribe any improvement to balancing without that comparison.
 No representative Phase3 qualification or gate change.
 [Actual census](research/prototype/N2_ACTUAL_TRAIN_SOURCE_QA_CENSUS.json).
+
+### First actual checkpoint of expanded N1 mixed-deck correction
+
+Mixed +200/Adam1120 on 9.124h bank: 200 successful speech draws,
+191 previously unused original recordings,85 LibriSpeech draws;
+200 physical draws,185 new originals/176 conservative components;
+50 music draws,43 original recording identities,20 known components
+in use. The measured source-exposure deficiency improved, not
+merely a metadata count.
+
+| Actual renderer | Selected +200 original parent | New mixed +200 |
+|---|---:|---:|
+| Strict physical | 1602/2713 | 153/2713 |
+| Quiet recall | 522/1196 | 64/1196 |
+| Onsets | 204/271 | 155/271 |
+| Dialogue pooled suppression | .246dB | 5.164dB |
+| Dialogue family median | 6.247dB | 15.563dB |
+| Dialogue unwanted output | 1880 blocks | 1626 blocks |
+| FX waveform mean relative error | .12506 | .13503 |
+
+Dialogue recognition/suppression did learn materially, but physical
+preservation failed severely. The relatively modest acoustic FX error
+increase versus strict renderer collapse strengthens the need for
+physically measured renderer fidelity in the training objective.
+Preserve exact mixed evaluated checkpoint
+c0731413e09e2556da09df47c9a8f0bb818008705421a119ab21815c259df5c4;
+[actual receipt](research/prototype/N1_MIXED_ACTUAL_EVAL200.json).
+No phase advancement. Current matched valid learning continues at
+least to next evaluation; assess actual broad-data results and
+specific renderer/scale evidence before a justified objective
+correction, not a wider model, gain boost, or threshold adjustment.
+Fresh extension candidates remain unscored.
+
+N2 actual first50 balanced rollback updates achieved 16/25 shared
+FX and19/25 shared music native target strata, not forced matches.
+Shared subset median native score -24.78/-22.50dBFS, difference
+2.28dB, versus unrestricted subset -37.61/-23.41 difference14.21dB.
+Post-gain shared -38.40/-35.93 vs unrestricted -49.85/-34.39.
+Actual 47 distinct FX/37 music original keys. Same source-gain policy;
+observed shared-role gain medians -12.76/-11.29dB, both no boost.
+Unmatched draws retained. This proves measured level exposure
+correction, not source recognition or rendered quality.
+[Actual balance receipt](research/prototype/N2_BALANCED_ACTUAL_EXPOSURE50.json).
+Continue valid 800-budget balanced run and first actual +200
+evaluation; matched control defined but not yet executed.
+
+All approved FSD first-pass acquisition complete: 1,468 verified
+actual originals from 1,351 distinct train uploader families and 117
+dev recordings/54 uploader families, zero failures. Cumulative
+effects dataset 1,825 media rows /1,811 original identities /4.840h
+including Meta/DnR; additional train-only 867 original recordings
+2.77h over current 500+ add-on. Final actual future bank closure
+11.894h across speech/music/effects; exactly unchanged original
+dev/reserve census and original-recording split checks. Current
+9.124h learning jobs do not change. Future category coverage
+caveat: remaining large increment primarily environment, controls,
+impacts, engine; rare footsteps/tools/whoosh are not broad
+because the first-uploader pass exhausted eligible families in
+those categories. The additional bank is optional for later
+justified training, not independent qualified model exposures.
+[Final actual acquisition receipt](research/prototype/expanded_data/effects/EFFECTS_EXPANSION_FULL_FIRSTPASS_RECEIPT.json),
+[future bank census](research/prototype/EXPANDED_PHASE1_FULL_FUTURE_CENSUS.json).

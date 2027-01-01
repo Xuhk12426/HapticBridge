@@ -695,3 +695,16 @@ source trials. Stage 0 scoped PASS unchanged.
   verification overlapped despite dedicated intent. Exact causal
   numerical and digital parity; bounded/valid fallback. No deadline
   or controller qualification; isolate repeat, no relaxation.
+
+## 2027-01-01 09:06 Pacific — actual second-learning checkpoint
+- N1 mixed+200 actual exposure corrected (85 Libri draws,191 new
+  speech originals), speech pooled5.164dB/family median15.563,
+  but physical153/2713 quiet64/1196: **NO-GO**. Continue next
+  matched learning interval; independent actual fidelity diagnosis.
+- N2 balanced+50 measured shared-arm native median level gap2.28dB
+  versus unrestricted14.21dB;35/50 actual shared target hits and
+  unmatched draws retained. No quality score until +200.
+- Final FSD acquisition1351 training uploader families/117 dev
+  recordings, zero failures, new combined train-only future bank
+  11.894h; actual source split closure pass. Current active runs
+  remain frozen on 9.124h; no qualification from data size.

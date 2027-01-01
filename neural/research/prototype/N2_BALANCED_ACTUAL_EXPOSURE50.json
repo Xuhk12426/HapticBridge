@@ -1,0 +1,981 @@
+{
+  "actual_balance": {
+    "effects": {
+      "actual_gain_db": {
+        "median": -11.604301482641482,
+        "n": 50,
+        "p10": -22.001087884955012,
+        "p90": -1.616428298143871
+      },
+      "attempted_natural_placements": 42,
+      "common_mastering_gain": {
+        "median": 1.0,
+        "n": 50,
+        "p10": 1.0,
+        "p90": 1.0
+      },
+      "corpus_draws": {
+        "FSD50K/Freesound": 39,
+        "Oculus Audio Pack 01": 11
+      },
+      "independent_components": 47,
+      "matched_native_strata": 16,
+      "native_rms_dbfs": {
+        "median": -29.966411391204407,
+        "n": 50,
+        "p10": -50.99091965209234,
+        "p90": -17.55680517387153
+      },
+      "native_strata": {
+        "-25..-15": 20,
+        "-35..-25": 13,
+        "-45..-35": 9,
+        "<-45": 7,
+        ">=-15": 1
+      },
+      "new_independent_components_since_reference": 47,
+      "new_recordings_since_reference": 47,
+      "occupancy_strata": {
+        ".25..75": 25,
+        "<.25": 11,
+        ">=.75": 14
+      },
+      "original_recording_keys": 47,
+      "post_gain_rms_dbfs": {
+        "median": -44.1509118199007,
+        "n": 50,
+        "p10": -62.88555771955431,
+        "p90": -24.125952509887608
+      },
+      "post_gain_strata": {
+        "-25..-15": 8,
+        "-35..-25": 7,
+        "-45..-35": 12,
+        "<-45": 23
+      },
+      "quiet_tail_active_blocks": 1018,
+      "quiet_tail_draws": 7,
+      "quiet_tail_recordings_exposed": 6,
+      "quiet_tail_scored_blocks": 1672,
+      "reference_local_step": 0,
+      "requested_shared_strata": {
+        "-25..-15/.25..75": 8,
+        "-25..-15/>=.75": 8,
+        "-35..-25": 9
+      },
+      "scored_active_fraction": {
+        "median": 0.5816640986132512,
+        "n": 50,
+        "p10": 0.1458416500332668,
+        "p90": 0.9498966808730466
+      },
+      "shared_draws": 25,
+      "source_gain_db": {
+        "median": -11.604301482641482,
+        "n": 50,
+        "p10": -22.001087884955012,
+        "p90": -1.616428298143871
+      },
+      "source_ids": 47,
+      "sparse_tail_active_blocks": 125,
+      "sparse_tail_draws": 3,
+      "sparse_tail_recordings_exposed": 3,
+      "sparse_tail_scored_blocks": 774,
+      "successful_draws": 50,
+      "target_vs_achieved_strata": {
+        "-25..-15/.25..75 -> -25..-15/.25..75": 6,
+        "-25..-15/.25..75 -> -25..-15/>=.75": 2,
+        "-25..-15/>=.75 -> -25..-15/.25..75": 1,
+        "-25..-15/>=.75 -> -25..-15/>=.75": 4,
+        "-25..-15/>=.75 -> -35..-25/<.25": 2,
+        "-25..-15/>=.75 -> -45..-35/.25..75": 1,
+        "-35..-25 -> -25..-15/<.25": 1,
+        "-35..-25 -> -35..-25/.25..75": 4,
+        "-35..-25 -> -35..-25/<.25": 2,
+        "-35..-25 -> -45..-35/.25..75": 1,
+        "-35..-25 -> <-45/<.25": 1
+      }
+    },
+    "effects/corpus:FSD50K/Freesound": {
+      "actual_gain_db": {
+        "median": -12.236332877742452,
+        "n": 39,
+        "p10": -21.56218481694112,
+        "p90": -1.520966257317355
+      },
+      "attempted_natural_placements": 29,
+      "common_mastering_gain": {
+        "median": 1.0,
+        "n": 39,
+        "p10": 1.0,
+        "p90": 1.0
+      },
+      "corpus_draws": {
+        "FSD50K/Freesound": 39
+      },
+      "independent_components": 36,
+      "matched_native_strata": 11,
+      "native_rms_dbfs": {
+        "median": -31.747371624406657,
+        "n": 39,
+        "p10": -51.065469938348265,
+        "p90": -18.156680873810505
+      },
+      "native_strata": {
+        "-25..-15": 14,
+        "-35..-25": 9,
+        "-45..-35": 9,
+        "<-45": 6,
+        ">=-15": 1
+      },
+      "new_independent_components_since_reference": 36,
+      "new_recordings_since_reference": 36,
+      "occupancy_strata": {
+        ".25..75": 21,
+        "<.25": 7,
+        ">=.75": 11
+      },
+      "original_recording_keys": 36,
+      "post_gain_rms_dbfs": {
+        "median": -44.43430671756903,
+        "n": 39,
+        "p10": -62.896608041841965,
+        "p90": -24.640761739882976
+      },
+      "post_gain_strata": {
+        "-25..-15": 5,
+        "-35..-25": 5,
+        "-45..-35": 10,
+        "<-45": 19
+      },
+      "quiet_tail_active_blocks": 1018,
+      "quiet_tail_draws": 7,
+      "quiet_tail_recordings_exposed": 6,
+      "quiet_tail_scored_blocks": 1672,
+      "reference_local_step": 0,
+      "requested_shared_strata": {
+        "-25..-15/.25..75": 6,
+        "-25..-15/>=.75": 6,
+        "-35..-25": 5
+      },
+      "scored_active_fraction": {
+        "median": 0.5875706214689266,
+        "n": 39,
+        "p10": 0.1419827012641384,
+        "p90": 0.9545227386306846
+      },
+      "shared_draws": 17,
+      "source_gain_db": {
+        "median": -12.236332877742452,
+        "n": 39,
+        "p10": -21.56218481694112,
+        "p90": -1.520966257317355
+      },
+      "source_ids": 36,
+      "sparse_tail_active_blocks": 17,
+      "sparse_tail_draws": 1,
+      "sparse_tail_recordings_exposed": 1,
+      "sparse_tail_scored_blocks": 273,
+      "successful_draws": 39,
+      "target_vs_achieved_strata": {
+        "-25..-15/.25..75 -> -25..-15/.25..75": 4,
+        "-25..-15/.25..75 -> -25..-15/>=.75": 2,
+        "-25..-15/>=.75 -> -25..-15/.25..75": 1,
+        "-25..-15/>=.75 -> -25..-15/>=.75": 3,
+        "-25..-15/>=.75 -> -35..-25/<.25": 1,
+        "-25..-15/>=.75 -> -45..-35/.25..75": 1,
+        "-35..-25 -> -35..-25/.25..75": 3,
+        "-35..-25 -> -35..-25/<.25": 1,
+        "-35..-25 -> -45..-35/.25..75": 1
+      }
+    },
+    "effects/corpus:Oculus Audio Pack 01": {
+      "actual_gain_db": {
+        "median": -8.934750428868455,
+        "n": 11,
+        "p10": -22.876150008059206,
+        "p90": -1.854355256559355
+      },
+      "attempted_natural_placements": 13,
+      "common_mastering_gain": {
+        "median": 1.0,
+        "n": 11,
+        "p10": 1.0,
+        "p90": 1.0
+      },
+      "corpus_draws": {
+        "Oculus Audio Pack 01": 11
+      },
+      "independent_components": 11,
+      "matched_native_strata": 5,
+      "native_rms_dbfs": {
+        "median": -24.473916947774114,
+        "n": 11,
+        "p10": -32.44665788466245,
+        "p90": -16.347593256083393
+      },
+      "native_strata": {
+        "-25..-15": 6,
+        "-35..-25": 4,
+        "<-45": 1
+      },
+      "new_independent_components_since_reference": 11,
+      "new_recordings_since_reference": 11,
+      "occupancy_strata": {
+        ".25..75": 4,
+        "<.25": 4,
+        ">=.75": 3
+      },
+      "original_recording_keys": 11,
+      "post_gain_rms_dbfs": {
+        "median": -38.314949865227085,
+        "n": 11,
+        "p10": -55.40153979514119,
+        "p90": -21.45929830704403
+      },
+      "post_gain_strata": {
+        "-25..-15": 3,
+        "-35..-25": 2,
+        "-45..-35": 2,
+        "<-45": 4
+      },
+      "quiet_tail_active_blocks": 0,
+      "quiet_tail_draws": 0,
+      "quiet_tail_recordings_exposed": 0,
+      "quiet_tail_scored_blocks": 0,
+      "reference_local_step": 0,
+      "requested_shared_strata": {
+        "-25..-15/.25..75": 2,
+        "-25..-15/>=.75": 2,
+        "-35..-25": 4
+      },
+      "scored_active_fraction": {
+        "median": 0.31092436974789917,
+        "n": 11,
+        "p10": 0.19246861924686193,
+        "p90": 0.9285714285714286
+      },
+      "shared_draws": 8,
+      "source_gain_db": {
+        "median": -8.934750428868455,
+        "n": 11,
+        "p10": -22.876150008059206,
+        "p90": -1.854355256559355
+      },
+      "source_ids": 11,
+      "sparse_tail_active_blocks": 108,
+      "sparse_tail_draws": 2,
+      "sparse_tail_recordings_exposed": 2,
+      "sparse_tail_scored_blocks": 501,
+      "successful_draws": 11,
+      "target_vs_achieved_strata": {
+        "-25..-15/.25..75 -> -25..-15/.25..75": 2,
+        "-25..-15/>=.75 -> -25..-15/>=.75": 1,
+        "-25..-15/>=.75 -> -35..-25/<.25": 1,
+        "-35..-25 -> -25..-15/<.25": 1,
+        "-35..-25 -> -35..-25/.25..75": 1,
+        "-35..-25 -> -35..-25/<.25": 1,
+        "-35..-25 -> <-45/<.25": 1
+      }
+    },
+    "effects/shared-native": {
+      "actual_gain_db": {
+        "median": -12.760547236022216,
+        "n": 25,
+        "p10": -22.225418727403277,
+        "p90": -1.3334500316307623
+      },
+      "attempted_natural_placements": 42,
+      "common_mastering_gain": {
+        "median": 1.0,
+        "n": 25,
+        "p10": 1.0,
+        "p90": 1.0
+      },
+      "corpus_draws": {
+        "FSD50K/Freesound": 17,
+        "Oculus Audio Pack 01": 8
+      },
+      "independent_components": 25,
+      "matched_native_strata": 16,
+      "native_rms_dbfs": {
+        "median": -24.781032606343828,
+        "n": 25,
+        "p10": -36.11243589311199,
+        "p90": -16.3439204455429
+      },
+      "native_strata": {
+        "-25..-15": 14,
+        "-35..-25": 8,
+        "-45..-35": 2,
+        "<-45": 1
+      },
+      "new_independent_components_since_reference": 25,
+      "new_recordings_since_reference": 25,
+      "occupancy_strata": {
+        ".25..75": 13,
+        "<.25": 6,
+        ">=.75": 6
+      },
+      "original_recording_keys": 25,
+      "post_gain_rms_dbfs": {
+        "median": -38.39938660429248,
+        "n": 25,
+        "p10": -55.080346013357925,
+        "p90": -23.384001110098012
+      },
+      "post_gain_strata": {
+        "-25..-15": 6,
+        "-35..-25": 5,
+        "-45..-35": 7,
+        "<-45": 7
+      },
+      "quiet_tail_active_blocks": 0,
+      "quiet_tail_draws": 0,
+      "quiet_tail_recordings_exposed": 0,
+      "quiet_tail_scored_blocks": 0,
+      "reference_local_step": 0,
+      "requested_shared_strata": {
+        "-25..-15/.25..75": 8,
+        "-25..-15/>=.75": 8,
+        "-35..-25": 9
+      },
+      "scored_active_fraction": {
+        "median": 0.5454545454545454,
+        "n": 25,
+        "p10": 0.19073152352812864,
+        "p90": 0.8686574500768051
+      },
+      "shared_draws": 25,
+      "source_gain_db": {
+        "median": -12.760547236022216,
+        "n": 25,
+        "p10": -22.225418727403277,
+        "p90": -1.3334500316307623
+      },
+      "source_ids": 25,
+      "sparse_tail_active_blocks": 108,
+      "sparse_tail_draws": 2,
+      "sparse_tail_recordings_exposed": 2,
+      "sparse_tail_scored_blocks": 501,
+      "successful_draws": 25,
+      "target_vs_achieved_strata": {
+        "-25..-15/.25..75 -> -25..-15/.25..75": 6,
+        "-25..-15/.25..75 -> -25..-15/>=.75": 2,
+        "-25..-15/>=.75 -> -25..-15/.25..75": 1,
+        "-25..-15/>=.75 -> -25..-15/>=.75": 4,
+        "-25..-15/>=.75 -> -35..-25/<.25": 2,
+        "-25..-15/>=.75 -> -45..-35/.25..75": 1,
+        "-35..-25 -> -25..-15/<.25": 1,
+        "-35..-25 -> -35..-25/.25..75": 4,
+        "-35..-25 -> -35..-25/<.25": 2,
+        "-35..-25 -> -45..-35/.25..75": 1,
+        "-35..-25 -> <-45/<.25": 1
+      }
+    },
+    "effects/unconditional": {
+      "actual_gain_db": {
+        "median": -10.97227008754051,
+        "n": 25,
+        "p10": -21.51150370807038,
+        "p90": -1.9775627583200936
+      },
+      "attempted_natural_placements": 0,
+      "common_mastering_gain": {
+        "median": 1.0,
+        "n": 25,
+        "p10": 1.0,
+        "p90": 1.0
+      },
+      "corpus_draws": {
+        "FSD50K/Freesound": 22,
+        "Oculus Audio Pack 01": 3
+      },
+      "independent_components": 24,
+      "matched_native_strata": 0,
+      "native_rms_dbfs": {
+        "median": -37.614678715420254,
+        "n": 25,
+        "p10": -53.5071079699622,
+        "p90": -19.806050894457968
+      },
+      "native_strata": {
+        "-25..-15": 6,
+        "-35..-25": 5,
+        "-45..-35": 7,
+        "<-45": 6,
+        ">=-15": 1
+      },
+      "new_independent_components_since_reference": 24,
+      "new_recordings_since_reference": 24,
+      "occupancy_strata": {
+        ".25..75": 12,
+        "<.25": 5,
+        ">=.75": 8
+      },
+      "original_recording_keys": 24,
+      "post_gain_rms_dbfs": {
+        "median": -49.85101159316271,
+        "n": 25,
+        "p10": -69.99086290440253,
+        "p90": -29.433807985970542
+      },
+      "post_gain_strata": {
+        "-25..-15": 2,
+        "-35..-25": 2,
+        "-45..-35": 5,
+        "<-45": 16
+      },
+      "quiet_tail_active_blocks": 1018,
+      "quiet_tail_draws": 7,
+      "quiet_tail_recordings_exposed": 6,
+      "quiet_tail_scored_blocks": 1672,
+      "reference_local_step": 0,
+      "requested_shared_strata": {},
+      "scored_active_fraction": {
+        "median": 0.6137566137566137,
+        "n": 25,
+        "p10": 0.1218802395209581,
+        "p90": 0.9653010033444817
+      },
+      "shared_draws": 0,
+      "source_gain_db": {
+        "median": -10.97227008754051,
+        "n": 25,
+        "p10": -21.51150370807038,
+        "p90": -1.9775627583200936
+      },
+      "source_ids": 24,
+      "sparse_tail_active_blocks": 17,
+      "sparse_tail_draws": 1,
+      "sparse_tail_recordings_exposed": 1,
+      "sparse_tail_scored_blocks": 273,
+      "successful_draws": 25,
+      "target_vs_achieved_strata": {}
+    },
+    "music": {
+      "actual_gain_db": {
+        "median": -10.765321480672725,
+        "n": 50,
+        "p10": -21.109655703870004,
+        "p90": -3.8073876267132967
+      },
+      "attempted_natural_placements": 35,
+      "common_mastering_gain": {
+        "median": 1.0,
+        "n": 50,
+        "p10": 1.0,
+        "p90": 1.0
+      },
+      "corpus_draws": {
+        "Citizen DJ Free Music Archive": 14,
+        "LOC National Jukebox Data Package": 32,
+        "Wikimedia Commons creator own work": 4
+      },
+      "independent_components": 17,
+      "matched_native_strata": 19,
+      "native_rms_dbfs": {
+        "median": -23.380929597582664,
+        "n": 50,
+        "p10": -31.03578144593872,
+        "p90": -16.861358002714375
+      },
+      "native_strata": {
+        "-25..-15": 29,
+        "-35..-25": 18,
+        "-45..-35": 1,
+        ">=-15": 2
+      },
+      "new_independent_components_since_reference": 17,
+      "new_recordings_since_reference": 37,
+      "occupancy_strata": {
+        ".25..75": 26,
+        "<.25": 3,
+        ">=.75": 21
+      },
+      "original_recording_keys": 37,
+      "post_gain_rms_dbfs": {
+        "median": -35.28915130938157,
+        "n": 50,
+        "p10": -48.35963909095656,
+        "p90": -22.639772318431923
+      },
+      "post_gain_strata": {
+        "-25..-15": 10,
+        "-35..-25": 14,
+        "-45..-35": 18,
+        "<-45": 8
+      },
+      "quiet_tail_active_blocks": 0,
+      "quiet_tail_draws": 0,
+      "quiet_tail_recordings_exposed": 0,
+      "quiet_tail_scored_blocks": 0,
+      "reference_local_step": 0,
+      "requested_shared_strata": {
+        "-25..-15/.25..75": 8,
+        "-25..-15/>=.75": 8,
+        "-35..-25": 9
+      },
+      "scored_active_fraction": {
+        "median": 0.6793956043956044,
+        "n": 50,
+        "p10": 0.3301525271185638,
+        "p90": 0.9743957829128402
+      },
+      "shared_draws": 25,
+      "source_gain_db": {
+        "median": -10.765321480672725,
+        "n": 50,
+        "p10": -21.109655703870004,
+        "p90": -3.8073876267132967
+      },
+      "source_ids": 37,
+      "sparse_tail_active_blocks": 0,
+      "sparse_tail_draws": 0,
+      "sparse_tail_recordings_exposed": 0,
+      "sparse_tail_scored_blocks": 0,
+      "successful_draws": 50,
+      "target_vs_achieved_strata": {
+        "-25..-15/.25..75 -> -25..-15/.25..75": 6,
+        "-25..-15/.25..75 -> -25..-15/>=.75": 1,
+        "-25..-15/.25..75 -> >=-15/>=.75": 1,
+        "-25..-15/>=.75 -> -25..-15/.25..75": 2,
+        "-25..-15/>=.75 -> -25..-15/<.25": 1,
+        "-25..-15/>=.75 -> -25..-15/>=.75": 4,
+        "-25..-15/>=.75 -> -35..-25/<.25": 1,
+        "-35..-25 -> -35..-25/.25..75": 6,
+        "-35..-25 -> -35..-25/>=.75": 3
+      }
+    },
+    "music/corpus:Citizen DJ Free Music Archive": {
+      "actual_gain_db": {
+        "median": -11.680774799600293,
+        "n": 14,
+        "p10": -20.43645979573572,
+        "p90": -4.861020440948753
+      },
+      "attempted_natural_placements": 9,
+      "common_mastering_gain": {
+        "median": 1.0,
+        "n": 14,
+        "p10": 1.0,
+        "p90": 1.0
+      },
+      "corpus_draws": {
+        "Citizen DJ Free Music Archive": 14
+      },
+      "independent_components": 6,
+      "matched_native_strata": 7,
+      "native_rms_dbfs": {
+        "median": -21.1751265202152,
+        "n": 14,
+        "p10": -24.766590577948847,
+        "p90": -15.696008080684074
+      },
+      "native_strata": {
+        "-25..-15": 12,
+        "-35..-25": 1,
+        ">=-15": 1
+      },
+      "new_independent_components_since_reference": 6,
+      "new_recordings_since_reference": 9,
+      "occupancy_strata": {
+        ".25..75": 10,
+        "<.25": 1,
+        ">=.75": 3
+      },
+      "original_recording_keys": 9,
+      "post_gain_rms_dbfs": {
+        "median": -33.59318277982595,
+        "n": 14,
+        "p10": -41.37569419094461,
+        "p90": -23.007557691510844
+      },
+      "post_gain_strata": {
+        "-25..-15": 3,
+        "-35..-25": 5,
+        "-45..-35": 6
+      },
+      "quiet_tail_active_blocks": 0,
+      "quiet_tail_draws": 0,
+      "quiet_tail_recordings_exposed": 0,
+      "quiet_tail_scored_blocks": 0,
+      "reference_local_step": 0,
+      "requested_shared_strata": {
+        "-25..-15/.25..75": 5,
+        "-25..-15/>=.75": 1,
+        "-35..-25": 1
+      },
+      "scored_active_fraction": {
+        "median": 0.6045565018079788,
+        "n": 14,
+        "p10": 0.32664796633941096,
+        "p90": 0.8444572468162523
+      },
+      "shared_draws": 7,
+      "source_gain_db": {
+        "median": -11.680774799600293,
+        "n": 14,
+        "p10": -20.43645979573572,
+        "p90": -4.861020440948753
+      },
+      "source_ids": 9,
+      "sparse_tail_active_blocks": 0,
+      "sparse_tail_draws": 0,
+      "sparse_tail_recordings_exposed": 0,
+      "sparse_tail_scored_blocks": 0,
+      "successful_draws": 14,
+      "target_vs_achieved_strata": {
+        "-25..-15/.25..75 -> -25..-15/.25..75": 5,
+        "-25..-15/>=.75 -> -25..-15/>=.75": 1,
+        "-35..-25 -> -35..-25/.25..75": 1
+      }
+    },
+    "music/corpus:LOC National Jukebox Data Package": {
+      "actual_gain_db": {
+        "median": -10.270424828477987,
+        "n": 32,
+        "p10": -21.123090480587773,
+        "p90": -3.416308429177677
+      },
+      "attempted_natural_placements": 23,
+      "common_mastering_gain": {
+        "median": 1.0,
+        "n": 32,
+        "p10": 1.0,
+        "p90": 1.0
+      },
+      "corpus_draws": {
+        "LOC National Jukebox Data Package": 32
+      },
+      "independent_components": 9,
+      "matched_native_strata": 11,
+      "native_rms_dbfs": {
+        "median": -25.620541465667763,
+        "n": 32,
+        "p10": -32.130401704288104,
+        "p90": -18.065953225347535
+      },
+      "native_strata": {
+        "-25..-15": 15,
+        "-35..-25": 16,
+        "-45..-35": 1
+      },
+      "new_independent_components_since_reference": 9,
+      "new_recordings_since_reference": 25,
+      "occupancy_strata": {
+        ".25..75": 13,
+        "<.25": 2,
+        ">=.75": 17
+      },
+      "original_recording_keys": 25,
+      "post_gain_rms_dbfs": {
+        "median": -35.97117379611718,
+        "n": 32,
+        "p10": -49.370254169160894,
+        "p90": -22.667072843429658
+      },
+      "post_gain_strata": {
+        "-25..-15": 7,
+        "-35..-25": 7,
+        "-45..-35": 10,
+        "<-45": 8
+      },
+      "quiet_tail_active_blocks": 0,
+      "quiet_tail_draws": 0,
+      "quiet_tail_recordings_exposed": 0,
+      "quiet_tail_scored_blocks": 0,
+      "reference_local_step": 0,
+      "requested_shared_strata": {
+        "-25..-15/.25..75": 2,
+        "-25..-15/>=.75": 7,
+        "-35..-25": 7
+      },
+      "scored_active_fraction": {
+        "median": 0.7673606125867433,
+        "n": 32,
+        "p10": 0.38305688359839984,
+        "p90": 0.9992805755395684
+      },
+      "shared_draws": 16,
+      "source_gain_db": {
+        "median": -10.270424828477987,
+        "n": 32,
+        "p10": -21.123090480587773,
+        "p90": -3.416308429177677
+      },
+      "source_ids": 25,
+      "sparse_tail_active_blocks": 0,
+      "sparse_tail_draws": 0,
+      "sparse_tail_recordings_exposed": 0,
+      "sparse_tail_scored_blocks": 0,
+      "successful_draws": 32,
+      "target_vs_achieved_strata": {
+        "-25..-15/.25..75 -> -25..-15/.25..75": 1,
+        "-25..-15/.25..75 -> -25..-15/>=.75": 1,
+        "-25..-15/>=.75 -> -25..-15/.25..75": 2,
+        "-25..-15/>=.75 -> -25..-15/<.25": 1,
+        "-25..-15/>=.75 -> -25..-15/>=.75": 3,
+        "-25..-15/>=.75 -> -35..-25/<.25": 1,
+        "-35..-25 -> -35..-25/.25..75": 4,
+        "-35..-25 -> -35..-25/>=.75": 3
+      }
+    },
+    "music/corpus:Wikimedia Commons creator own work": {
+      "actual_gain_db": {
+        "median": -13.850076785120564,
+        "n": 4,
+        "p10": -15.305557386784734,
+        "p90": -10.953560873438446
+      },
+      "attempted_natural_placements": 3,
+      "common_mastering_gain": {
+        "median": 1.0,
+        "n": 4,
+        "p10": 1.0,
+        "p90": 1.0
+      },
+      "corpus_draws": {
+        "Wikimedia Commons creator own work": 4
+      },
+      "independent_components": 2,
+      "matched_native_strata": 1,
+      "native_rms_dbfs": {
+        "median": -20.358825277479994,
+        "n": 4,
+        "p10": -27.13493703651424,
+        "p90": -16.23708467801845
+      },
+      "native_strata": {
+        "-25..-15": 2,
+        "-35..-25": 1,
+        ">=-15": 1
+      },
+      "new_independent_components_since_reference": 2,
+      "new_recordings_since_reference": 3,
+      "occupancy_strata": {
+        ".25..75": 3,
+        ">=.75": 1
+      },
+      "original_recording_keys": 3,
+      "post_gain_rms_dbfs": {
+        "median": -33.17959112687345,
+        "n": 4,
+        "p10": -40.509101109966934,
+        "p90": -29.945487613370624
+      },
+      "post_gain_strata": {
+        "-35..-25": 2,
+        "-45..-35": 2
+      },
+      "quiet_tail_active_blocks": 0,
+      "quiet_tail_draws": 0,
+      "quiet_tail_recordings_exposed": 0,
+      "quiet_tail_scored_blocks": 0,
+      "reference_local_step": 0,
+      "requested_shared_strata": {
+        "-25..-15/.25..75": 1,
+        "-35..-25": 1
+      },
+      "scored_active_fraction": {
+        "median": 0.6939393939393939,
+        "n": 4,
+        "p10": 0.48201438848920863,
+        "p90": 0.8962679425837321
+      },
+      "shared_draws": 2,
+      "source_gain_db": {
+        "median": -13.850076785120564,
+        "n": 4,
+        "p10": -15.305557386784734,
+        "p90": -10.953560873438446
+      },
+      "source_ids": 3,
+      "sparse_tail_active_blocks": 0,
+      "sparse_tail_draws": 0,
+      "sparse_tail_recordings_exposed": 0,
+      "sparse_tail_scored_blocks": 0,
+      "successful_draws": 4,
+      "target_vs_achieved_strata": {
+        "-25..-15/.25..75 -> >=-15/>=.75": 1,
+        "-35..-25 -> -35..-25/.25..75": 1
+      }
+    },
+    "music/shared-native": {
+      "actual_gain_db": {
+        "median": -11.289315305050154,
+        "n": 25,
+        "p10": -21.02020349962813,
+        "p90": -4.174299275987446
+      },
+      "attempted_natural_placements": 35,
+      "common_mastering_gain": {
+        "median": 1.0,
+        "n": 25,
+        "p10": 1.0,
+        "p90": 1.0
+      },
+      "corpus_draws": {
+        "Citizen DJ Free Music Archive": 7,
+        "LOC National Jukebox Data Package": 16,
+        "Wikimedia Commons creator own work": 2
+      },
+      "independent_components": 13,
+      "matched_native_strata": 19,
+      "native_rms_dbfs": {
+        "median": -22.49669041261204,
+        "n": 25,
+        "p10": -30.570023077182515,
+        "p90": -16.77147628064286
+      },
+      "native_strata": {
+        "-25..-15": 14,
+        "-35..-25": 10,
+        ">=-15": 1
+      },
+      "new_independent_components_since_reference": 13,
+      "new_recordings_since_reference": 24,
+      "occupancy_strata": {
+        ".25..75": 14,
+        "<.25": 2,
+        ">=.75": 9
+      },
+      "original_recording_keys": 24,
+      "post_gain_rms_dbfs": {
+        "median": -35.933333750495876,
+        "n": 25,
+        "p10": -46.34325128637317,
+        "p90": -23.491161428107215
+      },
+      "post_gain_strata": {
+        "-25..-15": 4,
+        "-35..-25": 7,
+        "-45..-35": 11,
+        "<-45": 3
+      },
+      "quiet_tail_active_blocks": 0,
+      "quiet_tail_draws": 0,
+      "quiet_tail_recordings_exposed": 0,
+      "quiet_tail_scored_blocks": 0,
+      "reference_local_step": 0,
+      "requested_shared_strata": {
+        "-25..-15/.25..75": 8,
+        "-25..-15/>=.75": 8,
+        "-35..-25": 9
+      },
+      "scored_active_fraction": {
+        "median": 0.6398104265402843,
+        "n": 25,
+        "p10": 0.385475403461015,
+        "p90": 0.9885167464114832
+      },
+      "shared_draws": 25,
+      "source_gain_db": {
+        "median": -11.289315305050154,
+        "n": 25,
+        "p10": -21.02020349962813,
+        "p90": -4.174299275987446
+      },
+      "source_ids": 24,
+      "sparse_tail_active_blocks": 0,
+      "sparse_tail_draws": 0,
+      "sparse_tail_recordings_exposed": 0,
+      "sparse_tail_scored_blocks": 0,
+      "successful_draws": 25,
+      "target_vs_achieved_strata": {
+        "-25..-15/.25..75 -> -25..-15/.25..75": 6,
+        "-25..-15/.25..75 -> -25..-15/>=.75": 1,
+        "-25..-15/.25..75 -> >=-15/>=.75": 1,
+        "-25..-15/>=.75 -> -25..-15/.25..75": 2,
+        "-25..-15/>=.75 -> -25..-15/<.25": 1,
+        "-25..-15/>=.75 -> -25..-15/>=.75": 4,
+        "-25..-15/>=.75 -> -35..-25/<.25": 1,
+        "-35..-25 -> -35..-25/.25..75": 6,
+        "-35..-25 -> -35..-25/>=.75": 3
+      }
+    },
+    "music/unconditional": {
+      "actual_gain_db": {
+        "median": -10.374379315361697,
+        "n": 25,
+        "p10": -20.716009161132092,
+        "p90": -3.592194226004295
+      },
+      "attempted_natural_placements": 0,
+      "common_mastering_gain": {
+        "median": 1.0,
+        "n": 25,
+        "p10": 1.0,
+        "p90": 1.0
+      },
+      "corpus_draws": {
+        "Citizen DJ Free Music Archive": 7,
+        "LOC National Jukebox Data Package": 16,
+        "Wikimedia Commons creator own work": 2
+      },
+      "independent_components": 15,
+      "matched_native_strata": 0,
+      "native_rms_dbfs": {
+        "median": -23.406014275192124,
+        "n": 25,
+        "p10": -31.591822866314875,
+        "p90": -18.066697241254193
+      },
+      "native_strata": {
+        "-25..-15": 15,
+        "-35..-25": 8,
+        "-45..-35": 1,
+        ">=-15": 1
+      },
+      "new_independent_components_since_reference": 15,
+      "new_recordings_since_reference": 24,
+      "occupancy_strata": {
+        ".25..75": 12,
+        "<.25": 1,
+        ">=.75": 12
+      },
+      "original_recording_keys": 24,
+      "post_gain_rms_dbfs": {
+        "median": -34.391211923247326,
+        "n": 25,
+        "p10": -49.08059379963386,
+        "p90": -22.569689397414788
+      },
+      "post_gain_strata": {
+        "-25..-15": 6,
+        "-35..-25": 7,
+        "-45..-35": 7,
+        "<-45": 5
+      },
+      "quiet_tail_active_blocks": 0,
+      "quiet_tail_draws": 0,
+      "quiet_tail_recordings_exposed": 0,
+      "quiet_tail_scored_blocks": 0,
+      "reference_local_step": 0,
+      "requested_shared_strata": {},
+      "scored_active_fraction": {
+        "median": 0.7212121212121212,
+        "n": 25,
+        "p10": 0.3289327838567571,
+        "p90": 0.9624494395588916
+      },
+      "shared_draws": 0,
+      "source_gain_db": {
+        "median": -10.374379315361697,
+        "n": 25,
+        "p10": -20.716009161132092,
+        "p90": -3.592194226004295
+      },
+      "source_ids": 24,
+      "sparse_tail_active_blocks": 0,
+      "sparse_tail_draws": 0,
+      "sparse_tail_recordings_exposed": 0,
+      "sparse_tail_scored_blocks": 0,
+      "successful_draws": 25,
+      "target_vs_achieved_strata": {}
+    }
+  },
+  "checkpoint_sha256": "6ad396a52e3e4ace888e8ba30f89607f249cc801b3b3106918cd17acd9bce1af",
+  "full_receipt_sha256": "7d5088cf532c334fe18b2f3931085b653709fee829ef3a97b50492486128b667",
+  "scope": "Actual N2 balanced fifty successful new Adam updates; source level/gain evidence only, no independent quality score; original threshold/loss unchanged, not matched entire corpus."
+}

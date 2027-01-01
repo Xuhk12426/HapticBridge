@@ -509,3 +509,31 @@ WOLA parity0 and legal PCM, exact stored baseline and global Adam200
 before additional optimizer updates. Actual learning and measured
 renderer at subsequent checkpoints, not this initial pass, determine
 the result. No original trainer code or checkpoint modified.
+
+### Mixed N1 +200 actual diagnosis and next objective criterion
+
+The independent frozen-row audit confirms broad physical regression in
+every scored RMS stratum, not merely a single quiet activation
+crossing: <-45 strict91→12/297, -45..-35 589→92/1204,
+-35..-25 552→33/741, >-25 370→16/471. Speech suppression
+genuinely improves in both native Libri and other corpora, actual
+recording exposure is much broader, and pooled physical digital
+energy roughly halves. Lowest physical score bin waveform error
+improves despite severe strict retention losses. Thus data correction
+addresses nuisance recognition but not the acoustic-to-rendered
+tactile objective tradeoff.
+
+Do not repeat the prior generic four-group differentiable RMS/flux
+proxy unchanged (prior train-only privilege study showed no strict
+retention advantage). Independently investigate exact causal filter,
+smoothed covariance/directness and route-specific activation-margin
+supervision near Core thresholds, per-grip intensity/flux with
+symmetric missed/false penalties and original acoustic supervision;
+validate against actual unchanged train-only digital renderer,
+including branch exceptions, gain/level and transient support.
+No global pan, arbitrary amplification, threshold relaxation or
+unvalidated claim of differentiable renderer parity. If the new
+observation does not predict actual renderer behavior robustly,
+do not train on it. Let current mixed run reach next measured
+checkpoint and choose any materially different follow-up from
+actual joint curves, not another isolated loss-weight sweep.
