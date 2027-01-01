@@ -521,3 +521,30 @@ exposed val) exact publisher bytes; source-specific additional scene rights
 checked, unresolved withheld. Native independent physical stereo2 families
 and binaural speech1 family actual channel evidence, speech native rail-risk
 limits. Not representative or physical hardware GO. See `DATA_EXPANSION_20270101.md`.
+
+## 2027-01-01 UTC — verified Dot continuation, actual preliminary learning
+
+The owner explicitly revised execution order on Dec31: legitimate bounded
+CPU isolated/overlap learning may proceed while representative official DnR
+acquisition is unresolved. This supersedes earlier blanket stop-before-any-
+training statements; **does not lower representative POC or production
+thresholds**. All experiments below are research-only, with exact private
+checkpoint and optimizer preservation. Production training, product
+activation, signing, releasing and laptop setup remain unauthorized.
+
+| Evidence group | Current verified result | Qualification status |
+|---|---|---|
+| DnR and independent sources | [Actual source expansion](research/DATA_EXPANSION_20270101.md), six official speech crops, independently documented 18 ESC /16 LibriSpeech candidates; prior two official train and one val scene restored, train scenes correlated; native stereo source-only verified. Four nominal all-PD/CC0 train candidates exhausted under source-level rights/role review: two restored, remaining ones have unresolved sampled-recording/audiobook/artist-alias conflicts. Independent bounded counterexample check found no other verified unprotected complete scene. | **Representative Stage 1 NO-GO.** No blanket claim CC BY-SA bars commerce; present cloud access cannot supply external protected music. Need authorized rights-cleared full official scene stems, validated source genealogy and quiet/stereo coverage. 105-scene/630-file provisional panel remains a planning input, not sufficient by count alone. |
+| N1 isolated→mixed | [Direct mixture failure](research/prototype/N1_DIRECT_MIXTURE_RESULT.md), [moderate fixed actual learning](research/prototype/N1_EASY_OBJECTIVE_RESULT.md), [fresh family-diverse comparison](research/prototype/N1_MODERATE_DIVERSITY_RESULT.md). Actual train and fresh development measured; all prior diagnostic data and new reserves separated. Fixed learning real, fresh digital retention regresses despite better waveform errors. | **NO-GO** physical/quiet/mixed independent retention and nuisance; no model selected. |
+| N1 causal context | [Matched real 220ms context](research/prototype/N1_CONTEXT_TAP_SPACING_RESULT.md). Exact Adam continuity, real past, inherited identity, gradients, final chunk/prefix and actual renderer/one-thread service. Wider tap spacing no quality advantage; p95 10.85ms vs short2.99ms median/6.50ms p95; bounded fixed lookahead511 samples separate. | Scoped engineering/learnability verified; **NO-GO** quality and no paced product timing guarantee. |
+| Historical original N2 and new fixed N2 | [N2 independent clean residual](research/prototype/POC4_OFFICIAL_N2_DIAGNOSTIC_RECEIPT.json), [four-family actual N2 training](research/prototype/N2_FIXED_MODERATE_RESULT.md). Music-only attenuation21.52dB in fixed study, but native quiet source dropped9/9→0/9 strict and isolated physical fidelity regressed. | **NO-GO** actual cascade, physical and independent quality; scoped N2 learning verified. |
+| Existing signed mask | [Privileged exact new32 mask ceiling](research/prototype/N1_MODERATE_MASK_CEILING_RECEIPT.json), [actual differentiable renderer observations and objective comparison](research/prototype/N1_PRIVILEGED_OBSERVATION_RESULT.md): exact production analyzer parity and finite gradients, but both bounded objectives plateau489/802 strict, with small quiet difference only. | Scoped actual reference/optimization diagnostic PASS; **NO-GO** representation/learned quality. [Actual analytic capacity](research/prototype/N1_IDEAL_COMPLEX_MASK_FEASIBILITY_RECEIPT.json) found source-derived q99 bounded mask 764/802 strict and 202/213 quiet, all PCM legal; privileged representation success, not learned or independent. A matched zero-init correction comparison is under review. |
+| N3 selected causal TCN | [Actual measured relative texture](research/N3_MEASURED_RELATIVE_TEXTURE_RECEIPT.json): 64 bounded updates; all30 tensors changed, robust13 proxy L1 .535 identity/.351 fixed/.274 TCN, chunk/prefix verified. Actual native active references116/116 strict and83/83 direction preserved, but scored output unchanged and real measured texture renderer silent. | Scoped relative-shape learnability PASS; **NO-GO** actual tactile enhancement, independent representative paired active supervision and physical calibration. No artificial amplification or broad/global pan constraint. |
+| Representative integrated POC / local production preparation | Original primary dataset and threshold gate remains unresolved, no production model qualified. Actual bounded tests, streaming and renderer integration above expose specific failure modes. | **NO-GO**, no production execution, no release. Continue all meaningful authorized preliminary work; exact representative and paired tactile data dependencies must not be misrepresented. |
+
+Current cloud work uses verified remote `dev/3.0.0-neural-causal-continuation`.
+See each linked exact receipt and private sources/checkpoint bundle hashes.
+Knowledge from all previous experiments retained. Production acceptance
+remains original [SPEC.md](SPEC.md); actual data-independent POC gates
+cannot be satisfied by fixed-set training, synthetic fixtures or isolated
+source trials. Stage 0 scoped PASS unchanged.
