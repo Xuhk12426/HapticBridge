@@ -100,3 +100,32 @@ drift is fatal, not a skip. Both arms must validate exact configurations
 except arm before actual fit. The final paired support and training
 outcomes are not yet established; this engineering checkpoint does not
 establish semantic improvement or production readiness.
+
+## Final pairing and transition to ordinary learning (13:15 Pacific)
+
+The exact DX290/400 support receipt recorded 60 unique replacements
+(15% of draws; 29.015/236.15 active control seconds, 12.29%; candidate
+29.5 active seconds), 22 conservative groups, 43 absent from earlier
+exact receipts and no same-closure pair. The two dominant groups
+contribute nearly half of replacement active duration. Independent
+review rejects this diluted experimental design for an 800-update
+matched comparison. Do not repeat matching/tolerance sweeps; this is
+not evidence that learning or the original architecture is infeasible.
+
+A prospective ordinary expanded-data continuation uses even old DX
+and odd supplemental DX (existing deterministic alternating
+family/recording deck; role-independent gain, ordinary geometry),
+exact original FX/MX and music replay cadence, unchanged Adam920 and
+ordinary loss. Candidate geometry exhaustion alone falls back to the
+original speech with a receipt; data/hash/integrity failures abort.
+The same 400 original control receipts pin the role schedule and old
+examples; the approved DX290 source snapshot is immutable. First
+200 genuine updates precede designated development renderer evaluation;
+400 is an optional continuation of the *same* optimizer/data config
+only if independent learning/exposure review warrants it. No claim
+of controlled corpus causality; historical comparisons remain context
+unless exact per-example history is verified. Two focused schedule
+tests, real metadata/parent validate-only, and independent source
+review passed. The first 20 real updates completed (global 940).
+Production, representative DnR, fresh qualification and curriculum
+gates remain unchanged.

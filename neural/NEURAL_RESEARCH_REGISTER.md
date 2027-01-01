@@ -551,3 +551,19 @@ materialized, with one prospective larger-bank match under identical
 criteria. Separate runner passed six focused tests and independent
 engineering review; actual support, Adam updates and renderer results
 remain pending. No production gate or active model changes.
+
+**13:15 PT:** acquisition complete: all 400 approved original speech
+recordings hash-verified, 399 numerically eligible (812.2347 s), 22
+previously known uploader groups, 9 with FX, 53 historical exact
+receipts. The two dominant groups account for 76.2% of duration;
+do not count recordings as independent speakers. Independent actual
+archive and PCM QA passed. Frozen DX290 remains unchanged. The final
+strict matching experiment provided only 60/400 replacements (15% of
+draws; 29.015/236.15 active seconds, 12.29%). Independent review rejected
+this diluted intervention, not the architecture or legitimate learning.
+Ordinary expanded training from Adam920 now alternates old speech
+with the new deck, retains exact original FX/music schedule and loss,
+and uses the same designated renderer panel at 200 updates. Actual
+20 optimizer updates completed (global940; 74.83 s); no new evaluation
+or learning claim yet. Continue to 400 only by prospective joint
+development/exposure review. No production or representative GO.
