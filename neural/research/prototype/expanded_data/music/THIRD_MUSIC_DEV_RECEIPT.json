@@ -1,0 +1,1030 @@
+{
+  "archive": {
+    "bytes": 56381440,
+    "filename": "HapticBridge-pd-music-third-dev-only-private.tar",
+    "records": 22,
+    "sha256": "718a88788ddff163ad6b0dab61e2e61baa7dbb31852cfb208d02b5c1a4f9a999"
+  },
+  "base_and_other_ordered_index_sha256": [
+    "8c52f2c02ffc2ae02ab10c93d0e76d0eed05e9b9cb656158b437d2061eafa921",
+    "5ea504bfb4d9b313ead529e52005b7ee96d8a9d8f1120c44bfe92c74e0e1551d",
+    "4e834feb799a0a77b43609820c694ed065ccfa9de537618fdbf89cf4be844265",
+    "1d636f53f06612a820333600178b50cd20295370e1a31e73cf897cd4d63c9984",
+    "019ac5e8dafea611f7f4973025f127c2d1afe7171cabe282bb4fbd444fd6cc17",
+    "97c55a91bf60a8878db1f769ed5cfa03397d2b176eabc13dc3a3e0c319410106",
+    "1f12fd97ad4fdba223581fd371b398bd23a4c567beac825ad9e0d6da9e3bb285",
+    "e9fb44375df0f114a632d4c6094f84dbb2da1661446bf4cb5d54a7ad938952ce",
+    "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b"
+  ],
+  "channel_geometry": {
+    "(44100, 1)": 7,
+    "(44100, 2)": 15
+  },
+  "combined_music_dev_census": {
+    "declared_families": 128,
+    "independent_connected_components": 36,
+    "original_nonduplicated_seconds": 6379.195850340136,
+    "records": 39,
+    "sampling_family_components": 36,
+    "two_channel_encoded_records": 31,
+    "unique_compressed_assets": 39
+  },
+  "limitations": [
+    "Historical two-channel encodes are not spatial stereo evidence.",
+    "Named contributor/matrix and known original identity closure pass; unknown cross-platform aliases and shared collection transfer artifacts remain possible.",
+    "36 known music dev groups with existing cohorts are not 36 positive baseline components; actual renderer reference support not measured."
+  ],
+  "original_audio_bytes": 56255726,
+  "original_audio_seconds": 3946.707528344671,
+  "original_recording_split_guard_accepted": true,
+  "plan_sha256": "05db7205e5d0f3dff91f5dc8fe04747887450005892ac8580909693f7896fce7",
+  "prior_music_dev_census": {
+    "declared_families": 44,
+    "independent_connected_components": 14,
+    "original_nonduplicated_seconds": 2432.4883219954645,
+    "records": 17,
+    "sampling_family_components": 14,
+    "two_channel_encoded_records": 16,
+    "unique_compressed_assets": 17
+  },
+  "prior_rows_groups_components_unchanged": true,
+  "private_index_sha256": "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868",
+  "records": [
+    {
+      "channels": 2,
+      "families": [
+        "matrix:B-15540 (Matrix ID)",
+        "person:kaili david k",
+        "person:liliuokalani",
+        "person:lua pale k"
+      ],
+      "family": "composer:liliuokalani",
+      "id": "jukebox-11925",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Lua, Pale K.",
+            "Role": "Instrumentalist -- Guitar"
+          },
+          {
+            "Name": "Liliuokalani",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Kaili, David K.",
+            "Role": "Instrumentalist -- Guitar"
+          }
+        ],
+        "date": "1915-01-12",
+        "matrix": "B-15540 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-11925/",
+        "publisher_bytes": 1972818,
+        "publisher_md5": "f0dbc6b349f9cbec164da4ce2b75dc0e",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://www.loc.gov/collections/songs-of-america/articles-and-essays/musical-styles/american-indian-and-native-alaskan/hawaiian/",
+        "score_publication_year": 1878,
+        "title": "Aloha oe!"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 5435183,
+      "sha256": "2561fd33990e784af207e71b6c11e284a78c576fdb6328c223ddf7a56e38cbb1",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-11925_1.mp3"
+    },
+    {
+      "channels": 1,
+      "families": [
+        "matrix:B-3098 (Matrix ID)",
+        "person:molloy james l",
+        "person:trombone quartet boston symphony orchestra"
+      ],
+      "family": "composer:molloy james l",
+      "id": "jukebox-122517",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Molloy, James L.",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Trombone Quartet, Boston Symphony Orchestra",
+            "Role": "Musical Group"
+          }
+        ],
+        "date": "1906-01-12",
+        "matrix": "B-3098 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-122517/",
+        "publisher_bytes": 1231324,
+        "publisher_md5": "ecbc837f268d1b5bbe8ecef0e13ebbed",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://www.themorgan.org/music-manuscripts-and-printed-music/158151",
+        "score_publication_year": 1879,
+        "title": "The Kerry dance"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 6785327,
+      "sha256": "ff09dc9d56f2a6ae3b47c64c1f8fb3de14bbe2cce0b3b1ad768008ae1d788752",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-122517_1.mp3"
+    },
+    {
+      "channels": 2,
+      "families": [
+        "matrix:C-10341 (Matrix ID)",
+        "person:goldmark carl",
+        "person:kryl s bohemian band"
+      ],
+      "family": "composer:goldmark carl",
+      "id": "jukebox-130314",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Kryl's Bohemian Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Goldmark, Carl",
+            "Role": "Composer"
+          }
+        ],
+        "date": "1911-05-16",
+        "matrix": "C-10341 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-130314/",
+        "publisher_bytes": 3549360,
+        "publisher_md5": "7778e2988c8d2c4808c5e5dabc736138",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://imslp.org/wiki/Sakuntala,_Op.13_(Goldmark,_Carl)",
+        "score_publication_year": 1866,
+        "title": "Sakuntala overture"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 9780527,
+      "sha256": "9d4de0a3799759f000e9d13b944bd3ac9340d20d38a0f45573a3dbb8c4fe347a",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-130314_1.mp3"
+    },
+    {
+      "channels": 1,
+      "families": [
+        "matrix:B-10653 (Matrix ID)",
+        "person:debussy claude",
+        "person:spross charles gilbert"
+      ],
+      "family": "composer:debussy claude",
+      "id": "jukebox-130558",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Debussy, Claude",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Spross, Charles Gilbert",
+            "Role": "Instrumentalist -- Piano"
+          }
+        ],
+        "date": "1911-06-29",
+        "matrix": "B-10653 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-130558/",
+        "publisher_bytes": 1771331,
+        "publisher_md5": "f1b1e8d6c0caf98c7957d9faa83a06d1",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://catalogue.bnf.fr/ark:/12148/cb13911426c",
+        "score_publication_year": 1889,
+        "title": "En bateau"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 9760943,
+      "sha256": "0528e905839e4140dfc31fe2cc940b631f5563a591dce32c721f29cc62a887e9",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-130558_1.mp3"
+    },
+    {
+      "channels": 2,
+      "families": [
+        "matrix:B-12644 (Matrix ID)",
+        "person:czibulka alphons",
+        "person:reitz william h",
+        "person:winkler o"
+      ],
+      "family": "composer:czibulka alphons",
+      "id": "jukebox-132407",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Reitz, William H.",
+            "Role": "Instrumentalist -- Bells"
+          },
+          {
+            "Name": "Czibulka, Alphons",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Winkler, O.",
+            "Role": "Conductor"
+          }
+        ],
+        "date": "1912-12-03",
+        "matrix": "B-12644 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-132407/",
+        "publisher_bytes": 2749805,
+        "publisher_md5": "8861eb888fd483be9282550d1d7919f4",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://imslp.org/wiki/Stephanie-Gavotte,_Op.312_(Czibulka,_Alphons)",
+        "score_publication_year": 1880,
+        "title": "Stephanie gavotte"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 7576751,
+      "sha256": "a660a710a0777858af4e90e8655b5aa535cfa8b465b47dc18e86d4b9e0796ec4",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-132407_1.mp3"
+    },
+    {
+      "channels": 2,
+      "families": [
+        "matrix:B-13728 (Matrix ID)",
+        "person:elgar edward",
+        "person:falkenstein george",
+        "person:powell maud"
+      ],
+      "family": "composer:elgar edward",
+      "id": "jukebox-133678",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Powell, Maud",
+            "Role": "Instrumentalist -- Violin"
+          },
+          {
+            "Name": "Elgar, Edward",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Falkenstein, George",
+            "Role": "Instrumentalist -- Piano"
+          }
+        ],
+        "date": "1913-09-09",
+        "matrix": "B-13728 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-133678/",
+        "publisher_bytes": 5668621,
+        "publisher_md5": "cf6fb9a8ac84d31c196da1b45ced785d",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://www.schott-music.com/en/salut-d-amour-noq53321.html",
+        "score_publication_year": 1889,
+        "title": "Salut d'amour"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 7809455,
+      "sha256": "6112ebd0e2793dd1c482b6fbeed2bb0a41ab14c9286ee0d11880a391f3576439",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-133678_1.mp3"
+    },
+    {
+      "channels": 2,
+      "families": [
+        "matrix:B-14005 (Matrix ID)",
+        "person:berlin irving",
+        "person:deiro pietro"
+      ],
+      "family": "composer:berlin irving",
+      "id": "jukebox-133950",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Berlin, Irving",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Deiro, Pietro",
+            "Role": "Instrumentalist -- Accordion"
+          }
+        ],
+        "date": "1913-10-29",
+        "matrix": "B-14005 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-133950/",
+        "publisher_bytes": 2632360,
+        "publisher_md5": "f71b0885a96fbf50beaaee68e38d5637",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://americanhistory.si.edu/collections/object/nmah_663774",
+        "score_publication_year": 1913,
+        "title": "International rag"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 7253039,
+      "sha256": "409d6c0f4a8ccf6a2918c88211f69eda0aa4004333bc21cf3fc1e082617f2041",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-133950_1.mp3"
+    },
+    {
+      "channels": 2,
+      "families": [
+        "matrix:B-14604 (Matrix ID)",
+        "person:bagley e e",
+        "person:santelmann william h",
+        "person:united states marine band"
+      ],
+      "family": "composer:bagley e e",
+      "id": "jukebox-134787",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "United States Marine Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Bagley, E. E.",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Santelmann, William H.",
+            "Role": "Conductor"
+          }
+        ],
+        "date": "1914-03-21",
+        "matrix": "B-14604 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-134787/",
+        "publisher_bytes": 2756491,
+        "publisher_md5": "cb3644db724d1b3d4f28ce0c9e14420a",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://www.themorgan.org/music-manuscripts-and-printed-music/225637",
+        "score_publication_year": 1906,
+        "title": "National emblem march"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 7595183,
+      "sha256": "9ac8fac107ac0d23fde19d1bbaa0bf353b9aa81d4e153c22556a65aba1982186",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-134787_1.mp3"
+    },
+    {
+      "channels": 2,
+      "families": [
+        "matrix:B-16185 (Matrix ID)",
+        "person:altschuler bernard",
+        "person:berge william e",
+        "person:hackel alexander",
+        "person:jacobs bond carrie",
+        "person:mckee trio"
+      ],
+      "family": "composer:jacobs bond carrie",
+      "id": "jukebox-13836",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Bergè, William E.",
+            "Role": "Instrumentalist -- Piano"
+          },
+          {
+            "Name": "Hackel, Alexander",
+            "Role": "Instrumentalist -- Violin"
+          },
+          {
+            "Name": "Altschuler, Bernard",
+            "Role": "Instrumentalist -- Cello"
+          },
+          {
+            "Name": "McKee Trio",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Jacobs-Bond, Carrie",
+            "Role": "Composer"
+          }
+        ],
+        "date": "1915-07-09",
+        "matrix": "B-16185 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-13836/",
+        "publisher_bytes": 2818763,
+        "publisher_md5": "5f540b2dfd9fb037a459e2757f2fee6b",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://levysheetmusic.mse.jhu.edu/collection/154/063",
+        "score_publication_year": 1910,
+        "title": "A perfect day"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 7766831,
+      "sha256": "a213322a4cb33206de91e3c1d72bf23f770dd48e496e1975badf9ef09db90d3f",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-13836_1.mp3"
+    },
+    {
+      "channels": 1,
+      "families": [
+        "matrix:[Pre-matrix A-]229 (Matrix ID)",
+        "person:bayly thomas haynes",
+        "person:schweinfest george"
+      ],
+      "family": "composer:bayly thomas haynes",
+      "id": "jukebox-1417",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Schweinfest, George",
+            "Role": "Instrumentalist -- Piccolo"
+          },
+          {
+            "Name": "Bayly, Thomas Haynes",
+            "Role": "Composer"
+          }
+        ],
+        "date": "1901-03-16",
+        "matrix": "[Pre-matrix A-]229 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-1417/",
+        "publisher_bytes": 968646,
+        "publisher_md5": "babcb905b1d81ae92cdac646e58d9141",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://digitalcommons.conncoll.edu/sheetmusic/314/",
+        "score_publication_year": 1845,
+        "title": "Long, long ago"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 5336111,
+      "sha256": "66f68ed071e31c1001f576fbf90911b8dfe9dbee821826dc3e421e5113cdb700",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-1417_1.mp3"
+    },
+    {
+      "channels": 2,
+      "families": [
+        "matrix:B-17520 (Matrix ID)",
+        "person:hurtado brothers royal marimba band of guatemala",
+        "person:mascagni pietro"
+      ],
+      "family": "composer:mascagni pietro",
+      "id": "jukebox-17379",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Mascagni, Pietro",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Hurtado Brothers Royal Marimba Band of Guatemala",
+            "Role": "Musical Group"
+          }
+        ],
+        "date": "1916-04-25",
+        "matrix": "B-17520 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-17379/",
+        "publisher_bytes": 2678784,
+        "publisher_md5": "f867498db5bb36d9497cf98fe668dad8",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://urresearch.rochester.edu/institutionalPublicationPublicView.action?institutionalItemVersionId=22783",
+        "score_publication_year": 1890,
+        "title": "Cavalleria rusticana intermezzo"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 7382063,
+      "sha256": "85de3d46067ef43e95f0c83d21ef3ed0a2833f53be3ecbf6414d5ebd7fb0950b",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-17379_1.mp3"
+    },
+    {
+      "channels": 1,
+      "families": [
+        "matrix:B-25465 (Matrix ID)",
+        "person:blake eubie",
+        "person:shuffle along orchestra",
+        "person:sissle noble"
+      ],
+      "family": "composer:blake eubie",
+      "id": "jukebox-188961",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [
+          "Sissle, Noble"
+        ],
+        "contributors": [
+          {
+            "Name": "Blake, Eubie",
+            "Role": "Leader"
+          },
+          {
+            "Name": "Shuffle Along Orchestra",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Blake, Eubie",
+            "Role": "Composer"
+          }
+        ],
+        "date": "1921-07-15",
+        "matrix": "B-25465 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-188961/",
+        "publisher_bytes": 1487119,
+        "publisher_md5": "f16159a700ca0b8fef0ac0f24c55a2c9",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://imslp.org/wiki/Shuffle_Along_(Blake,_Eubie)",
+        "score_publication_year": 1921,
+        "title": "Baltimore buzz"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 8194223,
+      "sha256": "b03d05d4ccbd860535723311cf7f4c76221192d9f4c1ff241eb0c625814c02ea",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-188961_1.mp3"
+    },
+    {
+      "channels": 2,
+      "families": [
+        "matrix:C-13186 (Matrix ID)",
+        "person:bonime josef",
+        "person:elman mischa",
+        "person:massenet jules"
+      ],
+      "family": "composer:massenet jules",
+      "id": "jukebox-290619",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Elman, Mischa",
+            "Role": "Instrumentalist -- Violin"
+          },
+          {
+            "Name": "Bonime, Josef",
+            "Role": "Instrumentalist -- Piano"
+          },
+          {
+            "Name": "Massenet, Jules",
+            "Role": "Composer"
+          }
+        ],
+        "date": "1919-11-10",
+        "matrix": "C-13186 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-290619/",
+        "publisher_bytes": 4231886,
+        "publisher_md5": "78f5a47dab4983c4b796ffd1916e4da5",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://natlib.govt.nz/records/22259721",
+        "score_publication_year": 1894,
+        "title": "Meditation"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 11661743,
+      "sha256": "728195e095cc35c0a831fa6c9c0fb0043163ac63558e32fec04145fb14f1b326",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-290619_1.mp3"
+    },
+    {
+      "channels": 1,
+      "families": [
+        "matrix:[Pre-matrix B-]1017 (Matrix ID)",
+        "person:metropolitan orchestra",
+        "person:sousa john philip"
+      ],
+      "family": "composer:sousa john philip",
+      "id": "jukebox-3040",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Sousa, John Philip",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Metropolitan Orchestra",
+            "Role": "Musical Group"
+          }
+        ],
+        "date": "1901-12-02",
+        "matrix": "[Pre-matrix B-]1017 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-3040/",
+        "publisher_bytes": 1426720,
+        "publisher_md5": "0eabb2537dca0627e5fbad733b75c6e3",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://www.themorgan.org/music-manuscripts-and-printed-music/83243",
+        "score_publication_year": 1896,
+        "title": "El capitan march"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 7862447,
+      "sha256": "936589a82dc9ef708149e7a97e60a14f1793cdcd85dfd777d21118527169fa1f",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-3040_1.mp3"
+    },
+    {
+      "channels": 1,
+      "families": [
+        "matrix:B-22966 (Matrix ID)",
+        "person:brockman james",
+        "person:jaan kenbrovin",
+        "person:kellette john william",
+        "person:kendis james",
+        "person:selvin ben",
+        "person:selvin s novelty orchestra",
+        "person:vincent nat"
+      ],
+      "family": "composer:kellette john william",
+      "id": "jukebox-32883",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [
+          "Jaan Kenbrovin",
+          "Kendis, James",
+          "Brockman, James",
+          "Vincent, Nat"
+        ],
+        "contributors": [
+          {
+            "Name": "Selvin's Novelty Orchestra",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Selvin, Ben",
+            "Role": "Leader"
+          },
+          {
+            "Name": "Kellette, John William",
+            "Role": "Composer"
+          }
+        ],
+        "date": "1919-07-31",
+        "matrix": "B-22966 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-32883/",
+        "publisher_bytes": 1679172,
+        "publisher_md5": "7880afb4566f41e478f580662bf8bb37",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://www.loc.gov/item/2016756543/",
+        "score_publication_year": 1919,
+        "title": "I'm forever blowing bubbles"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 9252911,
+      "sha256": "69e17d8574b8058a37e19a6eb3ae5248e1710cfdd22ea2a374b9e2cd3c1ae033",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-32883_1.mp3"
+    },
+    {
+      "channels": 2,
+      "families": [
+        "matrix:B-25461 (Matrix ID)",
+        "person:coleman emil",
+        "person:e coleman orchestra",
+        "person:snyder ted"
+      ],
+      "family": "composer:snyder ted",
+      "id": "jukebox-330679",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Coleman, Emil",
+            "Role": "Instrumentalist -- Piano"
+          },
+          {
+            "Name": "E. Coleman Orchestra",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Snyder, Ted",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Coleman, Emil",
+            "Role": "Leader"
+          }
+        ],
+        "date": "1921-07-21",
+        "matrix": "B-25461 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-330679/",
+        "publisher_bytes": 2644483,
+        "publisher_md5": "decc55ee0bf59c13c8f102ea9087f911",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://scholarsjunction.msstate.edu/cht-sheet-music/4203/",
+        "score_publication_year": 1921,
+        "title": "Stolen kisses"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 7286447,
+      "sha256": "ce42ded0a04aedc17837f217a730bc348bb3ed84efa99633a76faad43da76e0a",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-330679_1.mp3"
+    },
+    {
+      "channels": 1,
+      "families": [
+        "matrix:[Pre-matrix B-]1731 (Matrix ID)",
+        "person:holzmann abe",
+        "person:kendle s first regiment band"
+      ],
+      "family": "composer:holzmann abe",
+      "id": "jukebox-4680",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Holzmann, Abe",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Kendle's First Regiment Band",
+            "Role": "Musical Group"
+          }
+        ],
+        "date": "1902-11-07",
+        "matrix": "[Pre-matrix B-]1731 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-4680/",
+        "publisher_bytes": 1182424,
+        "publisher_md5": "e3f8443c757d5aee4fc34573726995d5",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://scholarsjunction.msstate.edu/cht-sheet-music/11825/",
+        "score_publication_year": 1901,
+        "title": "Blaze away"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 6514607,
+      "sha256": "5ad02ac2707769676c8dd3a22a985774c1a86126e5c8d9292aa09b3086bdff40",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-4680_1.mp3"
+    },
+    {
+      "channels": 2,
+      "families": [
+        "matrix:B-26259 (Matrix ID)",
+        "person:confrey zez",
+        "person:zez confrey orchestra"
+      ],
+      "family": "composer:confrey zez",
+      "id": "jukebox-61618",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Confrey, Zez",
+            "Role": "Leader"
+          },
+          {
+            "Name": "Confrey, Zez",
+            "Role": "Instrumentalist -- Piano"
+          },
+          {
+            "Name": "Confrey, Zez",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Zez Confrey Orchestra",
+            "Role": "Musical Group"
+          }
+        ],
+        "date": "1922-05-04",
+        "matrix": "B-26259 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-61618/",
+        "publisher_bytes": 2734339,
+        "publisher_md5": "bcd7b9aa5c4e2a8c88e9a817293e5543",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://levysheetmusic.mse.jhu.edu/collection/171/053",
+        "score_publication_year": 1921,
+        "title": "Kitten on the keys"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 7534127,
+      "sha256": "9ccedf64855dc07706903148c2de27164c0804418d803752857dbc25138bd6fc",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-61618_1.mp3"
+    },
+    {
+      "channels": 2,
+      "families": [
+        "matrix:B-26581 (Matrix ID)",
+        "person:nevin ethelbert woodbridge",
+        "person:ohman phil"
+      ],
+      "family": "composer:nevin ethelbert woodbridge",
+      "id": "jukebox-62755",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Nevin, Ethelbert Woodbridge",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Ohman, Phil",
+            "Role": "Instrumentalist -- Piano"
+          }
+        ],
+        "date": "1922-07-03",
+        "matrix": "B-26581 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-62755/",
+        "publisher_bytes": 2892324,
+        "publisher_md5": "756d6081114d93cd183d582d7bd27987",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://americanmusic.library.pitt.edu/content/narcissus",
+        "score_publication_year": 1891,
+        "title": "Narcissus"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 7969583,
+      "sha256": "5643cc661216c31d5ee7ffccc6bc943c6311babc785052a9f7c80bd404293458",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-62755_1.mp3"
+    },
+    {
+      "channels": 2,
+      "families": [
+        "matrix:B-26737 (Matrix ID)",
+        "person:goldman band",
+        "person:goldman edwin franko"
+      ],
+      "family": "composer:goldman edwin franko",
+      "id": "jukebox-63301",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Goldman, Edwin Franko",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Goldman Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Goldman, Edwin Franko",
+            "Role": "Director"
+          }
+        ],
+        "date": "1922-09-12",
+        "matrix": "B-26737 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-63301/",
+        "publisher_bytes": 3034014,
+        "publisher_md5": "aefbc6aaaf6f7a730cc827c4e09a7f4d",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://scholarsjunction.msstate.edu/cht-sheet-music/3278/",
+        "score_publication_year": 1922,
+        "title": "The chimes of liberty"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 8360111,
+      "sha256": "a76e371798f0cd920cda3488fc78efdd358ebef5ff6a4d09becbd51ebf5441da",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-63301_1.mp3"
+    },
+    {
+      "channels": 2,
+      "families": [
+        "matrix:B-26801 (Matrix ID)",
+        "person:bargy roy",
+        "person:benson orchestra of chicago",
+        "person:jones isham",
+        "person:kahn gus"
+      ],
+      "family": "composer:jones isham",
+      "id": "jukebox-63520",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [
+          "Kahn, Gus"
+        ],
+        "contributors": [
+          {
+            "Name": "Benson Orchestra of Chicago",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Jones, Isham",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Bargy, Roy",
+            "Role": "Leader"
+          }
+        ],
+        "date": "1922-07-17",
+        "matrix": "B-26801 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-63520/",
+        "publisher_bytes": 3274348,
+        "publisher_md5": "714c06fbab00e13ccdd5db6c18c6e507",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://yorkspace.library.yorku.ca/items/dd543fb1-533a-45b1-9cca-c91ffd2b92dd",
+        "score_publication_year": 1922,
+        "title": "On the Alamo"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 9022511,
+      "sha256": "06b16f2941b64d32602fad9af892f9cb7a4f37f15245569d18bc52d64689cd7b",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-63520_1.mp3"
+    },
+    {
+      "channels": 2,
+      "families": [
+        "matrix:B-26917 (Matrix ID)",
+        "person:gorman ross",
+        "person:piron armand j",
+        "person:virginians"
+      ],
+      "family": "composer:piron armand j",
+      "id": "jukebox-64038",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "composition_additional_known_collaborators": [],
+        "contributors": [
+          {
+            "Name": "Virginians",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Piron, Armand J.",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Gorman, Ross",
+            "Role": "Leader"
+          }
+        ],
+        "date": "1922-10-02",
+        "matrix": "B-26917 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-64038/",
+        "publisher_bytes": 2870594,
+        "publisher_md5": "2ad00500d01bf7011e18b074544f6c7d",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://scholarsjunction.msstate.edu/cht-sheet-music/6555/",
+        "score_publication_year": 1922,
+        "title": "I wish I could shimmy like my sister Kate"
+      },
+      "rights": "US public domain original pre1923 recording and pre1923 named published composition; independent dated score evidence; no modern arrangement/recording fetched.",
+      "role": "music",
+      "sample_rate": 44100,
+      "samples": 7909679,
+      "sha256": "610fb2ed95700f3832afacd3c9eff858bb0d53f8422cda37d13f04e19a821eb0",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-64038_1.mp3"
+    }
+  ],
+  "scope": "third independent supplementary dev-only; no baseline or model scoring, not claimed positive renderer support or representative DnR"
+}

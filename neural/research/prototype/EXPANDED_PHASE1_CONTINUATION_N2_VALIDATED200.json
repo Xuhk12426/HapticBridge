@@ -1,0 +1,3232 @@
+{
+  "config": {
+    "additional_update_budget": 1440,
+    "additive_train_index_sha256": [
+      "97c55a91bf60a8878db1f769ed5cfa03397d2b176eabc13dc3a3e0c319410106",
+      "1f12fd97ad4fdba223581fd371b398bd23a4c567beac825ad9e0d6da9e3bb285",
+      "e9fb44375df0f114a632d4c6094f84dbb2da1661446bf4cb5d54a7ad938952ce"
+    ],
+    "base_index_sha256": [
+      "8c52f2c02ffc2ae02ab10c93d0e76d0eed05e9b9cb656158b437d2061eafa921",
+      "5ea504bfb4d9b313ead529e52005b7ee96d8a9d8f1120c44bfe92c74e0e1551d",
+      "4e834feb799a0a77b43609820c694ed065ccfa9de537618fdbf89cf4be844265",
+      "1d636f53f06612a820333600178b50cd20295370e1a31e73cf897cd4d63c9984",
+      "019ac5e8dafea611f7f4973025f127c2d1afe7171cabe282bb4fbd444fd6cc17"
+    ],
+    "check_every": 200,
+    "dev_seed": 20270180,
+    "loss": "existing clean-relative spectral+WOLA waveform+PCM20, real score-overlap spectral weights, clip5; no per-step monotonic gate",
+    "lr": 0.001,
+    "music_replay_every": 1,
+    "original_parent_config": {
+      "bank_census": {
+        "dev/effects": {
+          "declared_families": 53,
+          "independent_connected_components": 53,
+          "native_stereo_records": 0,
+          "original_nonduplicated_seconds": 421.94530612244904,
+          "records": 53,
+          "sampling_family_components": 53,
+          "unique_compressed_assets": 53
+        },
+        "dev/music": {
+          "declared_families": 35,
+          "independent_connected_components": 11,
+          "native_stereo_records": 13,
+          "original_nonduplicated_seconds": 1898.4639002267572,
+          "records": 14,
+          "sampling_family_components": 11,
+          "unique_compressed_assets": 14
+        },
+        "dev/speech": {
+          "declared_families": 92,
+          "independent_connected_components": 8,
+          "native_stereo_records": 0,
+          "original_nonduplicated_seconds": 1688.2244583333322,
+          "records": 263,
+          "sampling_family_components": 29,
+          "unique_compressed_assets": 242
+        },
+        "reserve/effects": {
+          "declared_families": 6,
+          "independent_connected_components": 6,
+          "native_stereo_records": 0,
+          "original_nonduplicated_seconds": 33.300125,
+          "records": 6,
+          "sampling_family_components": 6,
+          "unique_compressed_assets": 6
+        },
+        "reserve/music": {
+          "declared_families": 1,
+          "independent_connected_components": 1,
+          "native_stereo_records": 1,
+          "original_nonduplicated_seconds": 30.0,
+          "records": 1,
+          "sampling_family_components": 1,
+          "unique_compressed_assets": 1
+        },
+        "reserve/speech": {
+          "declared_families": 6,
+          "independent_connected_components": 6,
+          "native_stereo_records": 0,
+          "original_nonduplicated_seconds": 21.79566666666667,
+          "records": 6,
+          "sampling_family_components": 6,
+          "unique_compressed_assets": 6
+        },
+        "train/effects": {
+          "declared_families": 368,
+          "independent_connected_components": 368,
+          "native_stereo_records": 16,
+          "original_nonduplicated_seconds": 3803.584597505674,
+          "records": 564,
+          "sampling_family_components": 368,
+          "unique_compressed_assets": 564
+        },
+        "train/music": {
+          "declared_families": 91,
+          "independent_connected_components": 12,
+          "native_stereo_records": 56,
+          "original_nonduplicated_seconds": 12633.687460317455,
+          "records": 61,
+          "sampling_family_components": 12,
+          "unique_compressed_assets": 61
+        },
+        "train/speech": {
+          "declared_families": 646,
+          "independent_connected_components": 87,
+          "native_stereo_records": 0,
+          "original_nonduplicated_seconds": 10942.290083333328,
+          "records": 1651,
+          "sampling_family_components": 310,
+          "unique_compressed_assets": 1401
+        }
+      },
+      "check_every": 200,
+      "dev_seed": 20270180,
+      "index_sha256": [
+        "8c52f2c02ffc2ae02ab10c93d0e76d0eed05e9b9cb656158b437d2061eafa921",
+        "5ea504bfb4d9b313ead529e52005b7ee96d8a9d8f1120c44bfe92c74e0e1551d",
+        "4e834feb799a0a77b43609820c694ed065ccfa9de537618fdbf89cf4be844265",
+        "1d636f53f06612a820333600178b50cd20295370e1a31e73cf897cd4d63c9984",
+        "019ac5e8dafea611f7f4973025f127c2d1afe7171cabe282bb4fbd444fd6cc17"
+      ],
+      "loss": "existing clean-relative spectral+WOLA waveform+PCM20, real score-overlap spectral weights, clip5; no per-step monotonic gate",
+      "lr": 0.001,
+      "music_replay_every": 1,
+      "parent_checkpoint_sha256": "5d5a113d643f207fc07573d7f4332dc8d29c78b31f7685fc36810db99e91ae0e",
+      "parent_step": 200,
+      "phase": 1,
+      "quiet_rms": 0.01778279410038923,
+      "renderer": {
+        "core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+        "dll": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+        "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+      },
+      "roles": [
+        "music",
+        "effects"
+      ],
+      "scope": "preliminary phase 1 expanded ordinary learning; not representative official DnR or deployed model",
+      "seed": 20270101,
+      "source_files": {
+        "causal_separator.py": "c106447688f3442eb81f9b506aa4d8460f8a2495f9909e0f0f1380680a2980a7",
+        "on_demand_curriculum.py": "ee618aaa4c01fba4e3b1a8aea10d28bafffbf23639189085d1e2ad40c2c0546e",
+        "subband.py": "ee5d9831cf5405faff2e496ce646840f212aa30c3f5da55c529c3bdd91456002",
+        "train_expanded_curriculum.py": "eff080216b5d18b58a13d0b05cca6a5e7ff924cdc78ea5ff127f612254240da3"
+      },
+      "stage": "n2",
+      "threads": 1
+    },
+    "parent_checkpoint_sha256": "1a3ee0c0c99964ad4f01789c24e006d2452166865f677799aa0c335670a55590",
+    "parent_global_step": 400,
+    "parent_panel_sha256": "ab11429c964102aff504f081de86b61d2be44e6305bce66b3729fc57db460f5a",
+    "phase": 1,
+    "prior_exposure_sha256": "279577efb4e24fe3d59487f7e5e7290b4fafad7d1fd0f2c0445bc7312b060817",
+    "quiet_rms": 0.01778279410038923,
+    "renderer": {
+      "core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+      "dll": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+      "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+    },
+    "roles": [
+      "music",
+      "effects"
+    ],
+    "schema": "HB-EXPANDED-PHASE1-CONTINUATION-1",
+    "scope": "supplemental Phase-1 research continuation only",
+    "seed": 20270101,
+    "selection_schema": "HB-PHASE1-ALTERNATING-RECORDING-DECK-1",
+    "source_files": {
+      "causal_separator.py": "c106447688f3442eb81f9b506aa4d8460f8a2495f9909e0f0f1380680a2980a7",
+      "continue_expanded_curriculum.py": "162947645a1561fb29cb1ffe86f1e2940a89dd6a649a133f6f7e75b402e6929a",
+      "digital_replay.py": "cc14a79d3451c7aeba0507794fa42ae93e0af9081980122d146d4396f8fedd03",
+      "n1_mixture_objective_audit.py": "9772118041a72bd1dcac3fe725790d4758bf25a09b324d6acafeccd8098ebbc6",
+      "n1_n2_poc.py": "23ac863543c5caca3f1478f35cbea32085d76ceae4a368e01ba638bb6b11e00c",
+      "on_demand_curriculum.py": "ee618aaa4c01fba4e3b1a8aea10d28bafffbf23639189085d1e2ad40c2c0546e",
+      "recording_deck_curriculum.py": "45ef2be18a6dc231bf72375ae1ae7888439848c8e82f581db2cc81e82b7ac270",
+      "subband.py": "ee5d9831cf5405faff2e496ce646840f212aa30c3f5da55c529c3bdd91456002",
+      "train_expanded_curriculum.py": "eff080216b5d18b58a13d0b05cca6a5e7ff924cdc78ea5ff127f612254240da3",
+      "train_preliminary.py": "4b380090eace27e9039d2fa0311c29d268b31e12de3602f91c910b03645ad91d"
+    },
+    "stage": "n2",
+    "threads": 1,
+    "train_census": {
+      "dev/effects": {
+        "declared_families": 53,
+        "independent_connected_components": 53,
+        "native_stereo_records": 0,
+        "original_nonduplicated_seconds": 421.94530612244904,
+        "records": 53,
+        "sampling_family_components": 53,
+        "unique_compressed_assets": 53
+      },
+      "dev/music": {
+        "declared_families": 35,
+        "independent_connected_components": 11,
+        "native_stereo_records": 13,
+        "original_nonduplicated_seconds": 1898.4639002267572,
+        "records": 14,
+        "sampling_family_components": 11,
+        "unique_compressed_assets": 14
+      },
+      "dev/speech": {
+        "declared_families": 92,
+        "independent_connected_components": 8,
+        "native_stereo_records": 0,
+        "original_nonduplicated_seconds": 1688.2244583333322,
+        "records": 263,
+        "sampling_family_components": 29,
+        "unique_compressed_assets": 242
+      },
+      "reserve/effects": {
+        "declared_families": 6,
+        "independent_connected_components": 6,
+        "native_stereo_records": 0,
+        "original_nonduplicated_seconds": 33.300125,
+        "records": 6,
+        "sampling_family_components": 6,
+        "unique_compressed_assets": 6
+      },
+      "reserve/music": {
+        "declared_families": 1,
+        "independent_connected_components": 1,
+        "native_stereo_records": 1,
+        "original_nonduplicated_seconds": 30.0,
+        "records": 1,
+        "sampling_family_components": 1,
+        "unique_compressed_assets": 1
+      },
+      "reserve/speech": {
+        "declared_families": 6,
+        "independent_connected_components": 6,
+        "native_stereo_records": 0,
+        "original_nonduplicated_seconds": 21.79566666666667,
+        "records": 6,
+        "sampling_family_components": 6,
+        "unique_compressed_assets": 6
+      },
+      "train/effects": {
+        "declared_families": 719,
+        "independent_connected_components": 719,
+        "native_stereo_records": 18,
+        "original_nonduplicated_seconds": 7663.015767857133,
+        "records": 954,
+        "sampling_family_components": 719,
+        "unique_compressed_assets": 954
+      },
+      "train/music": {
+        "declared_families": 131,
+        "independent_connected_components": 20,
+        "native_stereo_records": 60,
+        "original_nonduplicated_seconds": 14022.495986394553,
+        "records": 69,
+        "sampling_family_components": 20,
+        "unique_compressed_assets": 69
+      },
+      "train/speech": {
+        "declared_families": 660,
+        "independent_connected_components": 85,
+        "native_stereo_records": 0,
+        "original_nonduplicated_seconds": 11160.199604166663,
+        "records": 1685,
+        "sampling_family_components": 313,
+        "unique_compressed_assets": 1420
+      }
+    }
+  },
+  "parent_exposure": {
+    "effects": {
+      "actual_source_crop_seconds_total": 161.74325,
+      "dnr_upstream_annotated_fully_mapped_recordings": 34,
+      "dnr_upstream_annotated_unique_seconds_verified_subset": 26.960791666666665,
+      "independent_components": 200,
+      "mixed_coordinate_recordings": 0,
+      "original_coordinate_unions": [
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:101858",
+          "unique_seconds": 1.8347708333333332
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:103048",
+          "unique_seconds": 0.7842916666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:10332",
+          "unique_seconds": 1.104875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:105264",
+          "unique_seconds": 0.48354166666666665
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:107591",
+          "unique_seconds": 0.5791458333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:108402",
+          "unique_seconds": 0.6877083333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:108424",
+          "unique_seconds": 1.5253125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:110165",
+          "unique_seconds": 1.4323125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:111639",
+          "unique_seconds": 0.9927916666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:112332",
+          "unique_seconds": 1.3455833333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:113183",
+          "unique_seconds": 0.41275
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:114188",
+          "unique_seconds": 0.6526666666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:115608",
+          "unique_seconds": 1.0519375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:116169",
+          "unique_seconds": 0.7371666666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:116507",
+          "unique_seconds": 0.5263541666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:116754",
+          "unique_seconds": 0.7837708333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:117556",
+          "unique_seconds": 0.7692083333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:117848",
+          "unique_seconds": 0.468875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:118059",
+          "unique_seconds": 0.6621875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:118198",
+          "unique_seconds": 0.9811041666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:119722",
+          "unique_seconds": 1.3809375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:119774",
+          "unique_seconds": 1.6217291666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:119947",
+          "unique_seconds": 0.43577083333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:120174",
+          "unique_seconds": 1.7089375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:120330",
+          "unique_seconds": 1.1444166666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:121287",
+          "unique_seconds": 0.6490625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:121351",
+          "unique_seconds": 1.2812291666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:121942",
+          "unique_seconds": 0.3500625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:121975",
+          "unique_seconds": 0.774625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:125520",
+          "unique_seconds": 0.4966875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:126519",
+          "unique_seconds": 1.4844791666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:126730",
+          "unique_seconds": 0.8062916666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:126984",
+          "unique_seconds": 0.6070416666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:127862",
+          "unique_seconds": 1.1582708333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:128316",
+          "unique_seconds": 0.8118125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:128910",
+          "unique_seconds": 0.6780833333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:131171",
+          "unique_seconds": 1.4483333333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:131303",
+          "unique_seconds": 0.5486875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:131505",
+          "unique_seconds": 0.3778125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:131843",
+          "unique_seconds": 0.302
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:132385",
+          "unique_seconds": 0.42533333333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:132938",
+          "unique_seconds": 0.8611666666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:133044",
+          "unique_seconds": 0.3742916666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:133448",
+          "unique_seconds": 0.42714583333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:133846",
+          "unique_seconds": 0.9863125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:133868",
+          "unique_seconds": 1.1103125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:135726",
+          "unique_seconds": 0.8527916666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:136251",
+          "unique_seconds": 0.7019375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:136628",
+          "unique_seconds": 0.272375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:137022",
+          "unique_seconds": 0.885125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:138042",
+          "unique_seconds": 1.4539583333333332
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:139094",
+          "unique_seconds": 1.0209791666666668
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:140776",
+          "unique_seconds": 0.9082083333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:141288",
+          "unique_seconds": 1.4601458333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:141440",
+          "unique_seconds": 1.0604166666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:142604",
+          "unique_seconds": 0.34460416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:14262",
+          "unique_seconds": 1.3044166666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:143125",
+          "unique_seconds": 0.7480625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:143954",
+          "unique_seconds": 1.0785208333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:144494",
+          "unique_seconds": 0.6517083333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:144906",
+          "unique_seconds": 1.0361041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:145031",
+          "unique_seconds": 0.3065833333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:145206",
+          "unique_seconds": 1.4534583333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:145228",
+          "unique_seconds": 0.3324375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:146328",
+          "unique_seconds": 0.46327083333333335
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:146784",
+          "unique_seconds": 1.1630416666666668
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:147583",
+          "unique_seconds": 0.986625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:147898",
+          "unique_seconds": 1.1105833333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:148828",
+          "unique_seconds": 0.37375
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:150359",
+          "unique_seconds": 0.33195833333333336
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:155568",
+          "unique_seconds": 0.4805625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:159692",
+          "unique_seconds": 0.5795625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:160529",
+          "unique_seconds": 0.3468333333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:162513",
+          "unique_seconds": 1.1196458333333332
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:173611",
+          "unique_seconds": 0.535625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:187304",
+          "unique_seconds": 1.5846041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:187381",
+          "unique_seconds": 1.0646041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:204120",
+          "unique_seconds": 0.7681666666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:209027",
+          "unique_seconds": 0.40225
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:212397",
+          "unique_seconds": 1.6855
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:216273",
+          "unique_seconds": 1.1576666666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:219933",
+          "unique_seconds": 1.1513958333333334
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:221708",
+          "unique_seconds": 0.6442916666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:232824",
+          "unique_seconds": 1.0895416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:237752",
+          "unique_seconds": 1.1944375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:239243",
+          "unique_seconds": 1.5693958333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:245198",
+          "unique_seconds": 0.253625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:251630",
+          "unique_seconds": 1.2046875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:265623",
+          "unique_seconds": 0.8858333333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:269856",
+          "unique_seconds": 0.30533333333333335
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:270484",
+          "unique_seconds": 0.26785416666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:272552",
+          "unique_seconds": 0.8817291666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:275252",
+          "unique_seconds": 0.7263541666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:28013",
+          "unique_seconds": 1.465875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:3183",
+          "unique_seconds": 0.3445416666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:325809",
+          "unique_seconds": 0.9080833333333334
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:326021",
+          "unique_seconds": 0.37854166666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:328941",
+          "unique_seconds": 0.6745625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:333350",
+          "unique_seconds": 0.6197083333333333
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:333449",
+          "unique_seconds": 0.5125833333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:336004",
+          "unique_seconds": 0.9055
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:33933",
+          "unique_seconds": 0.4436041666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:339348",
+          "unique_seconds": 0.7164166666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:340833",
+          "unique_seconds": 0.872375
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:341538",
+          "unique_seconds": 1.4562083333333333
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:341930",
+          "unique_seconds": 1.0479791666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:348818",
+          "unique_seconds": 1.5546458333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:349103",
+          "unique_seconds": 0.38129166666666664
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:361592",
+          "unique_seconds": 1.0619375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:363737",
+          "unique_seconds": 0.5632708333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:364790",
+          "unique_seconds": 0.3663958333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:369935",
+          "unique_seconds": 1.8121666666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:371017",
+          "unique_seconds": 0.8101041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:37351",
+          "unique_seconds": 0.5226875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:378211",
+          "unique_seconds": 1.5030208333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:379019",
+          "unique_seconds": 1.1365416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:379207",
+          "unique_seconds": 1.2497708333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:379893",
+          "unique_seconds": 0.9526666666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:380488",
+          "unique_seconds": 1.159375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:383220",
+          "unique_seconds": 1.6087083333333334
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:386554",
+          "unique_seconds": 1.0406041666666668
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:387693",
+          "unique_seconds": 0.3897083333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:39241",
+          "unique_seconds": 0.9052708333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:394103",
+          "unique_seconds": 0.3774375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:395352",
+          "unique_seconds": 0.279
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:396427",
+          "unique_seconds": 0.6195208333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:398873",
+          "unique_seconds": 0.2589166666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:399208",
+          "unique_seconds": 1.0653125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:402188",
+          "unique_seconds": 0.2880625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:417452",
+          "unique_seconds": 0.6855416666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:419928",
+          "unique_seconds": 1.01825
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:420315",
+          "unique_seconds": 0.3577708333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:420552",
+          "unique_seconds": 1.3725416666666668
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:425525",
+          "unique_seconds": 0.35904166666666665
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:430213",
+          "unique_seconds": 0.35675
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:432434",
+          "unique_seconds": 0.9451875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:434262",
+          "unique_seconds": 1.1147708333333333
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:434449",
+          "unique_seconds": 0.6655208333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:564",
+          "unique_seconds": 0.6481875
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:58255",
+          "unique_seconds": 1.1598125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:60995",
+          "unique_seconds": 1.0342291666666668
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:62542",
+          "unique_seconds": 1.2120208333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:70159",
+          "unique_seconds": 1.1305416666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:70351",
+          "unique_seconds": 0.9757083333333333
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:71436",
+          "unique_seconds": 0.90875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:80499",
+          "unique_seconds": 0.884375
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:85602",
+          "unique_seconds": 0.8598541666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:93158",
+          "unique_seconds": 0.3335
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:98767",
+          "unique_seconds": 0.7713125
+        }
+      ],
+      "partially_mapped_recordings": 0,
+      "publisher_original_fully_mapped_recordings": 115,
+      "publisher_original_unique_seconds_verified_subset": 100.35302083333333,
+      "raw_assets": 200,
+      "recording_keys": 200,
+      "sampling_components": 200,
+      "scored_scene_seconds": 198.70500000000007,
+      "source_crop_overlapping_score_seconds_total": 117.0631875,
+      "source_ids": 200,
+      "successful_draws": 200,
+      "unique_index_interval_seconds": 161.74325,
+      "unique_raw_asset_interval_seconds": 161.74325,
+      "unmapped_only_recordings": 51,
+      "unresolved_or_mixed_coordinate_recordings": 51
+    },
+    "effects/corpus:FSD50K/Freesound": {
+      "actual_source_crop_seconds_total": 127.3138125,
+      "dnr_upstream_annotated_fully_mapped_recordings": 34,
+      "dnr_upstream_annotated_unique_seconds_verified_subset": 26.960791666666665,
+      "independent_components": 149,
+      "mixed_coordinate_recordings": 0,
+      "original_coordinate_unions": [
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:101858",
+          "unique_seconds": 1.8347708333333332
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:103048",
+          "unique_seconds": 0.7842916666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:10332",
+          "unique_seconds": 1.104875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:105264",
+          "unique_seconds": 0.48354166666666665
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:107591",
+          "unique_seconds": 0.5791458333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:108402",
+          "unique_seconds": 0.6877083333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:108424",
+          "unique_seconds": 1.5253125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:110165",
+          "unique_seconds": 1.4323125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:111639",
+          "unique_seconds": 0.9927916666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:112332",
+          "unique_seconds": 1.3455833333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:113183",
+          "unique_seconds": 0.41275
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:114188",
+          "unique_seconds": 0.6526666666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:115608",
+          "unique_seconds": 1.0519375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:116169",
+          "unique_seconds": 0.7371666666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:116507",
+          "unique_seconds": 0.5263541666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:116754",
+          "unique_seconds": 0.7837708333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:117556",
+          "unique_seconds": 0.7692083333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:117848",
+          "unique_seconds": 0.468875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:118059",
+          "unique_seconds": 0.6621875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:118198",
+          "unique_seconds": 0.9811041666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:119722",
+          "unique_seconds": 1.3809375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:119774",
+          "unique_seconds": 1.6217291666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:119947",
+          "unique_seconds": 0.43577083333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:120174",
+          "unique_seconds": 1.7089375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:120330",
+          "unique_seconds": 1.1444166666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:121287",
+          "unique_seconds": 0.6490625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:121351",
+          "unique_seconds": 1.2812291666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:121942",
+          "unique_seconds": 0.3500625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:121975",
+          "unique_seconds": 0.774625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:125520",
+          "unique_seconds": 0.4966875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:126519",
+          "unique_seconds": 1.4844791666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:126730",
+          "unique_seconds": 0.8062916666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:126984",
+          "unique_seconds": 0.6070416666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:127862",
+          "unique_seconds": 1.1582708333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:128316",
+          "unique_seconds": 0.8118125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:128910",
+          "unique_seconds": 0.6780833333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:131171",
+          "unique_seconds": 1.4483333333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:131303",
+          "unique_seconds": 0.5486875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:131505",
+          "unique_seconds": 0.3778125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:131843",
+          "unique_seconds": 0.302
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:132385",
+          "unique_seconds": 0.42533333333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:132938",
+          "unique_seconds": 0.8611666666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:133044",
+          "unique_seconds": 0.3742916666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:133448",
+          "unique_seconds": 0.42714583333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:133846",
+          "unique_seconds": 0.9863125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:133868",
+          "unique_seconds": 1.1103125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:135726",
+          "unique_seconds": 0.8527916666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:136251",
+          "unique_seconds": 0.7019375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:136628",
+          "unique_seconds": 0.272375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:137022",
+          "unique_seconds": 0.885125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:138042",
+          "unique_seconds": 1.4539583333333332
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:139094",
+          "unique_seconds": 1.0209791666666668
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:140776",
+          "unique_seconds": 0.9082083333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:141288",
+          "unique_seconds": 1.4601458333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:141440",
+          "unique_seconds": 1.0604166666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:142604",
+          "unique_seconds": 0.34460416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:14262",
+          "unique_seconds": 1.3044166666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:143125",
+          "unique_seconds": 0.7480625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:143954",
+          "unique_seconds": 1.0785208333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:144494",
+          "unique_seconds": 0.6517083333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:144906",
+          "unique_seconds": 1.0361041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:145031",
+          "unique_seconds": 0.3065833333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:145206",
+          "unique_seconds": 1.4534583333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:145228",
+          "unique_seconds": 0.3324375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:146328",
+          "unique_seconds": 0.46327083333333335
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:146784",
+          "unique_seconds": 1.1630416666666668
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:147583",
+          "unique_seconds": 0.986625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:147898",
+          "unique_seconds": 1.1105833333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:148828",
+          "unique_seconds": 0.37375
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:150359",
+          "unique_seconds": 0.33195833333333336
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:155568",
+          "unique_seconds": 0.4805625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:159692",
+          "unique_seconds": 0.5795625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:160529",
+          "unique_seconds": 0.3468333333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:162513",
+          "unique_seconds": 1.1196458333333332
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:173611",
+          "unique_seconds": 0.535625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:187304",
+          "unique_seconds": 1.5846041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:187381",
+          "unique_seconds": 1.0646041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:204120",
+          "unique_seconds": 0.7681666666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:209027",
+          "unique_seconds": 0.40225
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:212397",
+          "unique_seconds": 1.6855
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:216273",
+          "unique_seconds": 1.1576666666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:219933",
+          "unique_seconds": 1.1513958333333334
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:221708",
+          "unique_seconds": 0.6442916666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:232824",
+          "unique_seconds": 1.0895416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:237752",
+          "unique_seconds": 1.1944375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:239243",
+          "unique_seconds": 1.5693958333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:245198",
+          "unique_seconds": 0.253625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:251630",
+          "unique_seconds": 1.2046875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:265623",
+          "unique_seconds": 0.8858333333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:269856",
+          "unique_seconds": 0.30533333333333335
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:270484",
+          "unique_seconds": 0.26785416666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:272552",
+          "unique_seconds": 0.8817291666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:275252",
+          "unique_seconds": 0.7263541666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:28013",
+          "unique_seconds": 1.465875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:3183",
+          "unique_seconds": 0.3445416666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:325809",
+          "unique_seconds": 0.9080833333333334
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:326021",
+          "unique_seconds": 0.37854166666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:328941",
+          "unique_seconds": 0.6745625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:333350",
+          "unique_seconds": 0.6197083333333333
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:333449",
+          "unique_seconds": 0.5125833333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:336004",
+          "unique_seconds": 0.9055
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:33933",
+          "unique_seconds": 0.4436041666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:339348",
+          "unique_seconds": 0.7164166666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:340833",
+          "unique_seconds": 0.872375
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:341538",
+          "unique_seconds": 1.4562083333333333
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:341930",
+          "unique_seconds": 1.0479791666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:348818",
+          "unique_seconds": 1.5546458333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:349103",
+          "unique_seconds": 0.38129166666666664
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:361592",
+          "unique_seconds": 1.0619375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:363737",
+          "unique_seconds": 0.5632708333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:364790",
+          "unique_seconds": 0.3663958333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:369935",
+          "unique_seconds": 1.8121666666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:371017",
+          "unique_seconds": 0.8101041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:37351",
+          "unique_seconds": 0.5226875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:378211",
+          "unique_seconds": 1.5030208333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:379019",
+          "unique_seconds": 1.1365416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:379207",
+          "unique_seconds": 1.2497708333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:379893",
+          "unique_seconds": 0.9526666666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:380488",
+          "unique_seconds": 1.159375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:383220",
+          "unique_seconds": 1.6087083333333334
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:386554",
+          "unique_seconds": 1.0406041666666668
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:387693",
+          "unique_seconds": 0.3897083333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:39241",
+          "unique_seconds": 0.9052708333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:394103",
+          "unique_seconds": 0.3774375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:395352",
+          "unique_seconds": 0.279
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:396427",
+          "unique_seconds": 0.6195208333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:398873",
+          "unique_seconds": 0.2589166666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:399208",
+          "unique_seconds": 1.0653125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:402188",
+          "unique_seconds": 0.2880625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:417452",
+          "unique_seconds": 0.6855416666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:419928",
+          "unique_seconds": 1.01825
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:420315",
+          "unique_seconds": 0.3577708333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:420552",
+          "unique_seconds": 1.3725416666666668
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:425525",
+          "unique_seconds": 0.35904166666666665
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:430213",
+          "unique_seconds": 0.35675
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:432434",
+          "unique_seconds": 0.9451875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:434262",
+          "unique_seconds": 1.1147708333333333
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:434449",
+          "unique_seconds": 0.6655208333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:564",
+          "unique_seconds": 0.6481875
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:58255",
+          "unique_seconds": 1.1598125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:60995",
+          "unique_seconds": 1.0342291666666668
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:62542",
+          "unique_seconds": 1.2120208333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:70159",
+          "unique_seconds": 1.1305416666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:70351",
+          "unique_seconds": 0.9757083333333333
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:71436",
+          "unique_seconds": 0.90875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:80499",
+          "unique_seconds": 0.884375
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:85602",
+          "unique_seconds": 0.8598541666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:93158",
+          "unique_seconds": 0.3335
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:98767",
+          "unique_seconds": 0.7713125
+        }
+      ],
+      "partially_mapped_recordings": 0,
+      "publisher_original_fully_mapped_recordings": 115,
+      "publisher_original_unique_seconds_verified_subset": 100.35302083333333,
+      "raw_assets": 149,
+      "recording_keys": 149,
+      "sampling_components": 149,
+      "scored_scene_seconds": 149.2850000000001,
+      "source_crop_overlapping_score_seconds_total": 92.57458333333334,
+      "source_ids": 149,
+      "successful_draws": 149,
+      "unique_index_interval_seconds": 127.3138125,
+      "unique_raw_asset_interval_seconds": 127.3138125,
+      "unmapped_only_recordings": 0,
+      "unresolved_or_mixed_coordinate_recordings": 0
+    },
+    "effects/corpus:Oculus Audio Pack 01": {
+      "actual_source_crop_seconds_total": 34.4294375,
+      "dnr_upstream_annotated_fully_mapped_recordings": 0,
+      "dnr_upstream_annotated_unique_seconds_verified_subset": 0.0,
+      "independent_components": 51,
+      "mixed_coordinate_recordings": 0,
+      "original_coordinate_unions": [],
+      "partially_mapped_recordings": 0,
+      "publisher_original_fully_mapped_recordings": 0,
+      "publisher_original_unique_seconds_verified_subset": 0.0,
+      "raw_assets": 51,
+      "recording_keys": 51,
+      "sampling_components": 51,
+      "scored_scene_seconds": 49.42,
+      "source_crop_overlapping_score_seconds_total": 24.488604166666665,
+      "source_ids": 51,
+      "successful_draws": 51,
+      "unique_index_interval_seconds": 34.4294375,
+      "unique_raw_asset_interval_seconds": 34.4294375,
+      "unmapped_only_recordings": 51,
+      "unresolved_or_mixed_coordinate_recordings": 51
+    },
+    "effects/deck:legacy-family": {
+      "actual_source_crop_seconds_total": 161.74325,
+      "dnr_upstream_annotated_fully_mapped_recordings": 34,
+      "dnr_upstream_annotated_unique_seconds_verified_subset": 26.960791666666665,
+      "independent_components": 200,
+      "mixed_coordinate_recordings": 0,
+      "original_coordinate_unions": [
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:101858",
+          "unique_seconds": 1.8347708333333332
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:103048",
+          "unique_seconds": 0.7842916666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:10332",
+          "unique_seconds": 1.104875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:105264",
+          "unique_seconds": 0.48354166666666665
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:107591",
+          "unique_seconds": 0.5791458333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:108402",
+          "unique_seconds": 0.6877083333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:108424",
+          "unique_seconds": 1.5253125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:110165",
+          "unique_seconds": 1.4323125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:111639",
+          "unique_seconds": 0.9927916666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:112332",
+          "unique_seconds": 1.3455833333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:113183",
+          "unique_seconds": 0.41275
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:114188",
+          "unique_seconds": 0.6526666666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:115608",
+          "unique_seconds": 1.0519375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:116169",
+          "unique_seconds": 0.7371666666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:116507",
+          "unique_seconds": 0.5263541666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:116754",
+          "unique_seconds": 0.7837708333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:117556",
+          "unique_seconds": 0.7692083333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:117848",
+          "unique_seconds": 0.468875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:118059",
+          "unique_seconds": 0.6621875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:118198",
+          "unique_seconds": 0.9811041666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:119722",
+          "unique_seconds": 1.3809375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:119774",
+          "unique_seconds": 1.6217291666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:119947",
+          "unique_seconds": 0.43577083333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:120174",
+          "unique_seconds": 1.7089375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:120330",
+          "unique_seconds": 1.1444166666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:121287",
+          "unique_seconds": 0.6490625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:121351",
+          "unique_seconds": 1.2812291666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:121942",
+          "unique_seconds": 0.3500625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:121975",
+          "unique_seconds": 0.774625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:125520",
+          "unique_seconds": 0.4966875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:126519",
+          "unique_seconds": 1.4844791666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:126730",
+          "unique_seconds": 0.8062916666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:126984",
+          "unique_seconds": 0.6070416666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:127862",
+          "unique_seconds": 1.1582708333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:128316",
+          "unique_seconds": 0.8118125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:128910",
+          "unique_seconds": 0.6780833333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:131171",
+          "unique_seconds": 1.4483333333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:131303",
+          "unique_seconds": 0.5486875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:131505",
+          "unique_seconds": 0.3778125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:131843",
+          "unique_seconds": 0.302
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:132385",
+          "unique_seconds": 0.42533333333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:132938",
+          "unique_seconds": 0.8611666666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:133044",
+          "unique_seconds": 0.3742916666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:133448",
+          "unique_seconds": 0.42714583333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:133846",
+          "unique_seconds": 0.9863125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:133868",
+          "unique_seconds": 1.1103125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:135726",
+          "unique_seconds": 0.8527916666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:136251",
+          "unique_seconds": 0.7019375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:136628",
+          "unique_seconds": 0.272375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:137022",
+          "unique_seconds": 0.885125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:138042",
+          "unique_seconds": 1.4539583333333332
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:139094",
+          "unique_seconds": 1.0209791666666668
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:140776",
+          "unique_seconds": 0.9082083333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:141288",
+          "unique_seconds": 1.4601458333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:141440",
+          "unique_seconds": 1.0604166666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:142604",
+          "unique_seconds": 0.34460416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:14262",
+          "unique_seconds": 1.3044166666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:143125",
+          "unique_seconds": 0.7480625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:143954",
+          "unique_seconds": 1.0785208333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:144494",
+          "unique_seconds": 0.6517083333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:144906",
+          "unique_seconds": 1.0361041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:145031",
+          "unique_seconds": 0.3065833333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:145206",
+          "unique_seconds": 1.4534583333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:145228",
+          "unique_seconds": 0.3324375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:146328",
+          "unique_seconds": 0.46327083333333335
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:146784",
+          "unique_seconds": 1.1630416666666668
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:147583",
+          "unique_seconds": 0.986625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:147898",
+          "unique_seconds": 1.1105833333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:148828",
+          "unique_seconds": 0.37375
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:150359",
+          "unique_seconds": 0.33195833333333336
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:155568",
+          "unique_seconds": 0.4805625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:159692",
+          "unique_seconds": 0.5795625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:160529",
+          "unique_seconds": 0.3468333333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:162513",
+          "unique_seconds": 1.1196458333333332
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:173611",
+          "unique_seconds": 0.535625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:187304",
+          "unique_seconds": 1.5846041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:187381",
+          "unique_seconds": 1.0646041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:204120",
+          "unique_seconds": 0.7681666666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:209027",
+          "unique_seconds": 0.40225
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:212397",
+          "unique_seconds": 1.6855
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:216273",
+          "unique_seconds": 1.1576666666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:219933",
+          "unique_seconds": 1.1513958333333334
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:221708",
+          "unique_seconds": 0.6442916666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:232824",
+          "unique_seconds": 1.0895416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:237752",
+          "unique_seconds": 1.1944375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:239243",
+          "unique_seconds": 1.5693958333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:245198",
+          "unique_seconds": 0.253625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:251630",
+          "unique_seconds": 1.2046875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:265623",
+          "unique_seconds": 0.8858333333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:269856",
+          "unique_seconds": 0.30533333333333335
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:270484",
+          "unique_seconds": 0.26785416666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:272552",
+          "unique_seconds": 0.8817291666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:275252",
+          "unique_seconds": 0.7263541666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:28013",
+          "unique_seconds": 1.465875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:3183",
+          "unique_seconds": 0.3445416666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:325809",
+          "unique_seconds": 0.9080833333333334
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:326021",
+          "unique_seconds": 0.37854166666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:328941",
+          "unique_seconds": 0.6745625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:333350",
+          "unique_seconds": 0.6197083333333333
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:333449",
+          "unique_seconds": 0.5125833333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:336004",
+          "unique_seconds": 0.9055
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:33933",
+          "unique_seconds": 0.4436041666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:339348",
+          "unique_seconds": 0.7164166666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:340833",
+          "unique_seconds": 0.872375
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:341538",
+          "unique_seconds": 1.4562083333333333
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:341930",
+          "unique_seconds": 1.0479791666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:348818",
+          "unique_seconds": 1.5546458333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:349103",
+          "unique_seconds": 0.38129166666666664
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:361592",
+          "unique_seconds": 1.0619375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:363737",
+          "unique_seconds": 0.5632708333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:364790",
+          "unique_seconds": 0.3663958333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:369935",
+          "unique_seconds": 1.8121666666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:371017",
+          "unique_seconds": 0.8101041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:37351",
+          "unique_seconds": 0.5226875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:378211",
+          "unique_seconds": 1.5030208333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:379019",
+          "unique_seconds": 1.1365416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:379207",
+          "unique_seconds": 1.2497708333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:379893",
+          "unique_seconds": 0.9526666666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:380488",
+          "unique_seconds": 1.159375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:383220",
+          "unique_seconds": 1.6087083333333334
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:386554",
+          "unique_seconds": 1.0406041666666668
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:387693",
+          "unique_seconds": 0.3897083333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:39241",
+          "unique_seconds": 0.9052708333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:394103",
+          "unique_seconds": 0.3774375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:395352",
+          "unique_seconds": 0.279
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:396427",
+          "unique_seconds": 0.6195208333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:398873",
+          "unique_seconds": 0.2589166666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:399208",
+          "unique_seconds": 1.0653125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:402188",
+          "unique_seconds": 0.2880625
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:417452",
+          "unique_seconds": 0.6855416666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:419928",
+          "unique_seconds": 1.01825
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:420315",
+          "unique_seconds": 0.3577708333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:420552",
+          "unique_seconds": 1.3725416666666668
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:425525",
+          "unique_seconds": 0.35904166666666665
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:430213",
+          "unique_seconds": 0.35675
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:432434",
+          "unique_seconds": 0.9451875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:434262",
+          "unique_seconds": 1.1147708333333333
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:434449",
+          "unique_seconds": 0.6655208333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:564",
+          "unique_seconds": 0.6481875
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:58255",
+          "unique_seconds": 1.1598125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:60995",
+          "unique_seconds": 1.0342291666666668
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:62542",
+          "unique_seconds": 1.2120208333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:70159",
+          "unique_seconds": 1.1305416666666666
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:70351",
+          "unique_seconds": 0.9757083333333333
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:71436",
+          "unique_seconds": 0.90875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "freesound:80499",
+          "unique_seconds": 0.884375
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:85602",
+          "unique_seconds": 0.8598541666666667
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:93158",
+          "unique_seconds": 0.3335
+        },
+        {
+          "coordinate_scope": "dnr-upstream-annotated-48k",
+          "recording_identity": "freesound:98767",
+          "unique_seconds": 0.7713125
+        }
+      ],
+      "partially_mapped_recordings": 0,
+      "publisher_original_fully_mapped_recordings": 115,
+      "publisher_original_unique_seconds_verified_subset": 100.35302083333333,
+      "raw_assets": 200,
+      "recording_keys": 200,
+      "sampling_components": 200,
+      "scored_scene_seconds": 198.70500000000007,
+      "source_crop_overlapping_score_seconds_total": 117.0631875,
+      "source_ids": 200,
+      "successful_draws": 200,
+      "unique_index_interval_seconds": 161.74325,
+      "unique_raw_asset_interval_seconds": 161.74325,
+      "unmapped_only_recordings": 51,
+      "unresolved_or_mixed_coordinate_recordings": 51
+    },
+    "music": {
+      "actual_source_crop_seconds_total": 180.201125,
+      "dnr_upstream_annotated_fully_mapped_recordings": 0,
+      "dnr_upstream_annotated_unique_seconds_verified_subset": 0.0,
+      "independent_components": 12,
+      "mixed_coordinate_recordings": 0,
+      "original_coordinate_unions": [
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:090460533b35b65aae468ca35418ffb74b6a5ccdd63f3aac274b060c0b848998",
+          "unique_seconds": 3.4410416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:0a85df3432989ac391808580c5bc22af28f956bf7c365bf5b963d79cd02ac457",
+          "unique_seconds": 6.614270833333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:0e7cba8754f9d300595eba7f5b88fbbc0a2953d1c48076805d27ba463acca315",
+          "unique_seconds": 1.6456875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:139f3c0844abda2e0178bca1b766af6f6ea884856ee7d61cf96a63d6b3aa9307",
+          "unique_seconds": 1.1424166666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:14774163999dfdd75a69ef03433a536e65cd667bf9acc601e937094337164b69",
+          "unique_seconds": 6.769041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:18d533412402acaa902a27ec9eca2bedea4f5db2fcd650b7a1dfc464125d380b",
+          "unique_seconds": 0.8303333333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:3dd4396e62a54d8dce0127d68f1d3d851a6c5b0e8192da26ce8bc058bb74421d",
+          "unique_seconds": 12.933583333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:438c241ef495c1d48c2ee7c15727303364e285383a66e0156cb4b9a04ab431b3",
+          "unique_seconds": 6.713333333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:47019e9dff02572298fc254c154955bb2cd0b27489d4c66e0431a8d8b9286d23",
+          "unique_seconds": 0.43454166666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:48fca2dbf5778f745a5be7116e16ec624326c391d3a337559d73692470247672",
+          "unique_seconds": 13.8315
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:4c6a593c772ff58a6c77baaa46104c01c7745750df6b230af81cd27b24e50476",
+          "unique_seconds": 0.30916666666666665
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:551e82ddef2acaf7cc93ea5f64fa393aa31e2d3eabae4d34e97c3837a5fafe4c",
+          "unique_seconds": 1.13825
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:5d46d28bf6a82b89d061bc40ec3ef0aaca4f6983a6eeea9913a8d7d46e6c9a7f",
+          "unique_seconds": 6.830354166666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:8660ba7d5fb01900624fd46d6c7d093f63e80cbac615a75ad1d25b45fa8ff43c",
+          "unique_seconds": 4.366458333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:9ca8e86fd07cd2ad1c9a3e577be5579322b6f3d6d1147a95c4d5b4a1e49541c8",
+          "unique_seconds": 0.5194375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:9cdfa668030876cd0c689c29f61774a27c12d4e57e0321a80c73dc9a1d8dcf49",
+          "unique_seconds": 1.59025
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:a7b73bf661170317397163a16bd55d4e80946f9943bc185d2ef980ee383864fa",
+          "unique_seconds": 1.2095416666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:bbefbb08ae5d4dfb838ba85d80713ab2813407b53d27358e21c1c4b503596928",
+          "unique_seconds": 13.813958333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:bc50a5a53b293b0e0f6b320e6e89a82dc9347b3cc9a1b5011d36684a42d47f51",
+          "unique_seconds": 8.3786875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:bd23adb43562cef3d465ebd7ed3c6deaf925b4a97515c3632c35631aa5c11cf0",
+          "unique_seconds": 13.063645833333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:be65c67610bee0b767fab9fcde45b6281a0a992e641219629950d60ddbbe0170",
+          "unique_seconds": 13.2316875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:cde9add2af6b7715ad31f86ea82d2e2d8bf39dd44a6e6809911a841e4003e3a8",
+          "unique_seconds": 1.3126875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:cf263c9fa19a04cc228e2c35c267536519f76373598deea1e8adbdcec441e934",
+          "unique_seconds": 3.6518125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:d6ff6cafd3025db2e2215b32e3e7e6411fa08a8d2e0fca7c3353b5a4a82523a5",
+          "unique_seconds": 12.304625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:d7b602923b811a02436b4107d9c06e4e756490e634e57a50257340a1af31915a",
+          "unique_seconds": 0.8119375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:de291ca38d45a12b1e332ed9fb1f8bc2403296ef04a1a744cacfe3001893a8e6",
+          "unique_seconds": 1.63775
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:e6e1e9a9020405cf79c497ec4b26fe34eaead9ab016a591248e0b12e505fcc7e",
+          "unique_seconds": 0.517125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:e8158bdaa9688ada2764c162f2dd96d7b5d09a10adb56ddc0cb24834dad1c530",
+          "unique_seconds": 1.1909791666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:e93630190f51c9300745791afec51f6629a377128e69c009e48ea5268a6cab14",
+          "unique_seconds": 0.8029583333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:eb37dbda852ecd32ef24130caf80196487110cc33fdb20684676892ae7158c53",
+          "unique_seconds": 12.0174375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:f5b780bd6bb26baa4a48a02e47460c19a2d74dcb90e9809b0a21e3de8e87de59",
+          "unique_seconds": 0.7770416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:f79dad2d56bc3be910d44724fde53dfb88be3d07315acb44aca70211a40cfe2c",
+          "unique_seconds": 11.742416666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:fcd9f7a1837c098a81243a6383b87337649e8456003d35422cb0a3f259bf255b",
+          "unique_seconds": 1.7262291666666667
+        }
+      ],
+      "partially_mapped_recordings": 0,
+      "publisher_original_fully_mapped_recordings": 33,
+      "publisher_original_unique_seconds_verified_subset": 167.3001875,
+      "raw_assets": 33,
+      "recording_keys": 33,
+      "sampling_components": 12,
+      "scored_scene_seconds": 202.59000000000006,
+      "source_crop_overlapping_score_seconds_total": 131.07964583333333,
+      "source_ids": 33,
+      "successful_draws": 200,
+      "unique_index_interval_seconds": 167.3001875,
+      "unique_raw_asset_interval_seconds": 167.3001875,
+      "unmapped_only_recordings": 0,
+      "unresolved_or_mixed_coordinate_recordings": 0
+    },
+    "music/corpus:Citizen DJ Free Music Archive": {
+      "actual_source_crop_seconds_total": 88.86985416666667,
+      "dnr_upstream_annotated_fully_mapped_recordings": 0,
+      "dnr_upstream_annotated_unique_seconds_verified_subset": 0.0,
+      "independent_components": 6,
+      "mixed_coordinate_recordings": 0,
+      "original_coordinate_unions": [
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:090460533b35b65aae468ca35418ffb74b6a5ccdd63f3aac274b060c0b848998",
+          "unique_seconds": 3.4410416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:14774163999dfdd75a69ef03433a536e65cd667bf9acc601e937094337164b69",
+          "unique_seconds": 6.769041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:438c241ef495c1d48c2ee7c15727303364e285383a66e0156cb4b9a04ab431b3",
+          "unique_seconds": 6.713333333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:48fca2dbf5778f745a5be7116e16ec624326c391d3a337559d73692470247672",
+          "unique_seconds": 13.8315
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:5d46d28bf6a82b89d061bc40ec3ef0aaca4f6983a6eeea9913a8d7d46e6c9a7f",
+          "unique_seconds": 6.830354166666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:8660ba7d5fb01900624fd46d6c7d093f63e80cbac615a75ad1d25b45fa8ff43c",
+          "unique_seconds": 4.366458333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:bd23adb43562cef3d465ebd7ed3c6deaf925b4a97515c3632c35631aa5c11cf0",
+          "unique_seconds": 13.063645833333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:be65c67610bee0b767fab9fcde45b6281a0a992e641219629950d60ddbbe0170",
+          "unique_seconds": 13.2316875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:cf263c9fa19a04cc228e2c35c267536519f76373598deea1e8adbdcec441e934",
+          "unique_seconds": 3.6518125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:eb37dbda852ecd32ef24130caf80196487110cc33fdb20684676892ae7158c53",
+          "unique_seconds": 12.0174375
+        }
+      ],
+      "partially_mapped_recordings": 0,
+      "publisher_original_fully_mapped_recordings": 10,
+      "publisher_original_unique_seconds_verified_subset": 83.9163125,
+      "raw_assets": 10,
+      "recording_keys": 10,
+      "sampling_components": 6,
+      "scored_scene_seconds": 100.50500000000001,
+      "source_crop_overlapping_score_seconds_total": 64.6350625,
+      "source_ids": 10,
+      "successful_draws": 100,
+      "unique_index_interval_seconds": 83.9163125,
+      "unique_raw_asset_interval_seconds": 83.9163125,
+      "unmapped_only_recordings": 0,
+      "unresolved_or_mixed_coordinate_recordings": 0
+    },
+    "music/corpus:LOC National Jukebox Data Package": {
+      "actual_source_crop_seconds_total": 17.596333333333334,
+      "dnr_upstream_annotated_fully_mapped_recordings": 0,
+      "dnr_upstream_annotated_unique_seconds_verified_subset": 0.0,
+      "independent_components": 1,
+      "mixed_coordinate_recordings": 0,
+      "original_coordinate_unions": [
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:0e7cba8754f9d300595eba7f5b88fbbc0a2953d1c48076805d27ba463acca315",
+          "unique_seconds": 1.6456875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:139f3c0844abda2e0178bca1b766af6f6ea884856ee7d61cf96a63d6b3aa9307",
+          "unique_seconds": 1.1424166666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:18d533412402acaa902a27ec9eca2bedea4f5db2fcd650b7a1dfc464125d380b",
+          "unique_seconds": 0.8303333333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:47019e9dff02572298fc254c154955bb2cd0b27489d4c66e0431a8d8b9286d23",
+          "unique_seconds": 0.43454166666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:4c6a593c772ff58a6c77baaa46104c01c7745750df6b230af81cd27b24e50476",
+          "unique_seconds": 0.30916666666666665
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:551e82ddef2acaf7cc93ea5f64fa393aa31e2d3eabae4d34e97c3837a5fafe4c",
+          "unique_seconds": 1.13825
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:9ca8e86fd07cd2ad1c9a3e577be5579322b6f3d6d1147a95c4d5b4a1e49541c8",
+          "unique_seconds": 0.5194375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:9cdfa668030876cd0c689c29f61774a27c12d4e57e0321a80c73dc9a1d8dcf49",
+          "unique_seconds": 1.59025
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:a7b73bf661170317397163a16bd55d4e80946f9943bc185d2ef980ee383864fa",
+          "unique_seconds": 1.2095416666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:cde9add2af6b7715ad31f86ea82d2e2d8bf39dd44a6e6809911a841e4003e3a8",
+          "unique_seconds": 1.3126875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:d7b602923b811a02436b4107d9c06e4e756490e634e57a50257340a1af31915a",
+          "unique_seconds": 0.8119375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:de291ca38d45a12b1e332ed9fb1f8bc2403296ef04a1a744cacfe3001893a8e6",
+          "unique_seconds": 1.63775
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:e6e1e9a9020405cf79c497ec4b26fe34eaead9ab016a591248e0b12e505fcc7e",
+          "unique_seconds": 0.517125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:e8158bdaa9688ada2764c162f2dd96d7b5d09a10adb56ddc0cb24834dad1c530",
+          "unique_seconds": 1.1909791666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:e93630190f51c9300745791afec51f6629a377128e69c009e48ea5268a6cab14",
+          "unique_seconds": 0.8029583333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:f5b780bd6bb26baa4a48a02e47460c19a2d74dcb90e9809b0a21e3de8e87de59",
+          "unique_seconds": 0.7770416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:fcd9f7a1837c098a81243a6383b87337649e8456003d35422cb0a3f259bf255b",
+          "unique_seconds": 1.7262291666666667
+        }
+      ],
+      "partially_mapped_recordings": 0,
+      "publisher_original_fully_mapped_recordings": 17,
+      "publisher_original_unique_seconds_verified_subset": 17.596333333333334,
+      "raw_assets": 17,
+      "recording_keys": 17,
+      "sampling_components": 1,
+      "scored_scene_seconds": 17.89,
+      "source_crop_overlapping_score_seconds_total": 13.004354166666667,
+      "source_ids": 17,
+      "successful_draws": 17,
+      "unique_index_interval_seconds": 17.596333333333334,
+      "unique_raw_asset_interval_seconds": 17.596333333333334,
+      "unmapped_only_recordings": 0,
+      "unresolved_or_mixed_coordinate_recordings": 0
+    },
+    "music/corpus:OpenAI Sound": {
+      "actual_source_crop_seconds_total": 16.7824375,
+      "dnr_upstream_annotated_fully_mapped_recordings": 0,
+      "dnr_upstream_annotated_unique_seconds_verified_subset": 0.0,
+      "independent_components": 1,
+      "mixed_coordinate_recordings": 0,
+      "original_coordinate_unions": [
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:bbefbb08ae5d4dfb838ba85d80713ab2813407b53d27358e21c1c4b503596928",
+          "unique_seconds": 13.813958333333334
+        }
+      ],
+      "partially_mapped_recordings": 0,
+      "publisher_original_fully_mapped_recordings": 1,
+      "publisher_original_unique_seconds_verified_subset": 13.813958333333334,
+      "raw_assets": 1,
+      "recording_keys": 1,
+      "sampling_components": 1,
+      "scored_scene_seconds": 17.480000000000004,
+      "source_crop_overlapping_score_seconds_total": 12.158083333333334,
+      "source_ids": 1,
+      "successful_draws": 17,
+      "unique_index_interval_seconds": 13.813958333333334,
+      "unique_raw_asset_interval_seconds": 13.813958333333334,
+      "unmapped_only_recordings": 0,
+      "unresolved_or_mixed_coordinate_recordings": 0
+    },
+    "music/corpus:Wikimedia Commons creator own work": {
+      "actual_source_crop_seconds_total": 56.9525,
+      "dnr_upstream_annotated_fully_mapped_recordings": 0,
+      "dnr_upstream_annotated_unique_seconds_verified_subset": 0.0,
+      "independent_components": 4,
+      "mixed_coordinate_recordings": 0,
+      "original_coordinate_unions": [
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:0a85df3432989ac391808580c5bc22af28f956bf7c365bf5b963d79cd02ac457",
+          "unique_seconds": 6.614270833333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:3dd4396e62a54d8dce0127d68f1d3d851a6c5b0e8192da26ce8bc058bb74421d",
+          "unique_seconds": 12.933583333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:bc50a5a53b293b0e0f6b320e6e89a82dc9347b3cc9a1b5011d36684a42d47f51",
+          "unique_seconds": 8.3786875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:d6ff6cafd3025db2e2215b32e3e7e6411fa08a8d2e0fca7c3353b5a4a82523a5",
+          "unique_seconds": 12.304625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:f79dad2d56bc3be910d44724fde53dfb88be3d07315acb44aca70211a40cfe2c",
+          "unique_seconds": 11.742416666666667
+        }
+      ],
+      "partially_mapped_recordings": 0,
+      "publisher_original_fully_mapped_recordings": 5,
+      "publisher_original_unique_seconds_verified_subset": 51.97358333333333,
+      "raw_assets": 5,
+      "recording_keys": 5,
+      "sampling_components": 4,
+      "scored_scene_seconds": 66.715,
+      "source_crop_overlapping_score_seconds_total": 41.28214583333333,
+      "source_ids": 5,
+      "successful_draws": 66,
+      "unique_index_interval_seconds": 51.97358333333333,
+      "unique_raw_asset_interval_seconds": 51.97358333333333,
+      "unmapped_only_recordings": 0,
+      "unresolved_or_mixed_coordinate_recordings": 0
+    },
+    "music/deck:legacy-family": {
+      "actual_source_crop_seconds_total": 180.201125,
+      "dnr_upstream_annotated_fully_mapped_recordings": 0,
+      "dnr_upstream_annotated_unique_seconds_verified_subset": 0.0,
+      "independent_components": 12,
+      "mixed_coordinate_recordings": 0,
+      "original_coordinate_unions": [
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:090460533b35b65aae468ca35418ffb74b6a5ccdd63f3aac274b060c0b848998",
+          "unique_seconds": 3.4410416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:0a85df3432989ac391808580c5bc22af28f956bf7c365bf5b963d79cd02ac457",
+          "unique_seconds": 6.614270833333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:0e7cba8754f9d300595eba7f5b88fbbc0a2953d1c48076805d27ba463acca315",
+          "unique_seconds": 1.6456875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:139f3c0844abda2e0178bca1b766af6f6ea884856ee7d61cf96a63d6b3aa9307",
+          "unique_seconds": 1.1424166666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:14774163999dfdd75a69ef03433a536e65cd667bf9acc601e937094337164b69",
+          "unique_seconds": 6.769041666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:18d533412402acaa902a27ec9eca2bedea4f5db2fcd650b7a1dfc464125d380b",
+          "unique_seconds": 0.8303333333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:3dd4396e62a54d8dce0127d68f1d3d851a6c5b0e8192da26ce8bc058bb74421d",
+          "unique_seconds": 12.933583333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:438c241ef495c1d48c2ee7c15727303364e285383a66e0156cb4b9a04ab431b3",
+          "unique_seconds": 6.713333333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:47019e9dff02572298fc254c154955bb2cd0b27489d4c66e0431a8d8b9286d23",
+          "unique_seconds": 0.43454166666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:48fca2dbf5778f745a5be7116e16ec624326c391d3a337559d73692470247672",
+          "unique_seconds": 13.8315
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:4c6a593c772ff58a6c77baaa46104c01c7745750df6b230af81cd27b24e50476",
+          "unique_seconds": 0.30916666666666665
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:551e82ddef2acaf7cc93ea5f64fa393aa31e2d3eabae4d34e97c3837a5fafe4c",
+          "unique_seconds": 1.13825
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:5d46d28bf6a82b89d061bc40ec3ef0aaca4f6983a6eeea9913a8d7d46e6c9a7f",
+          "unique_seconds": 6.830354166666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:8660ba7d5fb01900624fd46d6c7d093f63e80cbac615a75ad1d25b45fa8ff43c",
+          "unique_seconds": 4.366458333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:9ca8e86fd07cd2ad1c9a3e577be5579322b6f3d6d1147a95c4d5b4a1e49541c8",
+          "unique_seconds": 0.5194375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:9cdfa668030876cd0c689c29f61774a27c12d4e57e0321a80c73dc9a1d8dcf49",
+          "unique_seconds": 1.59025
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:a7b73bf661170317397163a16bd55d4e80946f9943bc185d2ef980ee383864fa",
+          "unique_seconds": 1.2095416666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:bbefbb08ae5d4dfb838ba85d80713ab2813407b53d27358e21c1c4b503596928",
+          "unique_seconds": 13.813958333333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:bc50a5a53b293b0e0f6b320e6e89a82dc9347b3cc9a1b5011d36684a42d47f51",
+          "unique_seconds": 8.3786875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:bd23adb43562cef3d465ebd7ed3c6deaf925b4a97515c3632c35631aa5c11cf0",
+          "unique_seconds": 13.063645833333334
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:be65c67610bee0b767fab9fcde45b6281a0a992e641219629950d60ddbbe0170",
+          "unique_seconds": 13.2316875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:cde9add2af6b7715ad31f86ea82d2e2d8bf39dd44a6e6809911a841e4003e3a8",
+          "unique_seconds": 1.3126875
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:cf263c9fa19a04cc228e2c35c267536519f76373598deea1e8adbdcec441e934",
+          "unique_seconds": 3.6518125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:d6ff6cafd3025db2e2215b32e3e7e6411fa08a8d2e0fca7c3353b5a4a82523a5",
+          "unique_seconds": 12.304625
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:d7b602923b811a02436b4107d9c06e4e756490e634e57a50257340a1af31915a",
+          "unique_seconds": 0.8119375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:de291ca38d45a12b1e332ed9fb1f8bc2403296ef04a1a744cacfe3001893a8e6",
+          "unique_seconds": 1.63775
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:e6e1e9a9020405cf79c497ec4b26fe34eaead9ab016a591248e0b12e505fcc7e",
+          "unique_seconds": 0.517125
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:e8158bdaa9688ada2764c162f2dd96d7b5d09a10adb56ddc0cb24834dad1c530",
+          "unique_seconds": 1.1909791666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:e93630190f51c9300745791afec51f6629a377128e69c009e48ea5268a6cab14",
+          "unique_seconds": 0.8029583333333333
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:eb37dbda852ecd32ef24130caf80196487110cc33fdb20684676892ae7158c53",
+          "unique_seconds": 12.0174375
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:f5b780bd6bb26baa4a48a02e47460c19a2d74dcb90e9809b0a21e3de8e87de59",
+          "unique_seconds": 0.7770416666666666
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:f79dad2d56bc3be910d44724fde53dfb88be3d07315acb44aca70211a40cfe2c",
+          "unique_seconds": 11.742416666666667
+        },
+        {
+          "coordinate_scope": "publisher-original",
+          "recording_identity": "raw:fcd9f7a1837c098a81243a6383b87337649e8456003d35422cb0a3f259bf255b",
+          "unique_seconds": 1.7262291666666667
+        }
+      ],
+      "partially_mapped_recordings": 0,
+      "publisher_original_fully_mapped_recordings": 33,
+      "publisher_original_unique_seconds_verified_subset": 167.3001875,
+      "raw_assets": 33,
+      "recording_keys": 33,
+      "sampling_components": 12,
+      "scored_scene_seconds": 202.59000000000006,
+      "source_crop_overlapping_score_seconds_total": 131.07964583333333,
+      "source_ids": 33,
+      "successful_draws": 200,
+      "unique_index_interval_seconds": 167.3001875,
+      "unique_raw_asset_interval_seconds": 167.3001875,
+      "unmapped_only_recordings": 0,
+      "unresolved_or_mixed_coordinate_recordings": 0
+    }
+  },
+  "parent_phase1_checks": {
+    "direction_if_supported": true,
+    "independent_support": false,
+    "no_invalid_or_missing": true,
+    "no_invented_output": false,
+    "nuisance_attenuation": false,
+    "onsets": false,
+    "physical_retention": false,
+    "quiet_retention": false
+  },
+  "private_full_receipt_sha256": "66111402337ea5ff0b28947cc7727d7531de8b8b8613e8cd2ae72989bb2d49c2",
+  "scope": "Actual evaluated N2+200 checkpoint metadata/Adam validation for separate recording-deck continuation; no new optimizer or inference",
+  "validated": true
+}

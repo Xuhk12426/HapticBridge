@@ -1,0 +1,81 @@
+{
+  "doi": "10.5281/zenodo.11221063",
+  "license": "CC-BY-4.0",
+  "publisher_archive_md5": "96e1a9a9c1afb959f34cded6f67512b3",
+  "publisher_archive_bytes": 821375634,
+  "whole_archive_md5_verified": false,
+  "range_url": "https://zenodo.org/api/records/11221063/files/Active%20Vibration%20Reduction%20via%20Current%20Injection%20in%20Electric%20Motors%20-%20Experimental_data.7z/content",
+  "range_bytes": 37040786,
+  "range_hashes": [
+    [
+      0,
+      4194303,
+      "3fea7e79d462c414c1b2568e55464e4dc739bcb198a1bb6a692124e4829eba2a"
+    ],
+    [
+      817889280,
+      821375633,
+      "e366b39f4277a4557ff979ec4355ccac6462923991a7174de647a84d6ed0b219"
+    ],
+    [
+      4194304,
+      8388607,
+      "04feebf0f1b62fb8ce98eaa2e8917cfe7a96efa45bfc8cb58e83eef6ef4afcde"
+    ],
+    [
+      8388608,
+      12582911,
+      "8334b3f2fbbd7d6d6d442ecba2d9c5783fd598f283794f92c28d1f4f56423fb9"
+    ],
+    [
+      12582912,
+      16777215,
+      "1a957d522e0763c185da66735b9e34856507675b3902988f1b3ca0907a73c3a7"
+    ],
+    [
+      16777216,
+      20971519,
+      "f440bcb5f711246d7a6fe8087bbbd4b96104f75e61eb6e7d76da7b41cf8b0c2c"
+    ],
+    [
+      20971520,
+      25165823,
+      "1c03ceff827d03c21fcbe1bbd5ca5ac9a4042d00597685d8a58ac644f7a50d2a"
+    ],
+    [
+      25165824,
+      29360127,
+      "0a531f45b301d27134ed11e85395a16b7fbdf642e3df592076f04940551ab5b5"
+    ],
+    [
+      29360128,
+      33554431,
+      "479b63740ae6ddc7040efecd2953b6257ee1ca96432a35cd662431ae76d8dd93"
+    ]
+  ],
+  "members": [
+    {
+      "path": "650-rpm_experimental_data/Data_analysis_650-rpm.xlsx",
+      "bytes": 28708,
+      "sha256": "f0890718f19ad62d2f73367a67d5f94152d2d7f09daf9df997026d975c1c2d90",
+      "crc32": "7ebf5ed8"
+    },
+    {
+      "path": "650-rpm_experimental_data/No_injection_first_recording.wav",
+      "bytes": 27467928,
+      "sha256": "5a08e516f697662405a7f218bf89e49b9e07f3038a35409d5fe084042affb725",
+      "crc32": "a5376791",
+      "frames": 980992
+    },
+    {
+      "path": "650-rpm_experimental_data/No_injection_last_recording.wav",
+      "bytes": 20758680,
+      "sha256": "5eca059a294d126af2d58d5adb42db2e8e2e0ed362ffe240ca2c970fdb869636",
+      "crc32": "73da6f09",
+      "frames": 741376
+    }
+  ],
+  "scope": "first and last normal operation recordings at 650 rpm; same motor same speed, correlated and not independent families; train-only relative sensor research, not calibrated controller target",
+  "sensor_geometry": "Three axes of a motor-mounted Dytran 3233A accelerometer, single Br\u00fcel & Kj\u00e6r 4189 microphone, three current channels; no independent left/right or spatial target. Exact microphone placement/ADC-to-WAV calibration not documented in consulted paper.",
+  "source_split": "single correlated motor/speed session, train-only diagnostic candidate"
+}

@@ -333,3 +333,62 @@ recording exposure before a justified objective correction. No
 per-update monotonic veto or threshold change. Exact evaluated N2
 checkpoint SHA1a3ee0c0c99964ad4f01789c24e006d2452166865f677799aa0c335670a55590,
 [receipt](research/prototype/EXPANDED_PHASE1_N2_EVAL200.json).
+
+### N1 expanded run: additional update 400
+
+Fixed-panel learning continued with no source/index or optimizer
+changes. Actual exposure across the 400 successful updates now covers
+all 310 speech and 368 physical sampling groups on the first bank,
+335 distinct speech index records and 375 effect records; 100 music
+replay examples, 25 music index records. Unique index-record interval
+union 351.24s speech, 314.98s effects, 86.49s music. This still leaves
+many multi-utterance recordings unexposed. The actual fixed renderer
+panel was unchanged; all output PCM valid.
+
+Physical retention 1,289/2,713 =47.51% and quiet 351/1,196=29.35%
+regressed from +200 (59.05%,43.65%) but remain above initial
+18.47%,4.43%. Onset188/271=69.37%; family macro strict30.11% and
+quiet25.15%. Dialogue pooled suppression1.384dB improved from +200
+.246dB, but remains below original1.885; family median5.413dB,
+unwanted speech blocks1805. No component acceptance. This preserves
+evidence of nonmonotonic learning without imposing per-step veto.
+Complete actual +600; compare all exact evaluated checkpoints on the
+joint physical, quiet, temporal, nuisance and family-level measures.
+Next materially changed experiment uses the evaluated selected
+ancestor, exact Adam lineage and expanded mixed recording/family
+exposure; no mask/capacity change justified. Exact checkpoint SHA
+d62df4462e31d7646313e6c7d677ff11e77512d732e96e9fbfeff53f35b65060;
+[receipt](research/prototype/EXPANDED_PHASE1_N1_EVAL400.json).
+
+Independent music nuisance evaluation support has materially
+expanded, not scored: first 11 known connected groups/10 positive
+baselines; 3 second and 22 third independently attributed eligible
+recordings, 23/25 additional positive, now **33/36 positive
+components** with exact unchanged renderer baseline. New third bank
+65m46s of actual original pre-1923 instrumental recordings.
+No candidate model has seen these development outputs.
+Independently sourced Commons physical extension 30 actual verified
+original recordings/30 declared creator families, 18 native stereo,
+744.36s. Actual clean renderer 23 active families/20 quiet-supported,
+919 active/283 quiet blocks; 7 silent cases not discarded.
+Additional diagnostics complement existing frozen FSD family support,
+not standalone representative DnR or full gate passes.
+
+Novel source-level QA infrastructure directly addresses N2's
+measured natural level/occupancy imbalance. A tiny actual six-source
+training-only smoke produced 48/48 valid original-generator windows.
+Five real PCM WAV/FLAC sources yielded bit-exact parity to existing
+decode path (0 maximum delta, sampled 0.130s versus4.038s decode);
+guarded alternate only for supported PCM, original fallback for
+unsupported or mismatching geometry. Full train-only N2 scope should
+execute once valid current CPU runs finish, before symmetric
+level-stratified learning if evidence justifies it. No changes to
+current trainer, actual evaluation thresholds, or gain policy.
+
+Additional synchronized motor source acquired by exact official
+selective retrieval, 2 seven-channel recordings/35.88s from one
+CC BY4 physical mechanism; native mic energy very low, no calibrated
+controller output or activation claim. Full actual trained cascade
+streaming harness built and metadata-validated; dedicated CPU
+benchmark pending completion of original learning runs, not claimed
+latency qualification.

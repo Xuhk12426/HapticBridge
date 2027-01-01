@@ -1,0 +1,1910 @@
+{
+  "generator_config": {
+    "common_peak_limit": 0.98,
+    "comparable_ratio_db": 3.0,
+    "context_seconds": [
+      0.4,
+      0.64
+    ],
+    "max_attempts": 16,
+    "min_active_rms": 1e-06,
+    "min_source_seconds": 0.25,
+    "score_seconds": [
+      0.5,
+      1.5
+    ],
+    "source_gain_db": [
+      -24.0,
+      0.0
+    ],
+    "tail_samples": 720,
+    "taper_ms": 5.0
+  },
+  "index_sha256": [
+    "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+    "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+  ],
+  "renderer": {
+    "core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+    "dll": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+  },
+  "rows": [
+    {
+      "cohort": "third",
+      "family": "jukebox-11925",
+      "id": "jukebox-11925",
+      "index": 0,
+      "leakage_family": "jukebox-11925",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 20400,
+        "diagnostic": false,
+        "index": 0,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.028926802799105644,
+        "mixture_sha256": "e58444f5debfdcc78f3aeff77faa2ab7ec028ad0075871d6e2a836d20b31ae40",
+        "overlapping_active_blocks": 116,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 33600,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 116,
+            "component": "jukebox-11925",
+            "decoded_sha256": "fed6be520838d38487210a7f23bfb141f739f34fcfa97e2d0f65efd8a12ebedc",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-15540 (Matrix ID)",
+              "person:kaili david k",
+              "person:liliuokalani",
+              "person:lua pale k"
+            ],
+            "id": "jukebox-11925",
+            "leakage_component": "jukebox-11925",
+            "native_interval": [
+              0,
+              5435183
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.03869453226356096,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              25703,
+              53530
+            ],
+            "source_crop_48k": [
+              1373650,
+              1401477
+            ],
+            "source_gain": 0.13400749407890536,
+            "source_sha256": "2561fd33990e784af207e71b6c11e284a78c576fdb6328c223ddf7a56e38cbb1",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "df3a9a6a599ec2eee22636f5ffd242d3399db8cc807151747b357844d7f56f48"
+      },
+      "mixture_sha256": "e58444f5debfdcc78f3aeff77faa2ab7ec028ad0075871d6e2a836d20b31ae40",
+      "role": "music",
+      "score_start": 20400,
+      "score_stop": 54000,
+      "target_sha256": "df3a9a6a599ec2eee22636f5ffd242d3399db8cc807151747b357844d7f56f48"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-122517",
+      "id": "jukebox-122517",
+      "index": 1,
+      "leakage_family": "jukebox-122517",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 30720,
+        "diagnostic": false,
+        "index": 1,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.07746919989585876,
+        "mixture_sha256": "755b1a90f6973fa2510a5ca06e2864cf9fd819441826266c1d78b21af2ba117d",
+        "overlapping_active_blocks": 118,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 54000,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 118,
+            "component": "jukebox-122517",
+            "decoded_sha256": "2f5769270b2d85c2c79ff370861c76957c4b7b04e3d5ca24e4ea1d750880312a",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-3098 (Matrix ID)",
+              "person:molloy james l",
+              "person:trombone quartet boston symphony orchestra"
+            ],
+            "id": "jukebox-122517",
+            "leakage_component": "jukebox-122517",
+            "native_interval": [
+              0,
+              6785327
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.021379866142045248,
+            "native_stereo": false,
+            "role": "music",
+            "scene_interval_48k": [
+              2533,
+              59045
+            ],
+            "source_crop_48k": [
+              3749174,
+              3805686
+            ],
+            "source_gain": 0.4948932504058628,
+            "source_sha256": "ff09dc9d56f2a6ae3b47c64c1f8fb3de14bbe2cce0b3b1ad768008ae1d788752",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "26a330b2ffa6791d8c26190483288744d000f7dc75c72b7089053b375a1ca65f"
+      },
+      "mixture_sha256": "755b1a90f6973fa2510a5ca06e2864cf9fd819441826266c1d78b21af2ba117d",
+      "role": "music",
+      "score_start": 30720,
+      "score_stop": 84720,
+      "target_sha256": "26a330b2ffa6791d8c26190483288744d000f7dc75c72b7089053b375a1ca65f"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-130314",
+      "id": "jukebox-130314",
+      "index": 2,
+      "leakage_family": "jukebox-130314",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 28080,
+        "diagnostic": false,
+        "index": 2,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.04027428850531578,
+        "mixture_sha256": "27763018aa92bfcd5eda8a08fbfb43819d78ff51a61a5fe9d3b76cd5ba91259d",
+        "overlapping_active_blocks": 94,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 30960,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 94,
+            "component": "jukebox-130314",
+            "decoded_sha256": "97cfc3392765499db11483abfca7bea764f843615e92e3845b7a3d167de88f5c",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:C-10341 (Matrix ID)",
+              "person:goldmark carl",
+              "person:kryl s bohemian band"
+            ],
+            "id": "jukebox-130314",
+            "leakage_component": "jukebox-130314",
+            "native_interval": [
+              0,
+              9780527
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.017316842741732348,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              32729,
+              55204
+            ],
+            "source_crop_48k": [
+              632340,
+              654815
+            ],
+            "source_gain": 0.27280746303056674,
+            "source_sha256": "9d4de0a3799759f000e9d13b944bd3ac9340d20d38a0f45573a3dbb8c4fe347a",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "934d994a9a0d05c1a913b510d4667e866df4c18c004b6994f6d7cd3f765e08ac"
+      },
+      "mixture_sha256": "27763018aa92bfcd5eda8a08fbfb43819d78ff51a61a5fe9d3b76cd5ba91259d",
+      "role": "music",
+      "score_start": 28080,
+      "score_stop": 59040,
+      "target_sha256": "934d994a9a0d05c1a913b510d4667e866df4c18c004b6994f6d7cd3f765e08ac"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-130558",
+      "id": "jukebox-130558",
+      "index": 3,
+      "leakage_family": "jukebox-130558",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 20880,
+        "diagnostic": false,
+        "index": 3,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.2075747698545456,
+        "mixture_sha256": "d87c5b2109055f00154b10526fa303a9e5961e92cc8ded9078cb85b7b7258e08",
+        "overlapping_active_blocks": 204,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 51360,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 204,
+            "component": "jukebox-130558",
+            "decoded_sha256": "d1e34194a3ee2fba4d1ffa7c8efc76ea337c51675acd4a15451110e962e6bd3b",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-10653 (Matrix ID)",
+              "person:debussy claude",
+              "person:spross charles gilbert"
+            ],
+            "id": "jukebox-130558",
+            "leakage_component": "jukebox-130558",
+            "native_interval": [
+              0,
+              9760943
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.04243012245852566,
+            "native_stereo": false,
+            "role": "music",
+            "scene_interval_48k": [
+              1342,
+              69624
+            ],
+            "source_crop_48k": [
+              1068640,
+              1136922
+            ],
+            "source_gain": 0.659985049475363,
+            "source_sha256": "0528e905839e4140dfc31fe2cc940b631f5563a591dce32c721f29cc62a887e9",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "dcffce024bf73dc2963019cf19bcb281457a09a795d642937f3d06ad2cab04c4"
+      },
+      "mixture_sha256": "d87c5b2109055f00154b10526fa303a9e5961e92cc8ded9078cb85b7b7258e08",
+      "role": "music",
+      "score_start": 20880,
+      "score_stop": 72240,
+      "target_sha256": "dcffce024bf73dc2963019cf19bcb281457a09a795d642937f3d06ad2cab04c4"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-132407",
+      "id": "jukebox-132407",
+      "index": 4,
+      "leakage_family": "jukebox-132407",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 24960,
+        "diagnostic": false,
+        "index": 4,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.03672723099589348,
+        "mixture_sha256": "98fc0dc38fd341690eb316db1e7a5f752ad162b9c65c836dfbb48f9b28946df9",
+        "overlapping_active_blocks": 156,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 37680,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 156,
+            "component": "jukebox-132407",
+            "decoded_sha256": "d449783900d22fe1479ddbcb6d7fc5330b8ff492a8527ed3c5c63f7818df6995",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-12644 (Matrix ID)",
+              "person:czibulka alphons",
+              "person:reitz william h",
+              "person:winkler o"
+            ],
+            "id": "jukebox-132407",
+            "leakage_component": "jukebox-132407",
+            "native_interval": [
+              0,
+              7576751
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.0318862111877933,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              21987,
+              62262
+            ],
+            "source_crop_48k": [
+              510448,
+              550723
+            ],
+            "source_gain": 0.11987138348026996,
+            "source_sha256": "a660a710a0777858af4e90e8655b5aa535cfa8b465b47dc18e86d4b9e0796ec4",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "61cb3b0ab8fcd760fb3ef0965d739915bbe6c7dcd65d9af8f89995c1ef525c7e"
+      },
+      "mixture_sha256": "98fc0dc38fd341690eb316db1e7a5f752ad162b9c65c836dfbb48f9b28946df9",
+      "role": "music",
+      "score_start": 24960,
+      "score_stop": 62640,
+      "target_sha256": "61cb3b0ab8fcd760fb3ef0965d739915bbe6c7dcd65d9af8f89995c1ef525c7e"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-133678",
+      "id": "jukebox-133678",
+      "index": 5,
+      "leakage_family": "jukebox-133678",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 26880,
+        "diagnostic": false,
+        "index": 5,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.04779052734375,
+        "mixture_sha256": "186813f1a115bc1e46a83b2a337ab40fee32705e6676bf4c55af5ca9ddd839fd",
+        "overlapping_active_blocks": 18,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 32400,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 18,
+            "component": "jukebox-133678",
+            "decoded_sha256": "77ace1f5abfad392966db517de5adcf0f1a83e9acc5e1d6b03abac692449b2dc",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-13728 (Matrix ID)",
+              "person:elgar edward",
+              "person:falkenstein george",
+              "person:powell maud"
+            ],
+            "id": "jukebox-133678",
+            "leakage_component": "jukebox-133678",
+            "native_interval": [
+              0,
+              7809455
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.009833716350305634,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              5375,
+              31074
+            ],
+            "source_crop_48k": [
+              6968566,
+              6994265
+            ],
+            "source_gain": 0.3084067693916829,
+            "source_sha256": "6112ebd0e2793dd1c482b6fbeed2bb0a41ab14c9286ee0d11880a391f3576439",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "741f1f6e02da038a616d9efb50bc0d1d6052f1328514c913acb407ff543cae0d"
+      },
+      "mixture_sha256": "186813f1a115bc1e46a83b2a337ab40fee32705e6676bf4c55af5ca9ddd839fd",
+      "role": "music",
+      "score_start": 26880,
+      "score_stop": 59280,
+      "target_sha256": "741f1f6e02da038a616d9efb50bc0d1d6052f1328514c913acb407ff543cae0d"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-133950",
+      "id": "jukebox-133950",
+      "index": 6,
+      "leakage_family": "jukebox-133950",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 24480,
+        "diagnostic": false,
+        "index": 6,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.14424078166484833,
+        "mixture_sha256": "751e98b51b29fef820c8b0d4c759fe1aadde17610df9992145f9abd23b28f73e",
+        "overlapping_active_blocks": 31,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 35760,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 31,
+            "component": "jukebox-133950",
+            "decoded_sha256": "8a9d2dc037245b89d9f89c17db3318444edc369e01fd4fe8907d09f17720279d",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-14005 (Matrix ID)",
+              "person:berlin irving",
+              "person:deiro pietro"
+            ],
+            "id": "jukebox-133950",
+            "leakage_component": "jukebox-133950",
+            "native_interval": [
+              0,
+              7253039
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.012402297718629295,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              17598,
+              31812
+            ],
+            "source_crop_48k": [
+              3316183,
+              3330397
+            ],
+            "source_gain": 0.7129434480719274,
+            "source_sha256": "409d6c0f4a8ccf6a2918c88211f69eda0aa4004333bc21cf3fc1e082617f2041",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "f688980969986638757b503f24b2acaacfffe7785deea17c284a2e87830ba87e"
+      },
+      "mixture_sha256": "751e98b51b29fef820c8b0d4c759fe1aadde17610df9992145f9abd23b28f73e",
+      "role": "music",
+      "score_start": 24480,
+      "score_stop": 60240,
+      "target_sha256": "f688980969986638757b503f24b2acaacfffe7785deea17c284a2e87830ba87e"
+    },
+    {
+      "cohort": "second",
+      "family": "jukebox-134538",
+      "id": "jukebox-134538",
+      "index": 7,
+      "leakage_family": "jukebox-134538",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 24480,
+        "diagnostic": false,
+        "index": 7,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.318630576133728,
+        "mixture_sha256": "2534ab932c745045f815a8a439cd5f2dde5e5e7e00d408281facc7216a447464",
+        "overlapping_active_blocks": 65,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 55680,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 65,
+            "component": "jukebox-134538",
+            "decoded_sha256": "e514f84030ff8fde72d646dc3fee67f96080fcb45d06f89c2657603180ba912b",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:C-14433  (Matrix ID)",
+              "person:europe james reese",
+              "person:europe s society orchestra"
+            ],
+            "id": "jukebox-134538",
+            "leakage_component": "jukebox-134538",
+            "native_interval": [
+              0,
+              9707951
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.07435564009519714,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              13651,
+              39981
+            ],
+            "source_crop_48k": [
+              6488996,
+              6515326
+            ],
+            "source_gain": 0.5492186743118946,
+            "source_sha256": "2461e3b2ca578eaa918720d157d4794ddbdbeda9bb98e4f1a05c13e87a4f2c29",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "44cbc0000a33ce1a58929e2da88358b50c23ce0b6ddd5685010f59055307c2b8"
+      },
+      "mixture_sha256": "2534ab932c745045f815a8a439cd5f2dde5e5e7e00d408281facc7216a447464",
+      "role": "music",
+      "score_start": 24480,
+      "score_stop": 80160,
+      "target_sha256": "44cbc0000a33ce1a58929e2da88358b50c23ce0b6ddd5685010f59055307c2b8"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-134787",
+      "id": "jukebox-134787",
+      "index": 8,
+      "leakage_family": "jukebox-134787",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 22080,
+        "diagnostic": false,
+        "index": 8,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.1824696660041809,
+        "mixture_sha256": "c1631fe540b515d0787246e706c1dd73da6a04bb972d35582f760dbca300d97e",
+        "overlapping_active_blocks": 255,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 63360,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 255,
+            "component": "jukebox-134787",
+            "decoded_sha256": "ad8a3ee7dfc55e4b943f90305fc2bd8d885042ef5a18646ef2f631d13a360ddf",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-14604 (Matrix ID)",
+              "person:bagley e e",
+              "person:santelmann william h",
+              "person:united states marine band"
+            ],
+            "id": "jukebox-134787",
+            "leakage_component": "jukebox-134787",
+            "native_interval": [
+              0,
+              7595183
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.12771258307090064,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              24344,
+              85969
+            ],
+            "source_crop_48k": [
+              4605245,
+              4666870
+            ],
+            "source_gain": 0.3192100777835411,
+            "source_sha256": "9ac8fac107ac0d23fde19d1bbaa0bf353b9aa81d4e153c22556a65aba1982186",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "67a95b4753e636a9220d073959cf55694722e4eaa8a086d4ccb7714fa3d404dc"
+      },
+      "mixture_sha256": "c1631fe540b515d0787246e706c1dd73da6a04bb972d35582f760dbca300d97e",
+      "role": "music",
+      "score_start": 22080,
+      "score_stop": 85440,
+      "target_sha256": "67a95b4753e636a9220d073959cf55694722e4eaa8a086d4ccb7714fa3d404dc"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-13836",
+      "id": "jukebox-13836",
+      "index": 9,
+      "leakage_family": "jukebox-13836",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 21840,
+        "diagnostic": false,
+        "index": 9,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.1991746723651886,
+        "mixture_sha256": "ce1234e86e08bc721598a96d576ec0670fb4e053f455e2df4549ed58e20d3286",
+        "overlapping_active_blocks": 122,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 29280,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 122,
+            "component": "jukebox-13836",
+            "decoded_sha256": "8bebac43b082b368aaf7ab231e6f727d33a7f63e6bca9c2e4a8f2aaf22d8d7c4",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-16185 (Matrix ID)",
+              "person:altschuler bernard",
+              "person:berge william e",
+              "person:hackel alexander",
+              "person:jacobs bond carrie",
+              "person:mckee trio"
+            ],
+            "id": "jukebox-13836",
+            "leakage_component": "jukebox-13836",
+            "native_interval": [
+              0,
+              7766831
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.06713528347714098,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              8143,
+              50931
+            ],
+            "source_crop_48k": [
+              5060378,
+              5103166
+            ],
+            "source_gain": 0.742695011629591,
+            "source_sha256": "a213322a4cb33206de91e3c1d72bf23f770dd48e496e1975badf9ef09db90d3f",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "57c255c17f6a31ce641af270f552b69ff2e504ea349861e3520a95db9ef1fce9"
+      },
+      "mixture_sha256": "ce1234e86e08bc721598a96d576ec0670fb4e053f455e2df4549ed58e20d3286",
+      "role": "music",
+      "score_start": 21840,
+      "score_stop": 51120,
+      "target_sha256": "57c255c17f6a31ce641af270f552b69ff2e504ea349861e3520a95db9ef1fce9"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-1417",
+      "id": "jukebox-1417",
+      "index": 10,
+      "leakage_family": "jukebox-1417",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 19920,
+        "diagnostic": false,
+        "index": 10,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.22464212775230408,
+        "mixture_sha256": "351c12316ed42d2dc5cb64733ed5051cd91de83fdbe35e2d1235bc3dfe3e70d5",
+        "overlapping_active_blocks": 266,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 65040,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 266,
+            "component": "jukebox-1417",
+            "decoded_sha256": "7005caccad4a0bf8b4d8c0ceb3d861b6be5650a618c4cf1ab97c0affdec60cfb",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:[Pre-matrix A-]229 (Matrix ID)",
+              "person:bayly thomas haynes",
+              "person:schweinfest george"
+            ],
+            "id": "jukebox-1417",
+            "leakage_component": "jukebox-1417",
+            "native_interval": [
+              0,
+              5336111
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.0341382848995123,
+            "native_stereo": false,
+            "role": "music",
+            "scene_interval_48k": [
+              6500,
+              83632
+            ],
+            "source_crop_48k": [
+              325787,
+              402919
+            ],
+            "source_gain": 0.44989178927969864,
+            "source_sha256": "66f68ed071e31c1001f576fbf90911b8dfe9dbee821826dc3e421e5113cdb700",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "45ce8a7c0589c9c60e5642d8ed156ae74fe12480f8631fb35ab47d6ad2173627"
+      },
+      "mixture_sha256": "351c12316ed42d2dc5cb64733ed5051cd91de83fdbe35e2d1235bc3dfe3e70d5",
+      "role": "music",
+      "score_start": 19920,
+      "score_stop": 84960,
+      "target_sha256": "45ce8a7c0589c9c60e5642d8ed156ae74fe12480f8631fb35ab47d6ad2173627"
+    },
+    {
+      "cohort": "second",
+      "family": "jukebox-17088",
+      "id": "jukebox-17088",
+      "index": 11,
+      "leakage_family": "jukebox-17088",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 24240,
+        "diagnostic": false,
+        "index": 11,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.16205550730228424,
+        "mixture_sha256": "fb787a906991fce977d2bb563a20f8693d666be1fc2d978586792df4ad265dd4",
+        "overlapping_active_blocks": 188,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 45360,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 188,
+            "component": "jukebox-17088",
+            "decoded_sha256": "424d5a1ab4261bb0ac7fc05a54767a5b4f99d77e3185f2e580ce45772461aa02",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-17399 (Matrix ID)",
+              "person:arndt felix"
+            ],
+            "id": "jukebox-17088",
+            "leakage_component": "jukebox-17088",
+            "native_interval": [
+              0,
+              7362479
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.14652631645927924,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              1859,
+              69351
+            ],
+            "source_crop_48k": [
+              780315,
+              847807
+            ],
+            "source_gain": 0.14814701089356982,
+            "source_sha256": "adc070bc28d45193bfbbc32212e287f53fe1791118dba9ae3bc4cf8f22e13248",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "fcf48b875cc7d1e6c4da38bd4fec02de903a76afee6422bc1ce56a607bf8313e"
+      },
+      "mixture_sha256": "fb787a906991fce977d2bb563a20f8693d666be1fc2d978586792df4ad265dd4",
+      "role": "music",
+      "score_start": 24240,
+      "score_stop": 69600,
+      "target_sha256": "fcf48b875cc7d1e6c4da38bd4fec02de903a76afee6422bc1ce56a607bf8313e"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-17379",
+      "id": "jukebox-17379",
+      "index": 12,
+      "leakage_family": "jukebox-17379",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 25680,
+        "diagnostic": false,
+        "index": 12,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.2907123565673828,
+        "mixture_sha256": "ade97ce037b4f957128ea20728821a81a20856b791b1651f70c64c18ad201491",
+        "overlapping_active_blocks": 265,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 67200,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 265,
+            "component": "jukebox-17379",
+            "decoded_sha256": "ef1ac1eaa4a1efc02c35764060fc4ab419b31c82bbc1c69c818644eb008df43d",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-17520 (Matrix ID)",
+              "person:hurtado brothers royal marimba band of guatemala",
+              "person:mascagni pietro"
+            ],
+            "id": "jukebox-17379",
+            "leakage_component": "jukebox-17379",
+            "native_interval": [
+              0,
+              7382063
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.028636900058800225,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              1142,
+              89216
+            ],
+            "source_crop_48k": [
+              7317979,
+              7406053
+            ],
+            "source_gain": 0.9796752382557252,
+            "source_sha256": "85de3d46067ef43e95f0c83d21ef3ed0a2833f53be3ecbf6414d5ebd7fb0950b",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "24df461abceb9959e276327441ca030df17e8c78bf652c83234b1b8ca1a2f91c"
+      },
+      "mixture_sha256": "ade97ce037b4f957128ea20728821a81a20856b791b1651f70c64c18ad201491",
+      "role": "music",
+      "score_start": 25680,
+      "score_stop": 92880,
+      "target_sha256": "24df461abceb9959e276327441ca030df17e8c78bf652c83234b1b8ca1a2f91c"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-188961",
+      "id": "jukebox-188961",
+      "index": 13,
+      "leakage_family": "jukebox-188961",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 26400,
+        "diagnostic": false,
+        "index": 13,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.0833936259150505,
+        "mixture_sha256": "f5a1e9c3fcabd743e64e61288d5c00c638933b14ef8809ebc315dc99011d528a",
+        "overlapping_active_blocks": 81,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 71280,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 81,
+            "component": "jukebox-188961",
+            "decoded_sha256": "c69230b934a07c6a7f0da7055470ceba190de006511923a34ff109bfd844a5d9",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-25465 (Matrix ID)",
+              "person:blake eubie",
+              "person:shuffle along orchestra",
+              "person:sissle noble"
+            ],
+            "id": "jukebox-188961",
+            "leakage_component": "jukebox-188961",
+            "native_interval": [
+              0,
+              8194223
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.05979165112144015,
+            "native_stereo": false,
+            "role": "music",
+            "scene_interval_48k": [
+              3981,
+              45881
+            ],
+            "source_crop_48k": [
+              8699835,
+              8741735
+            ],
+            "source_gain": 0.15755815447058283,
+            "source_sha256": "b03d05d4ccbd860535723311cf7f4c76221192d9f4c1ff241eb0c625814c02ea",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "036d6365aa396b36867bc4c7abb248d3bd491b95f8c440cf84dbea77b28a77bc"
+      },
+      "mixture_sha256": "f5a1e9c3fcabd743e64e61288d5c00c638933b14ef8809ebc315dc99011d528a",
+      "role": "music",
+      "score_start": 26400,
+      "score_stop": 97680,
+      "target_sha256": "036d6365aa396b36867bc4c7abb248d3bd491b95f8c440cf84dbea77b28a77bc"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-290619",
+      "id": "jukebox-290619",
+      "index": 14,
+      "leakage_family": "jukebox-290619",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 21840,
+        "diagnostic": false,
+        "index": 14,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.005224317777901888,
+        "mixture_sha256": "d5ab6975bbab486a90bebe642807ceebf3e1ac181953b4c80be22c66329a4d8c",
+        "overlapping_active_blocks": 127,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 32400,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 127,
+            "component": "jukebox-290619",
+            "decoded_sha256": "6d926f368718a2e7d22917be42c2e9375364a1ec18fbeb2a1f9a95acfc0be07f",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:C-13186 (Matrix ID)",
+              "person:bonime josef",
+              "person:elman mischa",
+              "person:massenet jules"
+            ],
+            "id": "jukebox-290619",
+            "leakage_component": "jukebox-290619",
+            "native_interval": [
+              0,
+              11661743
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.006922091537976686,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              3367,
+              52282
+            ],
+            "source_crop_48k": [
+              6396557,
+              6445472
+            ],
+            "source_gain": 0.0888104730021191,
+            "source_sha256": "728195e095cc35c0a831fa6c9c0fb0043163ac63558e32fec04145fb14f1b326",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "7c5c91bd853511757e4bb5b5c8a1b48991028a9f15d73cad3ed35f5583a83489"
+      },
+      "mixture_sha256": "d5ab6975bbab486a90bebe642807ceebf3e1ac181953b4c80be22c66329a4d8c",
+      "role": "music",
+      "score_start": 21840,
+      "score_stop": 54240,
+      "target_sha256": "7c5c91bd853511757e4bb5b5c8a1b48991028a9f15d73cad3ed35f5583a83489"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-3040",
+      "id": "jukebox-3040",
+      "index": 15,
+      "leakage_family": "jukebox-3040",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 25920,
+        "diagnostic": false,
+        "index": 15,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.17018911242485046,
+        "mixture_sha256": "524d2782e467248153546d22c66fe71c1cb59dd5244da6698e50e0aca814e38f",
+        "overlapping_active_blocks": 226,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 54240,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 226,
+            "component": "jukebox-3040",
+            "decoded_sha256": "cbb175ef068c681b406a1e162ec45398b24672cda393b11bdeb9d4e943309f48",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:[Pre-matrix B-]1017 (Matrix ID)",
+              "person:metropolitan orchestra",
+              "person:sousa john philip"
+            ],
+            "id": "jukebox-3040",
+            "leakage_component": "jukebox-3040",
+            "native_interval": [
+              0,
+              7862447
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.08550521022676862,
+            "native_stereo": false,
+            "role": "music",
+            "scene_interval_48k": [
+              1910,
+              80394
+            ],
+            "source_crop_48k": [
+              8430869,
+              8509353
+            ],
+            "source_gain": 0.4737117228774311,
+            "source_sha256": "936589a82dc9ef708149e7a97e60a14f1793cdcd85dfd777d21118527169fa1f",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "b40f3e52ee5f94d0c96348f601b63e617ae16645e5b24932670509e863683aea"
+      },
+      "mixture_sha256": "524d2782e467248153546d22c66fe71c1cb59dd5244da6698e50e0aca814e38f",
+      "role": "music",
+      "score_start": 25920,
+      "score_stop": 80160,
+      "target_sha256": "b40f3e52ee5f94d0c96348f601b63e617ae16645e5b24932670509e863683aea"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-32883",
+      "id": "jukebox-32883",
+      "index": 16,
+      "leakage_family": "jukebox-32883",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 30480,
+        "diagnostic": false,
+        "index": 16,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.06435993313789368,
+        "mixture_sha256": "2dae25b63c8724f304912a836920777b7ab0a405caf33b5337f711ca9feea11f",
+        "overlapping_active_blocks": 148,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 48720,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 148,
+            "component": "jukebox-32883",
+            "decoded_sha256": "ff25540535c1046d5323a19401870b80d2bbc914320ccdaaf51419d06db73db0",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-22966 (Matrix ID)",
+              "person:brockman james",
+              "person:jaan kenbrovin",
+              "person:kellette john william",
+              "person:kendis james",
+              "person:selvin ben",
+              "person:selvin s novelty orchestra",
+              "person:vincent nat"
+            ],
+            "id": "jukebox-32883",
+            "leakage_component": "jukebox-32883",
+            "native_interval": [
+              0,
+              9252911
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.052625424736590015,
+            "native_stereo": false,
+            "role": "music",
+            "scene_interval_48k": [
+              24090,
+              65880
+            ],
+            "source_crop_48k": [
+              6194551,
+              6236341
+            ],
+            "source_gain": 0.2428524361920007,
+            "source_sha256": "69e17d8574b8058a37e19a6eb3ae5248e1710cfdd22ea2a374b9e2cd3c1ae033",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "2bae0d8786e66bf37d3f562a7adb9857539051ab2b44c9ce9a475e3e61c7bfd5"
+      },
+      "mixture_sha256": "2dae25b63c8724f304912a836920777b7ab0a405caf33b5337f711ca9feea11f",
+      "role": "music",
+      "score_start": 30480,
+      "score_stop": 79200,
+      "target_sha256": "2bae0d8786e66bf37d3f562a7adb9857539051ab2b44c9ce9a475e3e61c7bfd5"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-330679",
+      "id": "jukebox-330679",
+      "index": 17,
+      "leakage_family": "jukebox-330679",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 24720,
+        "diagnostic": false,
+        "index": 17,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.2642099857330322,
+        "mixture_sha256": "adb65977f13b2f361d59be9939c8a238bd2e8021b34a92c2322fe5cb71dc445a",
+        "overlapping_active_blocks": 140,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 38400,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 140,
+            "component": "jukebox-330679",
+            "decoded_sha256": "1677aec39f43a06b5e766794e459ffb0f3524d948a2eb761522b2a165c65d928",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-25461 (Matrix ID)",
+              "person:coleman emil",
+              "person:e coleman orchestra",
+              "person:snyder ted"
+            ],
+            "id": "jukebox-330679",
+            "leakage_component": "jukebox-330679",
+            "native_interval": [
+              0,
+              7286447
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.1405972680632654,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              3787,
+              58142
+            ],
+            "source_crop_48k": [
+              929767,
+              984122
+            ],
+            "source_gain": 0.3456961926608108,
+            "source_sha256": "ce42ded0a04aedc17837f217a730bc348bb3ed84efa99633a76faad43da76e0a",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "16a8940a93dde37d9d1e6828aaf19145aa339e1f6ebc2826118225badb9d1259"
+      },
+      "mixture_sha256": "adb65977f13b2f361d59be9939c8a238bd2e8021b34a92c2322fe5cb71dc445a",
+      "role": "music",
+      "score_start": 24720,
+      "score_stop": 63120,
+      "target_sha256": "16a8940a93dde37d9d1e6828aaf19145aa339e1f6ebc2826118225badb9d1259"
+    },
+    {
+      "cohort": "second",
+      "family": "jukebox-34364",
+      "id": "jukebox-34364",
+      "index": 18,
+      "leakage_family": "jukebox-34364",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 29280,
+        "diagnostic": false,
+        "index": 18,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.11521480232477188,
+        "mixture_sha256": "ccf2c864048ddd12cdafa7fda1440c3780c5c57e9a93c5fd330278a355baf7a7",
+        "overlapping_active_blocks": 55,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 33840,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 55,
+            "component": "jukebox-34364",
+            "decoded_sha256": "fdd5a8bc2e6c5061481d3db00826b85d7724df582d47993327c1ad58b641b6f7",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-23392 (Matrix ID)",
+              "person:biese paul",
+              "person:fairman george",
+              "person:paul bieses novelty orchestra"
+            ],
+            "id": "jukebox-34364",
+            "leakage_component": "jukebox-34364",
+            "native_interval": [
+              0,
+              6480047
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.21341055236221096,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              40630,
+              53754
+            ],
+            "source_crop_48k": [
+              2388987,
+              2402111
+            ],
+            "source_gain": 0.1199981216815835,
+            "source_sha256": "47a91f215c8b6425fa78169d9de6519c72e01c724457c11c416cb88b82066972",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "30f1019991c64c7a0ff453537b111302fbf904885f487429370cda7270c5ad9a"
+      },
+      "mixture_sha256": "ccf2c864048ddd12cdafa7fda1440c3780c5c57e9a93c5fd330278a355baf7a7",
+      "role": "music",
+      "score_start": 29280,
+      "score_stop": 63120,
+      "target_sha256": "30f1019991c64c7a0ff453537b111302fbf904885f487429370cda7270c5ad9a"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-4680",
+      "id": "jukebox-4680",
+      "index": 19,
+      "leakage_family": "jukebox-4680",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 22080,
+        "diagnostic": false,
+        "index": 19,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.09329304844141006,
+        "mixture_sha256": "d4a63f31c8fdecd07cbbaf62362b1c8079131f7d95deb6a869716e3ddacd103b",
+        "overlapping_active_blocks": 95,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 25680,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 95,
+            "component": "jukebox-4680",
+            "decoded_sha256": "bcaca20770788b7d1b06c8d3ad68d90519de0256f828adc76a336726ac1fe825",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:[Pre-matrix B-]1731 (Matrix ID)",
+              "person:holzmann abe",
+              "person:kendle s first regiment band"
+            ],
+            "id": "jukebox-4680",
+            "leakage_component": "jukebox-4680",
+            "native_interval": [
+              0,
+              6514607
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.06071607532751314,
+            "native_stereo": false,
+            "role": "music",
+            "scene_interval_48k": [
+              6136,
+              44875
+            ],
+            "source_crop_48k": [
+              4352456,
+              4391195
+            ],
+            "source_gain": 0.2861006011587428,
+            "source_sha256": "5ad02ac2707769676c8dd3a22a985774c1a86126e5c8d9292aa09b3086bdff40",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "f7f7137226ddc30fe76965c3a126dfa2cb1589f407a882f6d42ba31726e77f67"
+      },
+      "mixture_sha256": "d4a63f31c8fdecd07cbbaf62362b1c8079131f7d95deb6a869716e3ddacd103b",
+      "role": "music",
+      "score_start": 22080,
+      "score_stop": 47760,
+      "target_sha256": "f7f7137226ddc30fe76965c3a126dfa2cb1589f407a882f6d42ba31726e77f67"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-61618",
+      "id": "jukebox-61618",
+      "index": 20,
+      "leakage_family": "jukebox-61618",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 29280,
+        "diagnostic": false,
+        "index": 20,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.07875482738018036,
+        "mixture_sha256": "70a95307b3a842e670a3bab975f113db8ab483bfbab86aa54d3f8144b4113744",
+        "overlapping_active_blocks": 64,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 60720,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 64,
+            "component": "jukebox-61618",
+            "decoded_sha256": "5bc88757617b0b8a505b8c79592be77aa2a918e1eba2738e5ad3770c1804c701",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-26259 (Matrix ID)",
+              "person:confrey zez",
+              "person:zez confrey orchestra"
+            ],
+            "id": "jukebox-61618",
+            "leakage_component": "jukebox-61618",
+            "native_interval": [
+              0,
+              7534127
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.08112948407742865,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              132,
+              44645
+            ],
+            "source_crop_48k": [
+              3405922,
+              3450435
+            ],
+            "source_gain": 0.11395878850927246,
+            "source_sha256": "9ccedf64855dc07706903148c2de27164c0804418d803752857dbc25138bd6fc",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "c7be4944b945f8f24479fcb768e915be61d5ffb45f50cc43b62260e44be5da7d"
+      },
+      "mixture_sha256": "70a95307b3a842e670a3bab975f113db8ab483bfbab86aa54d3f8144b4113744",
+      "role": "music",
+      "score_start": 29280,
+      "score_stop": 90000,
+      "target_sha256": "c7be4944b945f8f24479fcb768e915be61d5ffb45f50cc43b62260e44be5da7d"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-62755",
+      "id": "jukebox-62755",
+      "index": 21,
+      "leakage_family": "jukebox-62755",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 27360,
+        "diagnostic": false,
+        "index": 21,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.1251930296421051,
+        "mixture_sha256": "9d692c1cb2f1fe9dfb6d63ac3af067e912f0f7e2f8bc460e4006068fa0039592",
+        "overlapping_active_blocks": 90,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 44640,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 90,
+            "component": "jukebox-62755",
+            "decoded_sha256": "18d653d0e8aacf7d06f85ecd389ded1e99824a2229be9585bfa7415fe78c6ef2",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-26581 (Matrix ID)",
+              "person:nevin ethelbert woodbridge",
+              "person:ohman phil"
+            ],
+            "id": "jukebox-62755",
+            "leakage_component": "jukebox-62755",
+            "native_interval": [
+              0,
+              7969583
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.03697139521206967,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              4680,
+              48967
+            ],
+            "source_crop_48k": [
+              714621,
+              758908
+            ],
+            "source_gain": 0.14770567225571932,
+            "source_sha256": "5643cc661216c31d5ee7ffccc6bc943c6311babc785052a9f7c80bd404293458",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "8871d4f4d23be11ed498e9472e1296767173b5978de1aed964f353f2f4cb7005"
+      },
+      "mixture_sha256": "9d692c1cb2f1fe9dfb6d63ac3af067e912f0f7e2f8bc460e4006068fa0039592",
+      "role": "music",
+      "score_start": 27360,
+      "score_stop": 72000,
+      "target_sha256": "8871d4f4d23be11ed498e9472e1296767173b5978de1aed964f353f2f4cb7005"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-63301",
+      "id": "jukebox-63301",
+      "index": 22,
+      "leakage_family": "jukebox-63301",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 22080,
+        "diagnostic": false,
+        "index": 22,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.15682125091552734,
+        "mixture_sha256": "34b23dff0337d1465c67d763b323fe181334a0c251b245fe41050329c5aae35c",
+        "overlapping_active_blocks": 136,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 34080,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 136,
+            "component": "jukebox-63301",
+            "decoded_sha256": "e5e54bc1ee332bf1f4b8799b065e67daf4606053f7f23fea5830b8d8b0f64230",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-26737 (Matrix ID)",
+              "person:goldman band",
+              "person:goldman edwin franko"
+            ],
+            "id": "jukebox-63301",
+            "leakage_component": "jukebox-63301",
+            "native_interval": [
+              0,
+              8360111
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.09717144348226413,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              5451,
+              54617
+            ],
+            "source_crop_48k": [
+              5661231,
+              5710397
+            ],
+            "source_gain": 0.38544994190000065,
+            "source_sha256": "a76e371798f0cd920cda3488fc78efdd358ebef5ff6a4d09becbd51ebf5441da",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "842bbd8c2d1dad003f91b90ba92bfdf1e9582575bc8713aea807aab895a7acba"
+      },
+      "mixture_sha256": "34b23dff0337d1465c67d763b323fe181334a0c251b245fe41050329c5aae35c",
+      "role": "music",
+      "score_start": 22080,
+      "score_stop": 56160,
+      "target_sha256": "842bbd8c2d1dad003f91b90ba92bfdf1e9582575bc8713aea807aab895a7acba"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-63520",
+      "id": "jukebox-63520",
+      "index": 23,
+      "leakage_family": "jukebox-63520",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 22320,
+        "diagnostic": false,
+        "index": 23,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.2799815833568573,
+        "mixture_sha256": "61b79dcd4a65b2636ff99cdf57eea6b38655c3616dc41fe7aca161928470d8f1",
+        "overlapping_active_blocks": 15,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 64800,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 15,
+            "component": "jukebox-63520",
+            "decoded_sha256": "618f713c139847ea1c4ab6f112201b6a30cafc3d57256d4e2c943bc4d4ede563",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-26801 (Matrix ID)",
+              "person:bargy roy",
+              "person:benson orchestra of chicago",
+              "person:jones isham",
+              "person:kahn gus"
+            ],
+            "id": "jukebox-63520",
+            "leakage_component": "jukebox-63520",
+            "native_interval": [
+              0,
+              9022511
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.016585270965415812,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              12720,
+              25850
+            ],
+            "source_crop_48k": [
+              7526688,
+              7539818
+            ],
+            "source_gain": 0.6518598140278061,
+            "source_sha256": "06b16f2941b64d32602fad9af892f9cb7a4f37f15245569d18bc52d64689cd7b",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "3c9de892589242a8d6e3a8ace86ce60fb8ccb2fdedfa5a53207124801a12452c"
+      },
+      "mixture_sha256": "61b79dcd4a65b2636ff99cdf57eea6b38655c3616dc41fe7aca161928470d8f1",
+      "role": "music",
+      "score_start": 22320,
+      "score_stop": 87120,
+      "target_sha256": "3c9de892589242a8d6e3a8ace86ce60fb8ccb2fdedfa5a53207124801a12452c"
+    },
+    {
+      "cohort": "third",
+      "family": "jukebox-64038",
+      "id": "jukebox-64038",
+      "index": 24,
+      "leakage_family": "jukebox-64038",
+      "metadata": {
+        "attempt": 0,
+        "bank_index_sha256": [
+          "a7c26575ecb7821aadd2f039b662df4827e89e260f1b29ebe4333fd77cf1fc7b",
+          "db10c26158cf616070f93c329b9e409344aae240207e60e753870e1c878ca868"
+        ],
+        "common_mastering_gain": 1.0,
+        "comparison": [],
+        "context_samples": 19440,
+        "diagnostic": false,
+        "index": 24,
+        "max_concurrent_active_sources": 1,
+        "mixture_peak": 0.19389259815216064,
+        "mixture_sha256": "3fd3fb54d9463598854091d0cbe58d07c0b34c8274a74345132dbecd9f525a8e",
+        "overlapping_active_blocks": 280,
+        "pairwise_overlapping_active_blocks": [],
+        "phase": 1,
+        "roles": [
+          "music"
+        ],
+        "schema": "HB-ON-DEMAND-CURRICULUM-1",
+        "score_samples": 72000,
+        "seed": 20270180,
+        "sources": [
+          {
+            "active_scored_blocks": 280,
+            "component": "jukebox-64038",
+            "decoded_sha256": "7255f2a2e0b3df5bd72ed6153e054d892ff3a72fa0130a0440e82432f91d90a0",
+            "edge_fade_samples": 240,
+            "families": [
+              "matrix:B-26917 (Matrix ID)",
+              "person:gorman ross",
+              "person:piron armand j",
+              "person:virginians"
+            ],
+            "id": "jukebox-64038",
+            "leakage_component": "jukebox-64038",
+            "native_interval": [
+              0,
+              7909679
+            ],
+            "native_rate": 44100,
+            "native_scored_rms": 0.0929364175884721,
+            "native_stereo": true,
+            "role": "music",
+            "scene_interval_48k": [
+              17444,
+              86429
+            ],
+            "source_crop_48k": [
+              7620825,
+              7689810
+            ],
+            "source_gain": 0.4775660932312171,
+            "source_sha256": "610fb2ed95700f3832afacd3c9eff858bb0d53f8422cda37d13f04e19a821eb0",
+            "spatial": null
+          }
+        ],
+        "split": "dev",
+        "static_stereo": false,
+        "tail_samples": 720,
+        "target_sha256": "2ba5ef7a03273afe9f7bffef366d0eceeace0e4ac863a8aaf5b8726baa7cf374"
+      },
+      "mixture_sha256": "3fd3fb54d9463598854091d0cbe58d07c0b34c8274a74345132dbecd9f525a8e",
+      "role": "music",
+      "score_start": 19440,
+      "score_stop": 91440,
+      "target_sha256": "2ba5ef7a03273afe9f7bffef366d0eceeace0e4ac863a8aaf5b8726baa7cf374"
+    }
+  ],
+  "scope": "two supplemental cohorts, one role-independent ordinary isolated draw per each verified original, frozen before actual baseline renderer; no candidate inference",
+  "seed": 20270180,
+  "source_files": {
+    "causal_separator.py": "c106447688f3442eb81f9b506aa4d8460f8a2495f9909e0f0f1380680a2980a7",
+    "on_demand_curriculum.py": "ee618aaa4c01fba4e3b1a8aea10d28bafffbf23639189085d1e2ad40c2c0546e",
+    "subband.py": "ee5d9831cf5405faff2e496ce646840f212aa30c3f5da55c529c3bdd91456002",
+    "train_expanded_curriculum.py": "eff080216b5d18b58a13d0b05cca6a5e7ff924cdc78ea5ff127f612254240da3"
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "actual_input_binding": {
+    "context_samples": 38400,
+    "diagnostic": true,
+    "mixture_sha256": "33bebc19840c1e68f56add020b5a5a2e1fb38cde62501419dcb0710a83fc00b6",
+    "native_stereo_count": 1,
+    "pairwise_overlapping_active_blocks": [
+      {
+        "active_blocks": 280,
+        "source_indexes": [
+          0,
+          1
+        ]
+      },
+      {
+        "active_blocks": 87,
+        "source_indexes": [
+          0,
+          2
+        ]
+      },
+      {
+        "active_blocks": 107,
+        "source_indexes": [
+          1,
+          2
+        ]
+      }
+    ],
+    "phase": 4,
+    "roles": [
+      "speech",
+      "music",
+      "effects"
+    ],
+    "samples": 135120,
+    "score_start": 38400,
+    "score_stop": 134400,
+    "source_count": 3,
+    "split": "train",
+    "static_stereo": true,
+    "targets_sha256": "d4f5bbc19922d189c016d775ee8ad602ed51622ebc52aa0e2d08589349f2c736"
+  },
+  "checkpoint_bindings": [
+    {
+      "frozen_original_dev_plan_sha256": "009f5358a16b1619119fbcffa9999787406620afa9fdd202279cb8d380c0b5f7",
+      "global_step": 920,
+      "phase1_component_checks": {
+        "direction_if_supported": true,
+        "independent_support": false,
+        "no_invalid_or_missing": true,
+        "no_invented_output": false,
+        "nuisance_attenuation": false,
+        "onsets": false,
+        "physical_retention": false,
+        "quiet_retention": false
+      },
+      "phase1_component_pass": false,
+      "sha256": "d24c0d78005c8f817bc58df237bc7fedc08f1ab67c998d107b3f7d5a9cd180b9",
+      "stage": "n1"
+    },
+    {
+      "frozen_original_dev_plan_sha256": "ab11429c964102aff504f081de86b61d2be44e6305bce66b3729fc57db460f5a",
+      "global_step": 400,
+      "phase1_component_checks": {
+        "direction_if_supported": true,
+        "independent_support": false,
+        "no_invalid_or_missing": true,
+        "no_invented_output": false,
+        "nuisance_attenuation": false,
+        "onsets": false,
+        "physical_retention": false,
+        "quiet_retention": false
+      },
+      "phase1_component_pass": false,
+      "sha256": "1a3ee0c0c99964ad4f01789c24e006d2452166865f677799aa0c335670a55590",
+      "stage": "n2"
+    }
+  ],
+  "geometry": {
+    "frame": 512,
+    "hop": 128,
+    "one_torch_thread": true,
+    "renderer_cadence_ms": 5,
+    "torch": "2.14.1+cpu",
+    "wola_max_future_samples": 511
+  },
+  "independent_review": {
+    "post_gap_absolute_STFT_grid_alignment_and_cold_fallback": true,
+    "scheduled_late_completion_rejected": true,
+    "scope": "reviewed mechanics, not actual trained timing or hardware qualification"
+  },
+  "mechanics": {
+    "geometry_tests_passed": 5,
+    "tiny_fixture_paced_pipe_file_parity_sha256": "423fdfd63cdb0a3bd7cb7c798b1dc532e41d0d98234fad78e2cba05b49f97911",
+    "trained_benchmark_executed": false
+  },
+  "model_source_files": {
+    "audit_trained_cascade_streaming.py": "c83bfb964028e6158930991045595e35ae68041beb78ff59b3f1a20cf8b2af2b",
+    "causal_separator.py": "c106447688f3442eb81f9b506aa4d8460f8a2495f9909e0f0f1380680a2980a7",
+    "deadline_replay.py": "d190711063e4ad31560fea97e89fa70339737486c6ca3822afd79e093a2408f0",
+    "digital_replay.py": "cc14a79d3451c7aeba0507794fa42ae93e0af9081980122d146d4396f8fedd03",
+    "n1_n2_poc.py": "23ac863543c5caca3f1478f35cbea32085d76ceae4a368e01ba638bb6b11e00c",
+    "on_demand_curriculum.py": "ee618aaa4c01fba4e3b1a8aea10d28bafffbf23639189085d1e2ad40c2c0546e",
+    "subband.py": "ee5d9831cf5405faff2e496ce646840f212aa30c3f5da55c529c3bdd91456002",
+    "traced_available_hops.py": "a46597581a74da9aa04d945e124691ffc2cc28614c9c5e212389fd039b26060e",
+    "traced_hop.py": "2109c7d7bbd74485c23ac023ac022b2b7c50ad358e50877a3a7ad50195659793"
+  },
+  "params": 164172,
+  "private_input_preflight_sha256": "af277c929b070c132f55a9410308202d1c387194fa1ad2b5911055a246920df7",
+  "private_metadata_receipt_sha256": "b57a0e39860fe48526be2d28454b3357b8ce156adc4f6ee315dc9c0f0451a2c8",
+  "renderer": {
+    "core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+    "dll": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+  },
+  "scope": "verified actual checkpoint metadata and source-only actual train fixture; no trained forward/timing, no inference, no learned quality claim",
+  "source_index_sha256": [
+    "8c52f2c02ffc2ae02ab10c93d0e76d0eed05e9b9cb656158b437d2061eafa921",
+    "5ea504bfb4d9b313ead529e52005b7ee96d8a9d8f1120c44bfe92c74e0e1551d",
+    "4e834feb799a0a77b43609820c694ed065ccfa9de537618fdbf89cf4be844265",
+    "1d636f53f06612a820333600178b50cd20295370e1a31e73cf897cd4d63c9984",
+    "019ac5e8dafea611f7f4973025f127c2d1afe7171cabe282bb4fbd444fd6cc17"
+  ]
+}

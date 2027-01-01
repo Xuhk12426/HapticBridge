@@ -651,3 +651,19 @@ source trials. Stage 0 scoped PASS unchanged.
 - N1 original run continues beyond +300 updates. Evaluation and
   next mixed-recording exposure infrastructure independently checked;
   no new model deployed or production training.
+
+## 2027-01-01 08:31 Pacific — N1 +400 actual learning curve
+- Original matched N1+400: 1289/2713 strict,351/1196 quiet,
+  188/271 onsets; dialogue1.384dB. Regressed from +200 on physical
+  retention, still fails joint gate. Preserve evaluated checkpoints,
+  continue original +600, then distinct expanded mixed-recording deck.
+- Independent new music nuisance baseline actual 33 positive/36
+  components; VCTK 34/35; Commons physical 30 original creators,23
+  active/20 quiet-supported. No candidate scoring on these extensions.
+- N2 +200 independent audit confirms physical degradation across all
+  measured level/gain bins despite aggregate loss improvement. Separate
+  train-only native level/occupancy census helper tested six real
+  sources and guarded exact fast decode parity; full actual census
+  pending CPU availability after ongoing learning. No arbitrary gain.
+- New synchronized motor physical source valid selective acquisition,
+  one mechanism, relative-only supervision. N3 still NO-GO.

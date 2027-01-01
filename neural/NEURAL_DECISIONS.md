@@ -425,3 +425,45 @@ frequency-specific controls remain, strong source-specific direction
 and transient intervals constrain only where supported. No safe
 cross-mechanism result, no new N3 optimizer, no weakening of existing
 renderer or production thresholds.
+
+### Additional +400 checkpoint independent comparison
+
+Only ten more native LibriSpeech draws in +201–400, so cumulative
+22/1,236 available Libri utterances after 400 updates, despite all
+310 original speech sampling families visited. 335 speech index
+records and 375 effect records, 100 music draws but25 records.
+Training mean acoustic losses modestly improved, while retention
+and the median speech component metric regressed. Actual native
+LibriSpeech pooled output improved mainly because of one loud case;
+other speech energy worsened despite lower waveform error. Physical
+losses span every measured scored RMS stratum, largest near -45 to
+-35dBFS, not one isolated threshold crossing.
+
+Before +600 results, predeclare the comparison of exact checkpoint
+vectors: pooled and macro strict/quiet, onset and direction where
+supported, speech pooled and component median, unsupported/silent
+output, invalid/missing and nuisance-positive blocks. No scalar loss
+ranking as overall quality. If +600 meets all gates or actually
+Pareto-improves, preserve and prefer it. If neither is overall
+qualified or dominates, retain each exact state, designating +200
+the physical-retention specialist for the predeclared mixed-deck
+follow-up rather than asserting a qualified winner; +400/+600
+diagnostic alternatives and rollback. Only the preselected
+checkpoint is scored against the independent supplemental panels;
+do not use those results to select another checkpoint.
+
+N2 paired clean-input diagnosis shows music benefit dominates the
+equal-role acoustic mean despite strict retention collapse across
+every level/gain bin. Median actual digital energy ratio of 82
+supported examples .9797→.1778; five became silent. At +400,
+compare exact stored original baseline/+200/+400 on all existing
+gates. If severe physical collapse persists, a research branch
+can restore the exact evaluated original N2 ancestor/Adam baseline
+with its actual verified receipt rather than pretend the latest
+state is a good parent. Retain rejected diagnostic states; do not
+fabricate a positive evaluated-parent receipt. Broader mixed-deck
+recording exposure is useful but cannot establish correction to
+the observed ~17dB role-level gap by itself. Actual train-only
+source level/occupancy census supports a symmetric strata schedule
+if representative common support is present; no role-specific
+gain or arbitrary boosts, no new per-example veto.
