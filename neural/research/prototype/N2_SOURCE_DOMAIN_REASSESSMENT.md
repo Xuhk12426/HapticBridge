@@ -151,3 +151,48 @@ augmentation or stereo-safe anti-shortcut methods, and does not
 establish neural learning failure (zero updates). Investigate legitimate
 bulk stereo effect sources and whether domain format is causally
 relevant rather than merely correlated.
+
+### Bulk source access reassessment (13:42 Pacific)
+The creator-owned [Nox Essentials](https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound)
+explicitly states CC0 original recordings, 1,644 effects and one
+988 MB ZIP. Published inventory includes 23 stereo Iceland water flows,
+14 stereo São Miguel flows, 18 mostly stereo nature loops and
+161 mostly mono vehicle sounds, plus mono footsteps/voices and
+electromagnetic recordings. No music category. One creator and strongly
+correlated environmental mechanisms limit independent support. Official
+free access page and actual link were verified without donation/login.
+Both a normal browser download request and the site's explicit
+alternate-download option timed out waiting for the archive; no file
+appeared in the workspace, so zero bytes are counted. No further
+retry or access workaround. A legitimate user-supplied original
+archive remains an option only if needed; do not count as acquired.
+
+The stronger household binaural dataset's official OSF API node
+xbvw2 points to license 60bf992258510b0009a5a9a6, explicitly
+CC BY-NC 4.0; paper CC BY 4.0 does not clear data. Sonniss explicitly
+excludes ML in its [GDC bundle license](https://sonniss.com/gdc-bundle-license/).
+Neither is an eligible commercial-oriented training source here.
+
+[FoleySet official Zenodo](https://zenodo.org/records/20735877) metadata
+lists FoleySet.zip 2,155,111,130 bytes, MD5
+`9eb1b8230abf6741b9daa92fbd118cc5` and collection CC BY 4.0.
+[Official metadata CSV](https://github.com/WangSun725/FoleySet-A-Multi-Level-Human-Annotated-Foley-Sound-Dataset/blob/main/metadata/foleyset_metadata.csv)
+SHA256 `5f8b58884a9eea57b7e104ec3b94c68b0abd48b2005aaa29ef2b91ac43407495`
+actually verified; [paper](https://arxiv.org/abs/2606.25980) describes
+CC0 original Freesound recordings, manual exclusion of instruments/loops,
+but distributed audio is mono and normalized to −23 LUFS.
+One music-tagged original (705509) remains unresolved. No bulk audio
+retrieved. 6,800 non-Human train rows/3,678 original IDs/1,284 uploader
+aliases; 2,584 rows/1,340 IDs/877 aliases after current-train identifier
+and uploader, active development/reserve and FoleySet val/test uploader
+exclusion. These are metadata-only upper bounds requiring historical
+DnR/quarantine joins and original rights/level/format validation if a
+future distinct hypothesis warrants acquisition. Normalized archive
+cannot establish native level, quiet fidelity, or stereo reinforcement.
+
+Native stereo imbalance is correlation, not established N2 classifier
+causality. A stereo-preserving conditional sensitivity test (swap
+channels and compare against swapped clean target; or controlled
+mid/side attenuation with its own transformed renderer reference)
+could distinguish role bias from legitimate spatial dependence if
+the current learning evidence supports a new intervention.

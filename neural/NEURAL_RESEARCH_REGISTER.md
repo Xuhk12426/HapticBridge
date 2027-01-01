@@ -588,3 +588,15 @@ Reject blanket mono replacement; no model fit, no inference about
 causal domain shortcut. [Actual stereo fidelity preflight](research/prototype/N2_SOURCE_DOMAIN_REASSESSMENT.md).
 N1 broad train-only conditional response diagnostic running separately
 on a frozen 80-pair plan and three exact checkpoints.
+
+**13:42 PT bulk stereo and N3 source review:** official Nox CC0 bulk
+archive confirmed but both normal and supported alternate browser
+transfer timed out without verified bytes. FoleySet original-ID
+metadata verified, native sources not acquired (distributed mono
+normalization and unresolved music). MPI-10 actual DOI metadata CC0,
+paired tool/finger acceleration and acoustic contact recordings across
+10 surfaces/3 tools; publisher HTTP403 explicit verification, no mirror,
+zero data. [MPI-10 access and method](research/prototype/n3_cross_source/MPI10_SUPERVISION_ACCESS.md).
+These are supplementary source-access findings, no inference about
+model capacity and no new POC gate pass. Existing broad N1 conditional
+run continues without interruption.
