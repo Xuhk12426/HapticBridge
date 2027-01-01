@@ -423,3 +423,31 @@ from Cluster Haptic Texture Dataset (official author-hosted Apache-2.0
 metadata, lab sliding contact, nonspatial machine-noise reference
 channel), contingent on actual access, timing, and unchanged native
 renderer reachability; no unverified controller target or model update.
+
+**11:50 PT H5 prospective confound finding and N3 actual native reachability:**
+all eight exact matched training indexes have groups DX85 FX719 MX20,
+zero shared constituent corpus across roles, zero mixed-role groups.
+Original proposed 48 DX/48 FX linear local frozen role probe could
+perfectly predict collection identity; even historically actual DnR
+speech crops cover 157 scenes, FX 15 scenes, zero shared. The independent
+review rejected spending real decode/fit on an ambiguous semantic
+diagnosis. This is a concrete data-design limitation and hypothesis,
+not proof the model actually learned source corpus instead of semantics.
+Selective original FSD50K speech candidate metadata screened against
+exact original licenses/pinned per-record WAV identity, all known
+heldout family groups and historical quarantine. A bounded paired
+same-uploader and broader same-corpus diagnostic is under review;
+evaluation must remain family-disjoint and weak-label/source-mic/session
+confounds acknowledged. No test access, no optimizer update.
+
+Cluster author-hosted paired nonmusic source reachable: five actual
+development trials (wood twice, HDPE, steel, nylon), 25 exact pinned
+members. Native unchanged reference plus continuous-observer identity
+all 15/15 PCM exact, Core runtime confirmed actual TPA. Clean 1/2442
+active (single 1-LSB outside movement), 0/2144 nominal contact; raw
+main113/2442,92/2144 nominal; machine reference13/2442,13/2144 nominal.
+No improvement or native usable clean target on this panel. Sensor
+clock and microphone separation details constrain interpretation.
+Independent reviewer reproduces summary; discontinue fixed native
+approach and pursue materially distinct, legitimately paired
+outcome/authored targets. [Actual source and result](research/prototype/n3_cluster/CLUSTER_NATIVE_RESULT.md).

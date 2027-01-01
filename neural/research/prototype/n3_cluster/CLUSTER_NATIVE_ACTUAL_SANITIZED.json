@@ -1,0 +1,458 @@
+{
+  "schema": 1,
+  "disposition": "NO-GO for native-level clean Cluster sensor-proxy supervision in current unchanged renderer; conditional auxiliary-only if independently justified for relative sensor/texture association. This bounded falsifier does not prove broader N3 infeasibility. No model fit.",
+  "primary_article": "https://doi.org/10.1038/s41597-026-06760-z",
+  "dataset_doi": "https://doi.org/10.6084/m9.figshare.29438288",
+  "publisher_dataset": "https://huggingface.co/datasets/tamago117/cluster-haptic-texture-dataset",
+  "publisher_revision": "b7c2fb70ed2d68219389478660f35c2cd49c69fb",
+  "license": "Apache-2.0 for linked publisher HF data. Figshare license field null; article CC BY-NC-ND 4.0 not data license.",
+  "attribution": "Michikuni Eguchi, Tomohiro Hayase, Yuichi Hiroi, Takefumi Hiraki, 2026 Cluster Haptic Texture Dataset.",
+  "source_archive_sha256": "58cb602b9c21a5975b096b6175ed99a7dd30e1677349b161626eb6a7b66f5a26",
+  "source_original_payload_files": 25,
+  "source_original_payload_bytes": 2263792,
+  "source_archive_bytes": 2310989,
+  "script_sha256": "e1016311e36f3c5c60c35913464126a24058d7dda486ad4b81adff215fca37ed",
+  "private_result_sha256": "0b89ef26ce7da0bc70d72bc20abbdd68aa032dc6bbd9d918ef6b86ce2f22b0c5",
+  "independent_review": "GO for bounded native digital reachability only, not tactile target or model qualification.",
+  "trace_core_verified": true,
+  "trace_verified_commands_count": 3,
+  "actual_streams": 15,
+  "identity_equal": 15,
+  "pins": {
+    "NeuralLab.dll_direct": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+    "NeuralLab.deps.json_direct": "f3954c73865757ed0387fa8090a059fb267b3bf2f0d33ff13b5667ae4376b6d5",
+    "NeuralLab.runtimeconfig.json_direct": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f",
+    "HapticBridge.Core.dll_direct": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+    "NeuralN3Lab.dll_continuous": "e47754d188f2e802e30fd60e31aeda5b63d2650515aac72d3b46899e5e1188e4",
+    "HapticBridge.Core.dll_continuous": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+    "NeuralN3Lab.deps.json_continuous": "b5040aa6dedf655e907c1f559b873150d4f6907194984973cc273de4e5465aac",
+    "NeuralN3Lab.runtimeconfig.json_continuous": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f",
+    "static.json": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+  },
+  "metadata_pins": {
+    "first-trial-expected.json": "aa8608f183e182023b2a4d1330fe685a8d9865e625c6f3b78280e546925bd081",
+    "higher-condition-expected.json": "a91ab99c09e762ff68dcfdf2e5a715f45deea61b99624737c5a5b9f72bc84d17",
+    "prospective_panel.json": "055aedf4552725989858ee128e7da9bc968fee0e13caa81dec1281725df2c07d",
+    "prospective_higher_condition.json": "e7a88026f4e4022688bef8541863c2767293ee422235608c1aeb9bf38fed984d"
+  },
+  "dependencies": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "pyarrow": "25.0.1",
+    "resampler": "scipy.signal.resample_poly(up=160,down=147,window=(kaiser,5.0),padtype=constant)",
+    "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe": "ffprobe version 7.1.6-0+deb13u1 Copyright (c) 2007-2026 the FFmpeg developers"
+  },
+  "aggregate": {
+    "official_noise_cancelled_mono": {
+      "total_hops": 2442,
+      "digital_active_hops": 1,
+      "quiet_input_hops": 733,
+      "quiet_input_hops_with_output": 1,
+      "nominal_motion_contact_hops": 2144,
+      "nominal_motion_contact_with_output": 0,
+      "nominal_motion_contact_quiet_hops": 726,
+      "nominal_motion_contact_quiet_with_output": 0,
+      "observer_any_nonzero_level_hops": 2442,
+      "max_output_peak_lsb": 1,
+      "identity_equal_direct": 5
+    },
+    "raw_main_mic": {
+      "total_hops": 2442,
+      "digital_active_hops": 113,
+      "quiet_input_hops": 2428,
+      "quiet_input_hops_with_output": 109,
+      "nominal_motion_contact_hops": 2144,
+      "nominal_motion_contact_with_output": 92,
+      "nominal_motion_contact_quiet_hops": 2130,
+      "nominal_motion_contact_quiet_with_output": 88,
+      "observer_any_nonzero_level_hops": 2442,
+      "max_output_peak_lsb": 50,
+      "identity_equal_direct": 5
+    },
+    "raw_machine_noise_reference": {
+      "total_hops": 2442,
+      "digital_active_hops": 13,
+      "quiet_input_hops": 2436,
+      "quiet_input_hops_with_output": 13,
+      "nominal_motion_contact_hops": 2144,
+      "nominal_motion_contact_with_output": 13,
+      "nominal_motion_contact_quiet_hops": 2139,
+      "nominal_motion_contact_quiet_with_output": 13,
+      "observer_any_nonzero_level_hops": 2442,
+      "max_output_peak_lsb": 36,
+      "identity_equal_direct": 5
+    }
+  },
+  "trials": [
+    {
+      "trial": "0_0_20_500_0",
+      "nominal_motion_contact_duration_s": 4.55975,
+      "streams": [
+        {
+          "role": "official_noise_cancelled_mono",
+          "original_frames": 216395,
+          "original_level": {
+            "rms": 0.00016397733614839644,
+            "peak": 0.002288818359375
+          },
+          "resampled_frames": 235532,
+          "complete_input_frames": 235440,
+          "truncated_tail_frames": 92,
+          "total_hops": 981,
+          "digital_active_hops": 0,
+          "quiet_input_hops": 1,
+          "quiet_input_hops_with_output": 0,
+          "nominal_motion_contact_hops": 912,
+          "nominal_motion_contact_with_output": 0,
+          "nominal_motion_contact_quiet_hops": 1,
+          "nominal_motion_contact_quiet_with_output": 0,
+          "observer_any_nonzero_level_hops": 981,
+          "output_peak_lsb": 0,
+          "identity_equal_direct": true
+        },
+        {
+          "role": "raw_main_mic",
+          "original_frames": 216395,
+          "original_level": {
+            "rms": 0.0032013055925035143,
+            "peak": 0.014892578125
+          },
+          "resampled_frames": 235532,
+          "complete_input_frames": 235440,
+          "truncated_tail_frames": 92,
+          "total_hops": 981,
+          "digital_active_hops": 14,
+          "quiet_input_hops": 981,
+          "quiet_input_hops_with_output": 14,
+          "nominal_motion_contact_hops": 912,
+          "nominal_motion_contact_with_output": 0,
+          "nominal_motion_contact_quiet_hops": 912,
+          "nominal_motion_contact_quiet_with_output": 0,
+          "observer_any_nonzero_level_hops": 981,
+          "output_peak_lsb": 42,
+          "identity_equal_direct": true
+        },
+        {
+          "role": "raw_machine_noise_reference",
+          "original_frames": 216395,
+          "original_level": {
+            "rms": 0.0028089192693406635,
+            "peak": 0.0145263671875
+          },
+          "resampled_frames": 235532,
+          "complete_input_frames": 235440,
+          "truncated_tail_frames": 92,
+          "total_hops": 981,
+          "digital_active_hops": 0,
+          "quiet_input_hops": 980,
+          "quiet_input_hops_with_output": 0,
+          "nominal_motion_contact_hops": 912,
+          "nominal_motion_contact_with_output": 0,
+          "nominal_motion_contact_quiet_hops": 911,
+          "nominal_motion_contact_quiet_with_output": 0,
+          "observer_any_nonzero_level_hops": 981,
+          "output_peak_lsb": 0,
+          "identity_equal_direct": true
+        }
+      ]
+    },
+    {
+      "trial": "0_0_60_1000_0",
+      "nominal_motion_contact_duration_s": 1.540418,
+      "streams": [
+        {
+          "role": "official_noise_cancelled_mono",
+          "original_frames": 83877,
+          "original_level": {
+            "rms": 0.0004872170829556695,
+            "peak": 0.012481689453125
+          },
+          "resampled_frames": 91295,
+          "complete_input_frames": 91200,
+          "truncated_tail_frames": 95,
+          "total_hops": 380,
+          "digital_active_hops": 1,
+          "quiet_input_hops": 300,
+          "quiet_input_hops_with_output": 1,
+          "nominal_motion_contact_hops": 308,
+          "nominal_motion_contact_with_output": 0,
+          "nominal_motion_contact_quiet_hops": 296,
+          "nominal_motion_contact_quiet_with_output": 0,
+          "observer_any_nonzero_level_hops": 380,
+          "output_peak_lsb": 1,
+          "identity_equal_direct": true
+        },
+        {
+          "role": "raw_main_mic",
+          "original_frames": 83877,
+          "original_level": {
+            "rms": 0.0038641081212619746,
+            "peak": 0.016448974609375
+          },
+          "resampled_frames": 91295,
+          "complete_input_frames": 91200,
+          "truncated_tail_frames": 95,
+          "total_hops": 380,
+          "digital_active_hops": 0,
+          "quiet_input_hops": 380,
+          "quiet_input_hops_with_output": 0,
+          "nominal_motion_contact_hops": 308,
+          "nominal_motion_contact_with_output": 0,
+          "nominal_motion_contact_quiet_hops": 308,
+          "nominal_motion_contact_quiet_with_output": 0,
+          "observer_any_nonzero_level_hops": 380,
+          "output_peak_lsb": 0,
+          "identity_equal_direct": true
+        },
+        {
+          "role": "raw_machine_noise_reference",
+          "original_frames": 83877,
+          "original_level": {
+            "rms": 0.0028723103826660606,
+            "peak": 0.011810302734375
+          },
+          "resampled_frames": 91295,
+          "complete_input_frames": 91200,
+          "truncated_tail_frames": 95,
+          "total_hops": 380,
+          "digital_active_hops": 0,
+          "quiet_input_hops": 380,
+          "quiet_input_hops_with_output": 0,
+          "nominal_motion_contact_hops": 308,
+          "nominal_motion_contact_with_output": 0,
+          "nominal_motion_contact_quiet_hops": 308,
+          "nominal_motion_contact_quiet_with_output": 0,
+          "observer_any_nonzero_level_hops": 380,
+          "output_peak_lsb": 0,
+          "identity_equal_direct": true
+        }
+      ]
+    },
+    {
+      "trial": "49_0_60_1000_0",
+      "nominal_motion_contact_duration_s": 1.5382900000000002,
+      "streams": [
+        {
+          "role": "official_noise_cancelled_mono",
+          "original_frames": 79281,
+          "original_level": {
+            "rms": 0.0003893545765006361,
+            "peak": 0.001861572265625
+          },
+          "resampled_frames": 86293,
+          "complete_input_frames": 86160,
+          "truncated_tail_frames": 133,
+          "total_hops": 359,
+          "digital_active_hops": 0,
+          "quiet_input_hops": 302,
+          "quiet_input_hops_with_output": 0,
+          "nominal_motion_contact_hops": 308,
+          "nominal_motion_contact_with_output": 0,
+          "nominal_motion_contact_quiet_hops": 302,
+          "nominal_motion_contact_quiet_with_output": 0,
+          "observer_any_nonzero_level_hops": 359,
+          "output_peak_lsb": 0,
+          "identity_equal_direct": true
+        },
+        {
+          "role": "raw_main_mic",
+          "original_frames": 79281,
+          "original_level": {
+            "rms": 0.003977942142399638,
+            "peak": 0.017059326171875
+          },
+          "resampled_frames": 86293,
+          "complete_input_frames": 86160,
+          "truncated_tail_frames": 133,
+          "total_hops": 359,
+          "digital_active_hops": 1,
+          "quiet_input_hops": 359,
+          "quiet_input_hops_with_output": 1,
+          "nominal_motion_contact_hops": 308,
+          "nominal_motion_contact_with_output": 0,
+          "nominal_motion_contact_quiet_hops": 308,
+          "nominal_motion_contact_quiet_with_output": 0,
+          "observer_any_nonzero_level_hops": 359,
+          "output_peak_lsb": 31,
+          "identity_equal_direct": true
+        },
+        {
+          "role": "raw_machine_noise_reference",
+          "original_frames": 79281,
+          "original_level": {
+            "rms": 0.0027479950446879266,
+            "peak": 0.0111083984375
+          },
+          "resampled_frames": 86293,
+          "complete_input_frames": 86160,
+          "truncated_tail_frames": 133,
+          "total_hops": 359,
+          "digital_active_hops": 0,
+          "quiet_input_hops": 359,
+          "quiet_input_hops_with_output": 0,
+          "nominal_motion_contact_hops": 308,
+          "nominal_motion_contact_with_output": 0,
+          "nominal_motion_contact_quiet_hops": 308,
+          "nominal_motion_contact_quiet_with_output": 0,
+          "observer_any_nonzero_level_hops": 359,
+          "output_peak_lsb": 0,
+          "identity_equal_direct": true
+        }
+      ]
+    },
+    {
+      "trial": "65_0_60_1000_0",
+      "nominal_motion_contact_duration_s": 1.550642,
+      "streams": [
+        {
+          "role": "official_noise_cancelled_mono",
+          "original_frames": 79664,
+          "original_level": {
+            "rms": 0.00029175408249730486,
+            "peak": 0.006500244140625
+          },
+          "resampled_frames": 86710,
+          "complete_input_frames": 86640,
+          "truncated_tail_frames": 70,
+          "total_hops": 361,
+          "digital_active_hops": 0,
+          "quiet_input_hops": 115,
+          "quiet_input_hops_with_output": 0,
+          "nominal_motion_contact_hops": 310,
+          "nominal_motion_contact_with_output": 0,
+          "nominal_motion_contact_quiet_hops": 115,
+          "nominal_motion_contact_quiet_with_output": 0,
+          "observer_any_nonzero_level_hops": 361,
+          "output_peak_lsb": 0,
+          "identity_equal_direct": true
+        },
+        {
+          "role": "raw_main_mic",
+          "original_frames": 79664,
+          "original_level": {
+            "rms": 0.0075186333360116675,
+            "peak": 0.028778076171875
+          },
+          "resampled_frames": 86710,
+          "complete_input_frames": 86640,
+          "truncated_tail_frames": 70,
+          "total_hops": 361,
+          "digital_active_hops": 57,
+          "quiet_input_hops": 347,
+          "quiet_input_hops_with_output": 53,
+          "nominal_motion_contact_hops": 310,
+          "nominal_motion_contact_with_output": 53,
+          "nominal_motion_contact_quiet_hops": 296,
+          "nominal_motion_contact_quiet_with_output": 49,
+          "observer_any_nonzero_level_hops": 361,
+          "output_peak_lsb": 50,
+          "identity_equal_direct": true
+        },
+        {
+          "role": "raw_machine_noise_reference",
+          "original_frames": 79664,
+          "original_level": {
+            "rms": 0.006094713217062075,
+            "peak": 0.02117919921875
+          },
+          "resampled_frames": 86710,
+          "complete_input_frames": 86640,
+          "truncated_tail_frames": 70,
+          "total_hops": 361,
+          "digital_active_hops": 13,
+          "quiet_input_hops": 357,
+          "quiet_input_hops_with_output": 13,
+          "nominal_motion_contact_hops": 310,
+          "nominal_motion_contact_with_output": 13,
+          "nominal_motion_contact_quiet_hops": 306,
+          "nominal_motion_contact_quiet_with_output": 13,
+          "observer_any_nonzero_level_hops": 361,
+          "output_peak_lsb": 36,
+          "identity_equal_direct": true
+        }
+      ]
+    },
+    {
+      "trial": "113_0_60_1000_0",
+      "nominal_motion_contact_duration_s": 1.529782,
+      "streams": [
+        {
+          "role": "official_noise_cancelled_mono",
+          "original_frames": 79664,
+          "original_level": {
+            "rms": 0.00021268795750330107,
+            "peak": 0.008148193359375
+          },
+          "resampled_frames": 86710,
+          "complete_input_frames": 86640,
+          "truncated_tail_frames": 70,
+          "total_hops": 361,
+          "digital_active_hops": 0,
+          "quiet_input_hops": 15,
+          "quiet_input_hops_with_output": 0,
+          "nominal_motion_contact_hops": 306,
+          "nominal_motion_contact_with_output": 0,
+          "nominal_motion_contact_quiet_hops": 12,
+          "nominal_motion_contact_quiet_with_output": 0,
+          "observer_any_nonzero_level_hops": 361,
+          "output_peak_lsb": 0,
+          "identity_equal_direct": true
+        },
+        {
+          "role": "raw_main_mic",
+          "original_frames": 79664,
+          "original_level": {
+            "rms": 0.004408787144395079,
+            "peak": 0.0206298828125
+          },
+          "resampled_frames": 86710,
+          "complete_input_frames": 86640,
+          "truncated_tail_frames": 70,
+          "total_hops": 361,
+          "digital_active_hops": 41,
+          "quiet_input_hops": 361,
+          "quiet_input_hops_with_output": 41,
+          "nominal_motion_contact_hops": 306,
+          "nominal_motion_contact_with_output": 39,
+          "nominal_motion_contact_quiet_hops": 306,
+          "nominal_motion_contact_quiet_with_output": 39,
+          "observer_any_nonzero_level_hops": 361,
+          "output_peak_lsb": 42,
+          "identity_equal_direct": true
+        },
+        {
+          "role": "raw_machine_noise_reference",
+          "original_frames": 79664,
+          "original_level": {
+            "rms": 0.0024483781765965947,
+            "peak": 0.011383056640625
+          },
+          "resampled_frames": 86710,
+          "complete_input_frames": 86640,
+          "truncated_tail_frames": 70,
+          "total_hops": 361,
+          "digital_active_hops": 0,
+          "quiet_input_hops": 360,
+          "quiet_input_hops_with_output": 0,
+          "nominal_motion_contact_hops": 306,
+          "nominal_motion_contact_with_output": 0,
+          "nominal_motion_contact_quiet_hops": 306,
+          "nominal_motion_contact_quiet_with_output": 0,
+          "observer_any_nonzero_level_hops": 361,
+          "output_peak_lsb": 0,
+          "identity_equal_direct": true
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Five predeclared development trials from four material groups and one apparatus; challenge sealed, not independent heldout qualification.",
+    "Official audio cleaned by publisher NLMS; suppression can remove real physical texture along with machine noise. Raw main contains machine noise; designated machine reference is a nuisance proxy, not guaranteed nuisance-only (possible friction/structure leakage). No stereo location claims.",
+    "Timestamp-relative contact envelope includes possible stationary intervals; no precise audio/accel alignment, no g/N-to-actuator conversion.",
+    "Digital output nonzero is not human perception. Clean one active output hop at 1LSB lies outside nominal motion/contact envelope.",
+    "Native conversion 44.1\u219248kHz fixed resample_poly Kaiser 5 and constant boundary, no gain or hop padding, nearest PCM16, truncate incomplete 240-frame hop.",
+    "No model fit, production change, hardware provider validation, laptop, or challenge access.",
+    "Stop further Cluster acquisition/fitting without a novel, independently justified target and native-reachability hypothesis."
+  ]
+}

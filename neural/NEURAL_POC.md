@@ -857,3 +857,26 @@ potential complementary airborne-audio/acceleration source; actual
 rights, selective acquisition, alignment and native reachability remain
 to be demonstrated. N1, N2 and N3 production gates remain NO-GO; no
 held-out DnR panel files were read or added in this milestone.
+
+## 11:50 Pacific — source-corpus confound and actual N3 paired-data test
+
+Across all eight frozen expanded training indexes, 85 speech, 719
+physical and 20 music conservative groups have **zero common constituent
+corpora between roles**. The preplanned frozen-feature probe would
+conflate learned bank/recording identity with acoustic role. Independent
+review stops it before real decode, not after a misleading score. An
+eligible same-Freesound-corpus paired speech/effect metadata selection is
+being reviewed against current and historical family/holdout exclusions;
+no role-probe fitting or new training yet. Corpus identity could be
+a shortcut, not established causation or proof of architecture failure.
+
+Cluster cohort: five actual paired development trials across four
+materials, 25 source files hash-verified, 2,263,792 bytes. Actual unchanged
+renderer 15/15 byte-exact identity comparisons. Cleaned input 1/2,442
+active hop (1 LSB) and zero during 2,144 nominal movement/contact hops;
+raw main 92 during nominal contact and machine reference 13. Independent
+reaggregation confirms. No native-level clean support for this tested
+route, no calibrated controller target, no artificial amplification,
+no more same-policy trials. The dataset remains conditional auxiliary
+physical evidence, not a demonstrated N3 training or general infeasibility
+result. [Actual result](research/prototype/n3_cluster/CLUSTER_NATIVE_RESULT.md).
