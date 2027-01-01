@@ -1,0 +1,137 @@
+{
+  "scope": "supplementary train-only, frozen LOC dev unchanged",
+  "metadata_sha256": "500b91d53860af06550fa0f79ac681623dd066a1c0773351ac5f263e1e3e1e3a",
+  "plan_sha256": "52da33f8dbaaf3b8c6e84f25f7dca269c8e5b4b3e9ea292bfe41955cb7e1e75d",
+  "records": [
+    {
+      "id": "commons:128193099",
+      "role": "music",
+      "family": "commons:dolphinana",
+      "families": [
+        "creator:dolphinana"
+      ],
+      "split": "train",
+      "rights": "CC0 exact creator own work dedication; original composition using creator instrumentation or own guitar solo.",
+      "provenance": {
+        "collection": "Wikimedia Commons creator own work",
+        "page": "https://commons.wikimedia.org/wiki/File:Arpeggio_Dreamer.ogg",
+        "title": "File:Arpeggio Dreamer.ogg",
+        "artist_html": "<a href=\"//commons.wikimedia.org/wiki/User:Dolphinana\" title=\"User:Dolphinana\">dolphinana</a>",
+        "description": "A nice chiptune music made in LMMS.",
+        "publisher_sha1": "741e0bddb3c3fb541e69605723fdba2a366a4add",
+        "publisher_bytes": 6910571,
+        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Arpeggio_Dreamer.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "path": "commons-audio/commons-128193099.ogg",
+      "sha256": "3dd4396e62a54d8dce0127d68f1d3d851a6c5b0e8192da26ce8bc058bb74421d",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 15082752
+    },
+    {
+      "id": "commons:71387012",
+      "role": "music",
+      "family": "commons:mesostic",
+      "families": [
+        "creator:mesostic"
+      ],
+      "split": "train",
+      "rights": "CC0 exact creator own work dedication; original composition using creator instrumentation or own guitar solo.",
+      "provenance": {
+        "collection": "Wikimedia Commons creator own work",
+        "page": "https://commons.wikimedia.org/wiki/File:Careful_palindromes_(disquiet0344).ogg",
+        "title": "File:Careful palindromes (disquiet0344).ogg",
+        "artist_html": "<a href=\"//commons.wikimedia.org/wiki/User:Mesostic\" title=\"User:Mesostic\">Mesostic</a>",
+        "description": "Ambient synth piece in which every musical element is a pitch palindrome. I used it to experiment with some new softsynths I'd just bought - Korg Gadget. My first track for the disquiet junto...\nMore on this 344th weekly Disquiet Junto project (Careful Symmetries: The Assignment: Explore palindromes in musical form) at disquiet dot com.",
+        "publisher_sha1": "6404931564894a9d7ac57782b21a643d75f57222",
+        "publisher_bytes": 19188036,
+        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/11/Careful_palindromes_%28disquiet0344%29.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "path": "commons-audio/commons-71387012.ogg",
+      "sha256": "bc50a5a53b293b0e0f6b320e6e89a82dc9347b3cc9a1b5011d36684a42d47f51",
+      "sample_rate": 48000,
+      "channels": 2,
+      "samples": 26880000
+    },
+    {
+      "id": "commons:61736110",
+      "role": "music",
+      "family": "commons:mesostic",
+      "families": [
+        "creator:mesostic"
+      ],
+      "split": "train",
+      "rights": "CC0 exact creator own work dedication; original composition using creator instrumentation or own guitar solo.",
+      "provenance": {
+        "collection": "Wikimedia Commons creator own work",
+        "page": "https://commons.wikimedia.org/wiki/File:Friendly_Evil_Gangsta_Synth_Hip_Hop.ogg",
+        "title": "File:Friendly Evil Gangsta Synth Hip Hop.ogg",
+        "artist_html": "<a href=\"//commons.wikimedia.org/wiki/User:Mesostic\" title=\"User:Mesostic\">Mesostic</a>",
+        "description": "Another free instrumental by anonymous producer mesostic. At a slow tempo, and with dissonant synthy chords, this is the perfect track for a hardline rapper to spit out some lines to. Or maybe it would make a great quirky soundtrack to your next homespun film project.\n<p>The song was written in Ableton Live using Ableton core instruments and the U-He Diva soft synth on the lead line.\n</p>\nMesostic has also shared all stems here on Wikimedia for your remixing, extending and sampling delight.",
+        "publisher_sha1": "4927325282f73c64855042153cfd15bb0ccab976",
+        "publisher_bytes": 8987157,
+        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/10/Friendly_Evil_Gangsta_Synth_Hip_Hop.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "path": "commons-audio/commons-61736110.ogg",
+      "sha256": "0a85df3432989ac391808580c5bc22af28f956bf7c365bf5b963d79cd02ac457",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 16537536
+    },
+    {
+      "id": "commons:36670663",
+      "role": "music",
+      "family": "commons:kian-moretz",
+      "families": [
+        "creator:kian-moretz"
+      ],
+      "split": "train",
+      "rights": "CC0 exact creator own work dedication; original composition using creator instrumentation or own guitar solo.",
+      "provenance": {
+        "collection": "Wikimedia Commons creator own work",
+        "page": "https://commons.wikimedia.org/wiki/File:Thoughtness.ogg",
+        "title": "File:Thoughtness.ogg",
+        "artist_html": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Meecoder&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Meecoder (page does not exist)\">Kian Moretz</a>",
+        "description": "An example of a simple song created with the basic GarageBand instruments. This was made in GarageBand 10.0.3 without the extra sounds pack.",
+        "publisher_sha1": "eeb6576c9f1ec1667dabca85bb7a5dc385c773b1",
+        "publisher_bytes": 1148202,
+        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/89/Thoughtness.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "path": "commons-audio/commons-36670663.ogg",
+      "sha256": "f79dad2d56bc3be910d44724fde53dfb88be3d07315acb44aca70211a40cfe2c",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 2034432
+    },
+    {
+      "id": "commons:178580400",
+      "role": "music",
+      "family": "commons:leechfoot",
+      "families": [
+        "creator:leechfoot"
+      ],
+      "split": "train",
+      "rights": "CC0 exact creator own work dedication; original composition using creator instrumentation or own guitar solo.",
+      "provenance": {
+        "collection": "Wikimedia Commons creator own work",
+        "page": "https://commons.wikimedia.org/wiki/File:Wikipedia_guitar_solo.ogg",
+        "title": "File:Wikipedia guitar solo.ogg",
+        "artist_html": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Leechfoot&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Leechfoot (page does not exist)\">Leechfoot</a>",
+        "description": "Guitar solo in F# Minor",
+        "publisher_sha1": "1a97d0ee955dbb2173a781c67b2e301e05daf5d7",
+        "publisher_bytes": 558882,
+        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b6/Wikipedia_guitar_solo.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "path": "commons-audio/commons-178580400.ogg",
+      "sha256": "d6ff6cafd3025db2e2215b32e3e7e6411fa08a8d2e0fca7c3353b5a4a82523a5",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 1852416
+    }
+  ]
+}

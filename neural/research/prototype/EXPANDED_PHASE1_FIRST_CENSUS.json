@@ -1,0 +1,93 @@
+{
+  "scope": "frozen first expanded training/independent development snapshot; later additional data never enters same run",
+  "index_sha256": {
+    "effects.json": "5ea504bfb4d9b313ead529e52005b7ee96d8a9d8f1120c44bfe92c74e0e1551d",
+    "libri.json": "1d636f53f06612a820333600178b50cd20295370e1a31e73cf897cd4d63c9984",
+    "music.json": "019ac5e8dafea611f7f4973025f127c2d1afe7171cabe282bb4fbd444fd6cc17",
+    "dnr-speech.json": "8c52f2c02ffc2ae02ab10c93d0e76d0eed05e9b9cb656158b437d2061eafa921",
+    "legacy.json": "4e834feb799a0a77b43609820c694ed065ccfa9de537618fdbf89cf4be844265"
+  },
+  "census": {
+    "dev/effects": {
+      "records": 53,
+      "unique_compressed_assets": 53,
+      "declared_families": 53,
+      "sampling_family_components": 53,
+      "independent_connected_components": 53,
+      "original_nonduplicated_seconds": 421.94530612244904,
+      "native_stereo_records": 0
+    },
+    "dev/music": {
+      "records": 14,
+      "unique_compressed_assets": 14,
+      "declared_families": 35,
+      "sampling_family_components": 11,
+      "independent_connected_components": 11,
+      "original_nonduplicated_seconds": 1898.4639002267572,
+      "native_stereo_records": 13
+    },
+    "dev/speech": {
+      "records": 263,
+      "unique_compressed_assets": 242,
+      "declared_families": 92,
+      "sampling_family_components": 29,
+      "independent_connected_components": 8,
+      "original_nonduplicated_seconds": 1688.2244583333322,
+      "native_stereo_records": 0
+    },
+    "reserve/effects": {
+      "records": 6,
+      "unique_compressed_assets": 6,
+      "declared_families": 6,
+      "sampling_family_components": 6,
+      "independent_connected_components": 6,
+      "original_nonduplicated_seconds": 33.300125,
+      "native_stereo_records": 0
+    },
+    "reserve/music": {
+      "records": 1,
+      "unique_compressed_assets": 1,
+      "declared_families": 1,
+      "sampling_family_components": 1,
+      "independent_connected_components": 1,
+      "original_nonduplicated_seconds": 30.0,
+      "native_stereo_records": 1
+    },
+    "reserve/speech": {
+      "records": 6,
+      "unique_compressed_assets": 6,
+      "declared_families": 6,
+      "sampling_family_components": 6,
+      "independent_connected_components": 6,
+      "original_nonduplicated_seconds": 21.79566666666667,
+      "native_stereo_records": 0
+    },
+    "train/effects": {
+      "records": 564,
+      "unique_compressed_assets": 564,
+      "declared_families": 368,
+      "sampling_family_components": 368,
+      "independent_connected_components": 368,
+      "original_nonduplicated_seconds": 3803.584597505674,
+      "native_stereo_records": 16
+    },
+    "train/music": {
+      "records": 61,
+      "unique_compressed_assets": 61,
+      "declared_families": 91,
+      "sampling_family_components": 12,
+      "independent_connected_components": 12,
+      "original_nonduplicated_seconds": 12633.687460317455,
+      "native_stereo_records": 56
+    },
+    "train/speech": {
+      "records": 1651,
+      "unique_compressed_assets": 1401,
+      "declared_families": 646,
+      "sampling_family_components": 310,
+      "independent_connected_components": 87,
+      "original_nonduplicated_seconds": 10942.290083333328,
+      "native_stereo_records": 0
+    }
+  }
+}

@@ -267,3 +267,70 @@ fails. Keep all experimental paths inactive. [Evidence and limitations](research
 - Complementary UOttawa bearing data file listing verified, but authorized specific
   raw file retrieval failed; no training on unavailable material. See
   `research/N3_SYNCHRONIZED_PMA_SOURCE.md`.
+
+## N-029 — 2027-01-01 07:35 Pacific: data-driven continuation
+
+The maintainer explicitly authorized preliminary Phase 1/2 learning using
+substantially expanded eligible isolated/constituent sources while the
+official representative DnR gate is still blocked. This supersedes the
+previous overnight stop for preliminary work only; original representative
+Phase3, Stage2F, production thresholds and release restrictions remain.
+The verified previous checkpoint is eacb1e504bbab3da727d00781b8d7a2a62dc8310.
+No new narrow fixed-panel optimizer, range, capacity or PMA policy sweep.
+
+Independent assumption review found the old eager decoder, fixed 200ms
+score and tiny source exposure are insufficient to answer generalization.
+Use lazy indexed decoding, actual original recordings, family-balanced
+source decks with separate raw-asset leakage closure, frozen development
+identities, variable valid score/context and on-demand aligned stems.
+Prior 210 train sources/families, 1321.804s original audio were exact-hash
+recovered; all 13 historical development rows remain reserve, not fresh
+held-out. Prior sealed test stays untouched. Full LibriSpeech eligible
+utterances rather than one utterance per speaker; correct previously
+exposed 4 speaker identities to reserve. Official DnR nonmusic stems
+selective only, plus individually verified FSD and Meta nonmusic, genuinely
+public-domain music, independent aligned tactile supervision. ESC50's
+full noncommercial license is not treated as commercially eligible.
+
+## N-030 — 2027-01-01: variable-duration real-source ordinary Phase1
+
+Retain exact previous signed ordered-frequency N1 Head (ordinary720,
+SHA71f26da8aebdb044f33377169c723db3a3619c70afa9197a91a6fc16f57926f8)
+and Adam720 state (same LR .001) rather than initializing another
+correction branch. The verified numerical signed complex representation
+is retained; earlier q99 correction capacity findings preserved, not
+treated as learned advantage or widened further. N2 separately preserves
+original Adam200 (SHA5d5a113d643f207fc07573d7f4332dc8d29c78b31f7685fc36810db99e91ae0e).
+Different N1 vs N2 roles supervised correctly; N1 music is preserved
+non-dialogue, N2 rejects music. No N2 training on N1 residual until its
+clean-residual diagnostic is independently evaluated.
+
+Predeclared objective: existing scale-sensitive clean relative complex
+spectral and true WOLA waveform terms plus PCM20 and gradient clip5,
+computed at real variable-length score intervals; overlapping spectral
+windows weighted by score support, true context and bounded 511-sample
+lookahead. Ordinary Adam no per-example monotonic veto. Speech/effects
+balanced per update; music replay every fourth update for N1; source
+family decks rotate recordings, stage evaluation by fixed independent
+family and conservative leakage component, not individual update.
+Report actual duration/exposure, losses, model and optimizer lineage,
+retention, quiet support, nuisance attenuation, timing, direction,
+digital false positives and invalid PCM. Predeclare independent Phase1
+component gate: 90% strict physical and quiet block and family macro,
+15dB isolated nuisance attenuation, >=90% observed onset retention,
+directional preservation when supported, no invalid/missing cases;
+at least30 independent supported physical and nuisance families, including
+20 quiet-support physical families. These support requirements do not
+replace production or Phase3 official evaluation. If inadequate support,
+report scoped results and no phase promotion. Prior whole official
+frozen set remains 26/630 files, zero complete; no replacement of DnR.
+
+Actual initial implementation diagnostic used new LibriSpeech utterance and
+Meta Oculus forest recording, two variable score spans 0.83s/0.945s,
+exact prior WOLA parity0 difference, finite loss terms and nonzero
+gradient norm .425922. One actual discarded Adam721 update verified
+exact lineage, 3.09s two examples at two threads. This establishes
+pipeline execution, not learned generalization. Independent reviewer
+identified and corrected score-edge, leakage grouping and resume
+evaluation concerns. Subsequent actual expanded-bank learning, independent
+development and checkpoint curves determine continuation.

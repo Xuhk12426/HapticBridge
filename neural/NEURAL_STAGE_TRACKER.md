@@ -585,3 +585,25 @@ source trials. Stage 0 scoped PASS unchanged.
   nonmusic official stems, 88,911,903 bytes,24 partial scenes. Actual status
   604 missing (2,709,798,961 bytes), 0 complete. No audio decode or training.
   Representative and production gates remain NO-GO.
+
+## 2027-01-01 07:35 Pacific — data-driven continuation
+- Stage0 and prior verified engineering unchanged. Stage1 official
+  representative rights/acquisition remains blocked, but new explicit
+  maintainer authorization permits preliminary actual learning on
+  substantially expanded eligible sources. No production.
+- Stage2A/B: implementing actual scalable indexed acquisition and
+  on-demand variable-length generator, exact source-family separation,
+  actual aligned WOLA pipeline; previous code/results retained.
+- Stage2C Phase0: actual previous small-set learnability and causal
+  engineering retained, new generator and actual optimizer preflight
+  verified. Phase1: isolated recognition is active; source expansion
+  and independent development first, ordinary optimizer learning then
+  checkpoint-level actual renderer gates. Phase2 comparable-volume
+  separation only after Phase1 pass. Phase3 representative official
+  DnR remains blocked. Phase4 static stereo, Phase5 difficult stationary,
+  Phase6 moving, Phase7 consolidation not advanced.
+- Stage2D N3 separate actual source acquisition, calibrated physical and
+  human preference targets distinguished; no PMA repeat.
+- Stage2E/F integrated representative POC NO-GO, no model activation or
+  production preparation. Actual source and learning evidence will be
+  added as milestones complete.

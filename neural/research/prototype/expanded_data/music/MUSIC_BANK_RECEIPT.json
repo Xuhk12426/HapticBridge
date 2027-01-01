@@ -1,0 +1,2847 @@
+{
+  "scope": "supplementary preliminary train/dev source bank only, not official DnR representative qualification",
+  "selection_plan_sha256": "16e43b0e46a49de50f80a3c18738cbbad28f914f82c6af29362c38372398ad8d",
+  "audited_index_sha256": "ea671430cb301c6d0e87e02337c85e6e646c289a04f9ba18abe9643527263926",
+  "metadata_sha256": {
+    "jukebox_metadata.jsonl": "b20d4e92b1f45f310d758074969ae7c19b28d3fdf7f2ffbd7700316b408a1a62",
+    "jukebox_manifest.json": "5475b332b3208e2447b65ce672a8fedecde30366185457645e03123c68d4a813",
+    "fma_tracks.csv": "f73260fd112b8cd42bcd4f7c8918fc66b19d9d4c7b97f4faedce524b59e95d6b",
+    "fma_selected_metadata.json": "3f76ca270fd390b0cf9337526904cd1a65e93687dd2053a49c5594d3459356f4",
+    "dnr_reserved_artist_names.json": "f13af297e4a99216b05ce949b4a2fcb49c9f6c62f5b5a5a6b5af47dca0e1b882"
+  },
+  "counts": {
+    "selected": 81,
+    "fetched": 81,
+    "clean": 69,
+    "quarantined": 12,
+    "train": 55,
+    "dev": 14,
+    "train_seconds": 11238.536984126984,
+    "dev_seconds": 1898.4639002267575,
+    "train_primary_groups": 19,
+    "train_connected_clusters": 7,
+    "dev_connected_clusters": 11
+  },
+  "quarantined": [
+    "jukebox-118010",
+    "jukebox-121446",
+    "jukebox-121449",
+    "jukebox-121451",
+    "jukebox-127521",
+    "jukebox-128479",
+    "jukebox-128519",
+    "jukebox-245872",
+    "jukebox-421959",
+    "jukebox-422357",
+    "jukebox-422360",
+    "jukebox-424863"
+  ],
+  "records": [
+    {
+      "id": "fma-113945",
+      "role": "music",
+      "family": "fma:cc0-instrument-contest-2015",
+      "families": [
+        "fma:cc0-instrument-contest-2015",
+        "artist:thomas kyhn rovsing hjrnet"
+      ],
+      "split": "dev",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-113945/",
+        "source_url": "https://freemusicarchive.org/music/Thomas_Kyhn_Rovsing_Hjrnet/2015021275957958/Thomas_Kyhn_Rovsing_Hjrnet_-_Mens_plsen_koger_While_the_Sausage_Is_Cooking",
+        "title": "Mens pølsen koger (While the Sausage Is Cooking)",
+        "artist": "Thomas Kyhn Rovsing Hjørnet",
+        "genre": "Experimental Pop",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "8d05df936a29d377fa00ba9a52e75c443152b187adc5243d6aa327256d184be0",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "801016096d3aaed04fb92b67b80398d8",
+        "publisher_bytes": 241423,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-113945.mp3",
+      "path": "audio/fma-113945.mp3",
+      "sha256": "364e85cea64db2cec136d1cd70dd5841e50c9bf896e23ad7a437f579dc5f6ade",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 661295
+    },
+    {
+      "id": "fma-114562",
+      "role": "music",
+      "family": "fma:cc0-instrument-contest-2015",
+      "families": [
+        "fma:cc0-instrument-contest-2015",
+        "artist:szabi"
+      ],
+      "split": "dev",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-114562/",
+        "source_url": "https://freemusicarchive.org/music/szabi/2015021275957958/fame_for_orchestra_oboa_and_basson",
+        "title": "fame for orchestra oboa and basson",
+        "artist": "szabi",
+        "genre": "Experimental Pop",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "6111e6f052b5d3344f31693fd389eb74208279f9f3cfec38b9f36f384e63e1b7",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "59b896244b3261bb320485dba750863f",
+        "publisher_bytes": 242178,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-114562.mp3",
+      "path": "audio/fma-114562.mp3",
+      "sha256": "1c874d3ecbcc11ccbfaeee0a5901fece7a437ad6771bc0bd3a63f0ac57cae063",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 663599
+    },
+    {
+      "id": "fma-114772",
+      "role": "music",
+      "family": "fma:cc0-instrument-contest-2015",
+      "families": [
+        "fma:cc0-instrument-contest-2015",
+        "artist:szabi"
+      ],
+      "split": "dev",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-114772/",
+        "source_url": "https://freemusicarchive.org/music/szabi/2015021275957958/mania_1274",
+        "title": "mania",
+        "artist": "szabi",
+        "genre": "Experimental Pop",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "1553157593a09cc6c165ae5cc2eca0109c78b0c31ea28a26ba0d959dab6795cb",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "159520fa1f27c32b056abf48b41597bb",
+        "publisher_bytes": 242961,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-114772.mp3",
+      "path": "audio/fma-114772.mp3",
+      "sha256": "95a4d2c9490e5402dfa655d0b76523cdb362521bcb5d78437b1563fc32f23975",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 665903
+    },
+    {
+      "id": "fma-115249",
+      "role": "music",
+      "family": "fma:cc0-instrument-contest-2015",
+      "families": [
+        "fma:cc0-instrument-contest-2015",
+        "artist:flux without pause"
+      ],
+      "split": "dev",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-115249/",
+        "source_url": "https://freemusicarchive.org/music/Flux_Without_Pause/2015021275957958/dont_make_a_mark_leave_a_mark",
+        "title": "dont make a mark leave a mark",
+        "artist": "Flux Without Pause",
+        "genre": "Experimental Pop",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "59a447ae37d9acd3fd5c7db9bb46556fc3808f4324b60d01072503b851f68cb2",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "2f6ced5123d694040fd36bd54b4fbe67",
+        "publisher_bytes": 230502,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-115249.mp3",
+      "path": "audio/fma-115249.mp3",
+      "sha256": "d1316b4ebe49f403b75afd1717882fcf448648cc345ba5989448b31e0a0fc311",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 631343
+    },
+    {
+      "id": "fma-115687",
+      "role": "music",
+      "family": "fma:zaire",
+      "families": [
+        "fma:zaire",
+        "artist:zaire"
+      ],
+      "split": "train",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-115687/",
+        "source_url": "https://freemusicarchive.org/music/ZAIRE/zaire/SUPERMERCADO_TIBETANO",
+        "title": "SUPERMERCADO TIBETANO",
+        "artist": "ZAIRE",
+        "genre": "International | Electronic",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "812e1b15bfbd6f2cc51ff2d1c07229043f01e952307530c434f8eee4fa3ee9f6",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "809929ac3d6bb700068d35dd1b7622b6",
+        "publisher_bytes": 4682109,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-115687.mp3",
+      "path": "audio/fma-115687.mp3",
+      "sha256": "bd23adb43562cef3d465ebd7ed3c6deaf925b4a97515c3632c35631aa5c11cf0",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 12901295
+    },
+    {
+      "id": "fma-115766",
+      "role": "music",
+      "family": "fma:zoliborz",
+      "families": [
+        "fma:zoliborz",
+        "artist:zoliborz"
+      ],
+      "split": "train",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-115766/",
+        "source_url": "https://freemusicarchive.org/music/Zoliborz/Poincare_Conjecture/Zoliborz_-_Poincare_Conjecture_-_06_The_Call_of_the_Polar_Star",
+        "title": "The Call of the Polar Star",
+        "artist": "Zoliborz",
+        "genre": "Metal",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "943baa3162498ca8102591240a180728bcc8f899887caacc5660e169a136484a",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "1209e27b4cdbc947e4f15dae4c91577d",
+        "publisher_bytes": 4366275,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-115766.mp3",
+      "path": "audio/fma-115766.mp3",
+      "sha256": "eb37dbda852ecd32ef24130caf80196487110cc33fdb20684676892ae7158c53",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 12030383
+    },
+    {
+      "id": "fma-117105",
+      "role": "music",
+      "family": "fma:cc0-classical-contest-2015",
+      "families": [
+        "fma:cc0-classical-contest-2015",
+        "artist:tytia mina teremina"
+      ],
+      "split": "train",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-117105/",
+        "source_url": "https://freemusicarchive.org/music/Tytia_Mina_Teremina/2019090810542410/Rimsky_Champagne_Aeroplane_A_fantasia_on_the_Song_of_the_Indian_Guest_by_Rimsky-Korsakov",
+        "title": "Rimsky Champagne Aeroplane (A fantasia on the Song of the Indian Guest by Rimsky-Korsakov)",
+        "artist": "Tytia Mina Teremina",
+        "genre": "Contemporary Classical",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "1dbec6c1cd7cce218008ab8f7e7b250bc74eef652e283c502126fd9b8b74a813",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "a51bbe670a7e60eda7b2c8cb47d563ee",
+        "publisher_bytes": 3298452,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-117105.mp3",
+      "path": "audio/fma-117105.mp3",
+      "sha256": "14774163999dfdd75a69ef03433a536e65cd667bf9acc601e937094337164b69",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 9087023
+    },
+    {
+      "id": "fma-117298",
+      "role": "music",
+      "family": "fma:cc0-classical-contest-2015",
+      "families": [
+        "fma:cc0-classical-contest-2015",
+        "artist:floyd willems"
+      ],
+      "split": "train",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-117298/",
+        "source_url": "https://freemusicarchive.org/music/Floyd_Willems/2019090810542410/Gnome__PromenadePictures_at_an_ExhibitionMussorgsky",
+        "title": "Gnome & Promenade/Pictures at an Exhibition/Mussorgsky",
+        "artist": "Floyd Willems",
+        "genre": "Contemporary Classical",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "3db1c9cbc249c0cf40c0e2193bc6d5c27d4ab412a44fae0549c350454a86c818",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "f994a7858d042b0e756aa4a1ba156c68",
+        "publisher_bytes": 2755440,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-117298.mp3",
+      "path": "audio/fma-117298.mp3",
+      "sha256": "438c241ef495c1d48c2ee7c15727303364e285383a66e0156cb4b9a04ab431b3",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 7590575
+    },
+    {
+      "id": "fma-161439",
+      "role": "music",
+      "family": "fma:keith-jars",
+      "families": [
+        "fma:keith-jars",
+        "artist:keith jars"
+      ],
+      "split": "train",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-161439/",
+        "source_url": "https://freemusicarchive.org/music/Keith_Jars/Huesca_ep1_1801/04Keith_Jars-Medusa",
+        "title": "Medusa",
+        "artist": "Keith Jars",
+        "genre": "Techno",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "34bcfde86e87251a39d25d50568c3f7771d94b051c1d7d4bc57d6cdeb29805de",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "69c880a691c9b66c2978b3f8957b9e7f",
+        "publisher_bytes": 7708210,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-161439.mp3",
+      "path": "audio/fma-161439.mp3",
+      "sha256": "48fca2dbf5778f745a5be7116e16ec624326c391d3a337559d73692470247672",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 21241775
+    },
+    {
+      "id": "fma-166064",
+      "role": "music",
+      "family": "fma:rafael-archangel",
+      "families": [
+        "fma:rafael-archangel",
+        "artist:rafael archangel"
+      ],
+      "split": "train",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-166064/",
+        "source_url": "https://freemusicarchive.org/music/Rafael_Archangel/Library_Music_Vol1/Rafael_Archangel_-_Library_Music_Vol1_-_01_Rising_Danger",
+        "title": "Rising Danger",
+        "artist": "Rafael Archangel",
+        "genre": "Easy Listening | Soundtrack | Instrumental",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "ae3d27b0b11f9619af7436e21a75e8790c1133554484291c789903d9455596cb",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "39567c4170a58c0c54b0d1afd606ebb2",
+        "publisher_bytes": 1617720,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-166064.mp3",
+      "path": "audio/fma-166064.mp3",
+      "sha256": "090460533b35b65aae468ca35418ffb74b6a5ccdd63f3aac274b060c0b848998",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 4454831
+    },
+    {
+      "id": "fma-166066",
+      "role": "music",
+      "family": "fma:rafael-archangel",
+      "families": [
+        "fma:rafael-archangel",
+        "artist:rafael archangel"
+      ],
+      "split": "train",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-166066/",
+        "source_url": "https://freemusicarchive.org/music/Rafael_Archangel/Library_Music_Vol1/Rafael_Archangel_-_Library_Music_Vol1_-_03_Forgotten",
+        "title": "Forgotten",
+        "artist": "Rafael Archangel",
+        "genre": "Easy Listening | Soundtrack | Instrumental",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "26e3dec7258a61eb90c214e55297d21ff78752f3962a535dbf918ffe61ead172",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "62a8f57441cee193593b523c553259cd",
+        "publisher_bytes": 1409628,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-166066.mp3",
+      "path": "audio/fma-166066.mp3",
+      "sha256": "8660ba7d5fb01900624fd46d6c7d093f63e80cbac615a75ad1d25b45fa8ff43c",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 3881135
+    },
+    {
+      "id": "fma-166071",
+      "role": "music",
+      "family": "fma:rafael-archangel",
+      "families": [
+        "fma:rafael-archangel",
+        "artist:rafael archangel"
+      ],
+      "split": "train",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-166071/",
+        "source_url": "https://freemusicarchive.org/music/Rafael_Archangel/Library_Music_Vol1/Rafael_Archangel_-_Library_Music_Vol1_-_08_Ghosts",
+        "title": "Ghosts",
+        "artist": "Rafael Archangel",
+        "genre": "Easy Listening | Soundtrack | Instrumental",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "de168b38b488d161a21345beda0b4515f782b85b1b1e4eda1c34c66de34b3f9c",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "5efea281b5e09b6cde4e4d8806ad7166",
+        "publisher_bytes": 2237599,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-166071.mp3",
+      "path": "audio/fma-166071.mp3",
+      "sha256": "5d46d28bf6a82b89d061bc40ec3ef0aaca4f6983a6eeea9913a8d7d46e6c9a7f",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 6163247
+    },
+    {
+      "id": "fma-166083",
+      "role": "music",
+      "family": "fma:rafael-archangel",
+      "families": [
+        "fma:rafael-archangel",
+        "artist:rafael archangel"
+      ],
+      "split": "train",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-166083/",
+        "source_url": "https://freemusicarchive.org/music/Rafael_Archangel/Library_Music_Vol1/Rafael_Archangel_-_Library_Music_Vol1_-_20_Rising_Danger_-Alternative_Version-",
+        "title": "Rising Danger [Alternative Version]",
+        "artist": "Rafael Archangel",
+        "genre": "Easy Listening | Soundtrack | Instrumental",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "6faff86e20a318955a69268a1a516932ae2f8332ebb8c81603f6abd0ef1d69bf",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "15cc0aba585a3552a6b2d2a8a5843d4a",
+        "publisher_bytes": 2336714,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-166083.mp3",
+      "path": "audio/fma-166083.mp3",
+      "sha256": "cf263c9fa19a04cc228e2c35c267536519f76373598deea1e8adbdcec441e934",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 6436271
+    },
+    {
+      "id": "fma-170754",
+      "role": "music",
+      "family": "fma:stenifer",
+      "families": [
+        "fma:stenifer",
+        "artist:stenifer"
+      ],
+      "split": "dev",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-170754/",
+        "source_url": "https://freemusicarchive.org/music/Stenifer/Stenifer/Stenifer_-_Stenifer_-_02_Dia",
+        "title": "Dia",
+        "artist": "Stenifer",
+        "genre": "Noise-Rock | Indie-Rock | New Wave",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "a77d999306aca991d4df605ec4150e42de987e926368ef4114a01f59e0d5a962",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "de8128a01d2c3f1d435fa94a5b35385c",
+        "publisher_bytes": 4346447,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-170754.mp3",
+      "path": "audio/fma-170754.mp3",
+      "sha256": "a19e691562d3f9ffac38d4148bd602110fe68724282cdf6a8bffb1e2bf942a00",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 11976239
+    },
+    {
+      "id": "fma-180708",
+      "role": "music",
+      "family": "fma:john-bartmann",
+      "families": [
+        "fma:john-bartmann",
+        "artist:john bartmann"
+      ],
+      "split": "train",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-180708/",
+        "source_url": "https://freemusicarchive.org/music/John_Bartmann/Public_Domain_Soundtrack_Music_Album_One/iyanetha",
+        "title": "Iyanetha",
+        "artist": "John Bartmann",
+        "genre": "",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "37ffc7f8677288983ba21a2107b3b2c58702b653f5447fa4adb82b8610c4af20",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "f27ab899e6a4ae16fa33ecd5b80356d8",
+        "publisher_bytes": 2644476,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-180708.mp3",
+      "path": "audio/fma-180708.mp3",
+      "sha256": "be65c67610bee0b767fab9fcde45b6281a0a992e641219629950d60ddbbe0170",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 7285295
+    },
+    {
+      "id": "fma-65678",
+      "role": "music",
+      "family": "fma:kimiko-ishizaka",
+      "families": [
+        "fma:kimiko-ishizaka",
+        "artist:kimiko ishizaka"
+      ],
+      "split": "dev",
+      "rights": "This work has been dedicated to the public domain by its creator, thus is free to use and reuse without restriction. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. Attribution is recommended but not required.",
+      "provenance": {
+        "collection": "Citizen DJ Free Music Archive",
+        "page": "https://citizen-dj.labs.loc.gov/items/loc-fma/fma-65678/",
+        "source_url": "https://freemusicarchive.org/music/Kimiko_Ishizaka/The_Open_Goldberg_Variations/KIMIKO_ISHIZAKA_-_Goldberg_Variations_BWV_988_-_05_-_Variatio_4_a_1_Clav__44k-24b",
+        "title": "Variatio 4 a 1 Clav.",
+        "artist": "Kimiko Ishizaka",
+        "genre": "Classical",
+        "rights_explanation": "Most music and recordings in the Free Music Archive are not in the public domain. However, Citizen DJ provides a subset of recordings from the Free Music Archive that were published under a Public domain dedication license by their creators, thus are in the public domain.",
+        "metadata_sha256": "24217489a8f0b197262b55895e4648c86ab2a5618393337647c4be853649795c",
+        "publisher_metadata_commit": "216bda2dc80b4ec53b3d279d67923eea020dcce7",
+        "publisher_etag_md5": "87f1ce3cb8dc024da1df05d43a9544ee",
+        "publisher_bytes": 1099171,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches"
+      },
+      "url": "https://s3.amazonaws.com/citizen-dj-assets.labs.loc.gov/audio/items/loc-fma/fma-65678.mp3",
+      "path": "audio/fma-65678.mp3",
+      "sha256": "aa591100252e88b0647b3ecb96d499b6d79c07d533c6795a62a35bcc6c04fd74",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 3025199
+    },
+    {
+      "id": "jukebox-118008",
+      "role": "music",
+      "family": "composer:liszt franz",
+      "families": [
+        "matrix:C-255-A (Matrix ID)",
+        "person:clarke herbert l",
+        "person:liszt franz",
+        "person:sousa s band"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-118008/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Rhapsodie Hongroise no. 2 in C-sharp minor",
+        "date": "1905-06-14",
+        "contributors": [
+          {
+            "Name": "Liszt, Franz",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Sousa's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Clarke, Herbert L.",
+            "Role": "Conductor"
+          }
+        ],
+        "matrix": "C-255-A (Matrix ID)",
+        "publisher_md5": "48f057aabeb970d1b9d57878dea69b1e",
+        "publisher_bytes": 3940569,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-118008_1.mp3",
+      "path": "audio/jukebox-118008.mp3",
+      "sha256": "43fee5cfafe396f497b5f571828f725890923e7c3fc6f0b2d82f0667289b130b",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 10858799
+    },
+    {
+      "id": "jukebox-118262",
+      "role": "music",
+      "family": "composer:wagner richard",
+      "families": [
+        "matrix:B-349 (Matrix ID)",
+        "person:clarke herbert l",
+        "person:pryor arthur",
+        "person:sousa s band",
+        "person:wagner richard"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-118262/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Rienzi overture",
+        "date": "1904-12-15",
+        "contributors": [
+          {
+            "Name": "Wagner, Richard",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Clarke, Herbert L.",
+            "Role": "Conductor"
+          },
+          {
+            "Name": "Pryor, Arthur",
+            "Role": "Conductor"
+          },
+          {
+            "Name": "Sousa's Band",
+            "Role": "Musical Group"
+          }
+        ],
+        "matrix": "B-349 (Matrix ID)",
+        "publisher_md5": "54c288c7482173113f668b78f1f2052c",
+        "publisher_bytes": 2467261,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-118262_1.mp3",
+      "path": "audio/jukebox-118262.mp3",
+      "sha256": "434d1bf765889cd3c49a0ada94c22870c6c34deed1888a3fe634d21646674aa2",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 6797999
+    },
+    {
+      "id": "jukebox-118890",
+      "role": "music",
+      "family": "composer:wagner richard",
+      "families": [
+        "matrix:C-814 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:wagner richard"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-118890/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Pilgrims' chorus",
+        "date": "1907-09-11",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Wagner, Richard",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-814 (Matrix ID)",
+        "publisher_md5": "ee28a9c2f21fce031ee195a8b9a024ca",
+        "publisher_bytes": 3782580,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-118890_1.mp3",
+      "path": "audio/jukebox-118890.mp3",
+      "sha256": "9cdfa668030876cd0c689c29f61774a27c12d4e57e0321a80c73dc9a1d8dcf49",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 10423343
+    },
+    {
+      "id": "jukebox-119716",
+      "role": "music",
+      "family": "composer:rossini gioacchino",
+      "families": [
+        "matrix:B-1276 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:pryor arthur",
+        "person:rossini gioacchino"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-119716/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "William Tell overture",
+        "date": "1909-05-04",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Rossini, Gioacchino",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Pryor, Arthur",
+            "Role": "Conductor"
+          }
+        ],
+        "matrix": "B-1276 (Matrix ID)",
+        "publisher_md5": "6ef282b3cf2ce00b8d33466f353cd2c7",
+        "publisher_bytes": 4617873,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-119716_1.mp3",
+      "path": "audio/jukebox-119716.mp3",
+      "sha256": "551e82ddef2acaf7cc93ea5f64fa393aa31e2d3eabae4d34e97c3837a5fafe4c",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 6361391
+    },
+    {
+      "id": "jukebox-119734",
+      "role": "music",
+      "family": "composer:rossini gioacchino",
+      "families": [
+        "matrix:B-1278 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:pryor arthur",
+        "person:rossini gioacchino"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-119734/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "William Tell overture",
+        "date": "1909-05-04",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Rossini, Gioacchino",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Pryor, Arthur",
+            "Role": "Conductor"
+          }
+        ],
+        "matrix": "B-1278 (Matrix ID)",
+        "publisher_md5": "3f75073507e5d061a4cae51999cf224a",
+        "publisher_bytes": 2321395,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-119734_1.mp3",
+      "path": "audio/jukebox-119734.mp3",
+      "sha256": "d7b602923b811a02436b4107d9c06e4e756490e634e57a50257340a1af31915a",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 6395951
+    },
+    {
+      "id": "jukebox-119894",
+      "role": "music",
+      "family": "composer:wallace william vincent",
+      "families": [
+        "matrix:B-1357 (Matrix ID)",
+        "person:d almaine charles",
+        "person:wallace william vincent"
+      ],
+      "split": "dev",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-119894/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Scenes that are brightest",
+        "date": "1904-05-26",
+        "contributors": [
+          {
+            "Name": "Wallace, William Vincent",
+            "Role": "Composer"
+          },
+          {
+            "Name": "D'Almaine, Charles",
+            "Role": "Instrumentalist -- Violin"
+          }
+        ],
+        "matrix": "B-1357 (Matrix ID)",
+        "publisher_md5": "3df51dced64b5fcafa0f9e574076486a",
+        "publisher_bytes": 5758059,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-119894_1.mp3",
+      "path": "audio/jukebox-119894.mp3",
+      "sha256": "ac330e84d74571de772abf9c5aff3a2095d748d0c1d68df808a00e4ff6d25039",
+      "sample_rate": 44100,
+      "channels": 1,
+      "samples": 7932719
+    },
+    {
+      "id": "jukebox-121021",
+      "role": "music",
+      "family": "composer:rossini gioacchino",
+      "families": [
+        "matrix:C-2080 (Matrix ID)",
+        "person:clarke herbert l",
+        "person:rossini gioacchino",
+        "person:sousa s band"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-121021/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Tancredi overture",
+        "date": "1904-12-23",
+        "contributors": [
+          {
+            "Name": "Sousa's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Rossini, Gioacchino",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Clarke, Herbert L.",
+            "Role": "Conductor"
+          }
+        ],
+        "matrix": "C-2080 (Matrix ID)",
+        "publisher_md5": "7ae718a6930d873467f5c044d2f9b85a",
+        "publisher_bytes": 6589799,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-121021_1.mp3",
+      "path": "audio/jukebox-121021.mp3",
+      "sha256": "9bd790a1e4fe600b2c8474c8f7fcf90b27a1cb1279b237e8021c6c8153c313c3",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 9078959
+    },
+    {
+      "id": "jukebox-121073",
+      "role": "music",
+      "family": "composer:verdi giuseppe",
+      "families": [
+        "matrix:B-2145 (Matrix ID)",
+        "person:arthur pryor s orchestra",
+        "person:pryor arthur",
+        "person:rogers walter b",
+        "person:verdi giuseppe"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-121073/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Miserere",
+        "date": "1905-01-13",
+        "contributors": [
+          {
+            "Name": "Pryor, Arthur",
+            "Role": "Instrumentalist -- Trombone"
+          },
+          {
+            "Name": "Verdi, Giuseppe",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Rogers, Walter B.",
+            "Role": "Instrumentalist -- Cornet"
+          },
+          {
+            "Name": "Arthur Pryor's Orchestra",
+            "Role": "Musical Group"
+          }
+        ],
+        "matrix": "B-2145 (Matrix ID)",
+        "publisher_md5": "f045cf43d41543fec61af355ba1892d6",
+        "publisher_bytes": 1341667,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-121073_1.mp3",
+      "path": "audio/jukebox-121073.mp3",
+      "sha256": "139f3c0844abda2e0178bca1b766af6f6ea884856ee7d61cf96a63d6b3aa9307",
+      "sample_rate": 44100,
+      "channels": 1,
+      "samples": 7392431
+    },
+    {
+      "id": "jukebox-121490",
+      "role": "music",
+      "family": "composer:wagner richard",
+      "families": [
+        "matrix:C-2411 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:wagner richard"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-121490/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Tannhauser overture",
+        "date": "1906-05-23",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Wagner, Richard",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-2411 (Matrix ID)",
+        "publisher_md5": "484c21c7880f6aff97ca44cff862f5c1",
+        "publisher_bytes": 4049238,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-121490_1.mp3",
+      "path": "audio/jukebox-121490.mp3",
+      "sha256": "88b12530a481309272fa20844b4f91eb03b708e8b85733e68b924dffee250732",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 11158319
+    },
+    {
+      "id": "jukebox-122077",
+      "role": "music",
+      "family": "composer:gottschalk louis moreau",
+      "families": [
+        "matrix:C-2840 (Matrix ID)",
+        "person:clarke herbert l",
+        "person:gottschalk louis moreau",
+        "person:sousa s band"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-122077/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "The dying poet",
+        "date": "1905-10-27",
+        "contributors": [
+          {
+            "Name": "Sousa's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Clarke, Herbert L.",
+            "Role": "Conductor"
+          },
+          {
+            "Name": "Gottschalk, Louis Moreau",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-2840 (Matrix ID)",
+        "publisher_md5": "93c5f9073d1a4e2c6308fc6610971196",
+        "publisher_bytes": 3628771,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-122077_1.mp3",
+      "path": "audio/jukebox-122077.mp3",
+      "sha256": "e8158bdaa9688ada2764c162f2dd96d7b5d09a10adb56ddc0cb24834dad1c530",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 9999407
+    },
+    {
+      "id": "jukebox-122843",
+      "role": "music",
+      "family": "composer:rossini gioacchino",
+      "families": [
+        "matrix:C-3221-A (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:rossini gioacchino"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-122843/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "William Tell : Ballet music",
+        "date": "1906-03-28",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Rossini, Gioacchino",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-3221-A (Matrix ID)",
+        "publisher_md5": "fa521d5805c9143e730dc5bc2d358d51",
+        "publisher_bytes": 6693459,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-122843_1.mp3",
+      "path": "audio/jukebox-122843.mp3",
+      "sha256": "e6e1e9a9020405cf79c497ec4b26fe34eaead9ab016a591248e0b12e505fcc7e",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 9221807
+    },
+    {
+      "id": "jukebox-122846",
+      "role": "music",
+      "family": "composer:rossini gioacchino",
+      "families": [
+        "matrix:C-3221-B (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:rossini gioacchino"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-122846/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "William Tell : Ballet music",
+        "date": "1906-03-28",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Rossini, Gioacchino",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-3221-B (Matrix ID)",
+        "publisher_md5": "341b90cc31ca395491dd594edc563430",
+        "publisher_bytes": 5882618,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-122846_1.mp3",
+      "path": "audio/jukebox-122846.mp3",
+      "sha256": "4dbc7a783642afe65b3a796c950ded43089dca7f4f28baf3784d1ae57788d464",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 8104367
+    },
+    {
+      "id": "jukebox-125528",
+      "role": "music",
+      "family": "composer:strauss johann",
+      "families": [
+        "matrix:B-4823 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:strauss johann"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-125528/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Southern roses waltz",
+        "date": "1907-09-19",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Strauss, Johann",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "B-4823 (Matrix ID)",
+        "publisher_md5": "ef5d413a5081464ac563e68d3ef1035a",
+        "publisher_bytes": 1325995,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-125528_1.mp3",
+      "path": "audio/jukebox-125528.mp3",
+      "sha256": "a701c3e08d7f7e9e1be35597f5d0deed928ab113a0693843bc3eb18c468bd65d",
+      "sample_rate": 44100,
+      "channels": 1,
+      "samples": 7306031
+    },
+    {
+      "id": "jukebox-126453",
+      "role": "music",
+      "family": "composer:strauss johann",
+      "families": [
+        "matrix:B-6220 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:strauss johann"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-126453/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Blue Danube waltz",
+        "date": "1908-05-22",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Strauss, Johann",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "B-6220 (Matrix ID)",
+        "publisher_md5": "28b71e5186333b5f693c9e1c3240ba93",
+        "publisher_bytes": 2725980,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-126453_1.mp3",
+      "path": "audio/jukebox-126453.mp3",
+      "sha256": "470d6a4013b5f7c6904c51382f411adc07a5e56f26af3e30cc840b2ffffe2568",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 7511087
+    },
+    {
+      "id": "jukebox-126454",
+      "role": "music",
+      "family": "composer:strauss johann",
+      "families": [
+        "matrix:B-6220 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:strauss johann"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-126454/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Blue Danube waltz",
+        "date": "1918-11-20",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Strauss, Johann",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "B-6220 (Matrix ID)",
+        "publisher_md5": "fecab6b88f5f0c1a88af3c891ef9b037",
+        "publisher_bytes": 2793685,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-126454_1.mp3",
+      "path": "audio/jukebox-126454.mp3",
+      "sha256": "c7be02f9ecb7eaecef3df61a3a95e9c42f07a3711564f2118c156abf8ef3422c",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 7697711
+    },
+    {
+      "id": "jukebox-126679",
+      "role": "music",
+      "family": "composer:liszt franz",
+      "families": [
+        "matrix:C-6409 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:liszt franz",
+        "person:pryor arthur"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-126679/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Hungarian rhapsody, no. 2",
+        "date": "1908-09-15",
+        "contributors": [
+          {
+            "Name": "Liszt, Franz",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Pryor, Arthur",
+            "Role": "Conductor"
+          }
+        ],
+        "matrix": "C-6409 (Matrix ID)",
+        "publisher_md5": "c0d9b4c42b95138dd7f446c2c5620c7e",
+        "publisher_bytes": 3761682,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-126679_1.mp3",
+      "path": "audio/jukebox-126679.mp3",
+      "sha256": "cde9add2af6b7715ad31f86ea82d2e2d8bf39dd44a6e6809911a841e4003e3a8",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 10365743
+    },
+    {
+      "id": "jukebox-126691",
+      "role": "music",
+      "family": "composer:liszt franz",
+      "families": [
+        "matrix:C-6415 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:liszt franz",
+        "person:pryor arthur"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-126691/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Hungarian rhapsody , no. 2",
+        "date": "1908-09-18",
+        "contributors": [
+          {
+            "Name": "Liszt, Franz",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Pryor, Arthur",
+            "Role": "Conductor"
+          }
+        ],
+        "matrix": "C-6415 (Matrix ID)",
+        "publisher_md5": "b0014f1163fbca0c35d73dcbc9bc03f4",
+        "publisher_bytes": 3647997,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-126691_1.mp3",
+      "path": "audio/jukebox-126691.mp3",
+      "sha256": "e86b0507df9a1fe6d34947b805f720cf7ff2e1c1e3f96c4cb09dd327efd72b6b",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 10052399
+    },
+    {
+      "id": "jukebox-127526",
+      "role": "music",
+      "family": "composer:gounod charles",
+      "families": [
+        "matrix:B-7044 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:gounod charles"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-127526/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Waltz from Kermesse scene",
+        "date": "1909-05-05",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Gounod, Charles",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "B-7044 (Matrix ID)",
+        "publisher_md5": "aff8597414eb0e588b0b4777f66d0f88",
+        "publisher_bytes": 1149198,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-127526_1.mp3",
+      "path": "audio/jukebox-127526.mp3",
+      "sha256": "a7b73bf661170317397163a16bd55d4e80946f9943bc185d2ef980ee383864fa",
+      "sample_rate": 44100,
+      "channels": 1,
+      "samples": 6331439
+    },
+    {
+      "id": "jukebox-127850",
+      "role": "music",
+      "family": "composer:grieg edvard",
+      "families": [
+        "matrix:C-8262 (Matrix ID)",
+        "person:grieg edvard",
+        "person:grunberg vienna quartet pianist",
+        "person:krist otto",
+        "person:liggy licco",
+        "person:schonberger ludwig",
+        "person:vienna quartet"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-127850/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Danse caprice : Op. 28, no. 3",
+        "date": "1909-09-27",
+        "contributors": [
+          {
+            "Name": "Krist, Otto",
+            "Role": "Instrumentalist -- Cello"
+          },
+          {
+            "Name": "Grieg, Edvard",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Schönberger, Ludwig",
+            "Role": "Instrumentalist -- Violin"
+          },
+          {
+            "Name": "Grünberg [Vienna Quartet pianist]",
+            "Role": "Instrumentalist -- Piano"
+          },
+          {
+            "Name": "Liggy, Licco",
+            "Role": "Instrumentalist -- Violin"
+          },
+          {
+            "Name": "Vienna Quartet",
+            "Role": "Musical Group"
+          }
+        ],
+        "matrix": "C-8262 (Matrix ID)",
+        "publisher_md5": "60e9b48077a4c1e803404c1fc336d2a7",
+        "publisher_bytes": 2891905,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-127850_1.mp3",
+      "path": "audio/jukebox-127850.mp3",
+      "sha256": "4e408509db142bc2aac840a4cd81a8e68511c97271a0e99cf61afe148a9e4d0b",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 7968431
+    },
+    {
+      "id": "jukebox-128132",
+      "role": "music",
+      "family": "composer:strauss johann",
+      "families": [
+        "matrix:C-8411 (Matrix ID)",
+        "person:grunberg vienna quartet pianist",
+        "person:krist otto",
+        "person:liggy licco",
+        "person:schonberger ludwig",
+        "person:strauss johann",
+        "person:vienna quartet"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-128132/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Artist's life waltz",
+        "date": "1909-11-23",
+        "contributors": [
+          {
+            "Name": "Strauss, Johann",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Krist, Otto",
+            "Role": "Instrumentalist -- Cello"
+          },
+          {
+            "Name": "Schönberger, Ludwig",
+            "Role": "Instrumentalist -- Violin"
+          },
+          {
+            "Name": "Grünberg [Vienna Quartet pianist]",
+            "Role": "Instrumentalist -- Piano"
+          },
+          {
+            "Name": "Liggy, Licco",
+            "Role": "Instrumentalist -- Violin"
+          },
+          {
+            "Name": "Vienna Quartet",
+            "Role": "Musical Group"
+          }
+        ],
+        "matrix": "C-8411 (Matrix ID)",
+        "publisher_md5": "87cd8cc56e8bb6b5751eeb577263e8b6",
+        "publisher_bytes": 4141185,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-128132_1.mp3",
+      "path": "audio/jukebox-128132.mp3",
+      "sha256": "3a97e3bfee8075339e7f42c05a582af7e7804b359b8a6d1df131e22f22239e01",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 11411759
+    },
+    {
+      "id": "jukebox-128299",
+      "role": "music",
+      "family": "composer:strauss johann",
+      "families": [
+        "matrix:C-8531 (Matrix ID)",
+        "person:grunberg vienna quartet pianist",
+        "person:krist otto",
+        "person:liggy licco",
+        "person:schonberger ludwig",
+        "person:strauss johann",
+        "person:vienna quartet"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-128299/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Southern roses waltz",
+        "date": "1910-01-05",
+        "contributors": [
+          {
+            "Name": "Strauss, Johann",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Krist, Otto",
+            "Role": "Instrumentalist -- Cello"
+          },
+          {
+            "Name": "Schönberger, Ludwig",
+            "Role": "Instrumentalist -- Violin"
+          },
+          {
+            "Name": "Grünberg [Vienna Quartet pianist]",
+            "Role": "Instrumentalist -- Piano"
+          },
+          {
+            "Name": "Liggy, Licco",
+            "Role": "Instrumentalist -- Violin"
+          },
+          {
+            "Name": "Vienna Quartet",
+            "Role": "Musical Group"
+          }
+        ],
+        "matrix": "C-8531 (Matrix ID)",
+        "publisher_md5": "83dbcaf6dec15c9e6bb7c1b79d05757a",
+        "publisher_bytes": 3313626,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-128299_1.mp3",
+      "path": "audio/jukebox-128299.mp3",
+      "sha256": "9be74a07c9378c148cfc4a88d8e317ac1965e2979a2e04a99d3749fdd3b41796",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 9130799
+    },
+    {
+      "id": "jukebox-128829",
+      "role": "music",
+      "family": "composer:suppe franz von",
+      "families": [
+        "matrix:B-8837 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:suppe franz von"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-128829/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Marcha de los demonios",
+        "date": "1910-04-12",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Suppé, Franz von",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "B-8837 (Matrix ID)",
+        "publisher_md5": "efc1bf566a3d90294f684a6aa373a4b3",
+        "publisher_bytes": 4464060,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-128829_1.mp3",
+      "path": "audio/jukebox-128829.mp3",
+      "sha256": "47019e9dff02572298fc254c154955bb2cd0b27489d4c66e0431a8d8b9286d23",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 6149423
+    },
+    {
+      "id": "jukebox-128856",
+      "role": "music",
+      "family": "composer:tchaikovsky peter ilich",
+      "families": [
+        "matrix:CC-8865 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:tchaikovsky peter ilich"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-128856/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Symphonie no. 6, Pathetique",
+        "date": "1910-04-19",
+        "contributors": [
+          {
+            "Name": "Tchaikovsky, Peter Ilich",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          }
+        ],
+        "matrix": "CC-8865 (Matrix ID)",
+        "publisher_md5": "ccf044972778e16fca0a682ee4981d9b",
+        "publisher_bytes": 4824970,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-128856_1.mp3",
+      "path": "audio/jukebox-128856.mp3",
+      "sha256": "311150c740f99d8e65b045855f6381f67d8d7031afdddd7860f3ac5ba51ac505",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 13296431
+    },
+    {
+      "id": "jukebox-128857",
+      "role": "music",
+      "family": "composer:gounod charles",
+      "families": [
+        "matrix:B-8867 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:gounod charles"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-128857/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Soldiers' chorus",
+        "date": "1910-04-19",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Gounod, Charles",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "B-8867 (Matrix ID)",
+        "publisher_md5": "ea29b096bc52ef2ae1c49e7df60bb9eb",
+        "publisher_bytes": 5405304,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-128857_1.mp3",
+      "path": "audio/jukebox-128857.mp3",
+      "sha256": "2fc1e85dd8f61d8a08742af925cdbe536d2e2e4a3a8ae2faf3b1066edaa43057",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 7446575
+    },
+    {
+      "id": "jukebox-129301",
+      "role": "music",
+      "family": "composer:chopin frederic",
+      "families": [
+        "matrix:C-9321 (Matrix ID)",
+        "person:booth christopher h h",
+        "person:chopin frederic",
+        "person:sorlin victor e"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-129301/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Nocturne in E flat",
+        "date": "1910-07-25",
+        "contributors": [
+          {
+            "Name": "Sorlin, Victor E.",
+            "Role": "Instrumentalist -- Cello"
+          },
+          {
+            "Name": "Booth, Christopher H. H.",
+            "Role": "Instrumentalist -- Piano"
+          },
+          {
+            "Name": "Chopin, Frédéric",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-9321 (Matrix ID)",
+        "publisher_md5": "85f066aa19f074e040d7d10f25b70245",
+        "publisher_bytes": 3853632,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-129301_1.mp3",
+      "path": "audio/jukebox-129301.mp3",
+      "sha256": "6f9ab030a9081e9b39964d01139f7fb367c911dc92e4f0e019f81eb1df676191",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 10619183
+    },
+    {
+      "id": "jukebox-129725",
+      "role": "music",
+      "family": "composer:liszt franz",
+      "families": [
+        "matrix:C-9763 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:liszt franz"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-129725/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Hungarian rhapsody no. 12",
+        "date": "1911-01-05",
+        "contributors": [
+          {
+            "Name": "Liszt, Franz",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          }
+        ],
+        "matrix": "C-9763 (Matrix ID)",
+        "publisher_md5": "45187079e284e911428bef17964826ba",
+        "publisher_bytes": 3775057,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-129725_1.mp3",
+      "path": "audio/jukebox-129725.mp3",
+      "sha256": "a9fcd24bed8dfc9312d17b01034153aeb41ab21ee00d66fdac3415095678240a",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 10402607
+    },
+    {
+      "id": "jukebox-131608",
+      "role": "music",
+      "family": "composer:tchaikovsky peter ilich",
+      "families": [
+        "matrix:B-11639 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:pryor arthur",
+        "person:tchaikovsky peter ilich"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-131608/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Overture miniature",
+        "date": "1912-02-28",
+        "contributors": [
+          {
+            "Name": "Tchaikovsky, Peter Ilich",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Pryor, Arthur",
+            "Role": "Conductor"
+          }
+        ],
+        "matrix": "B-11639 (Matrix ID)",
+        "publisher_md5": "827a4a0e2f094a1ab8710773b9bacf9b",
+        "publisher_bytes": 2553781,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-131608_1.mp3",
+      "path": "audio/jukebox-131608.mp3",
+      "sha256": "e93630190f51c9300745791afec51f6629a377128e69c009e48ea5268a6cab14",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 7036463
+    },
+    {
+      "id": "jukebox-132312",
+      "role": "music",
+      "family": "composer:suppe franz von",
+      "families": [
+        "matrix:C-12596 (Matrix ID)",
+        "person:suppe franz von",
+        "person:vessella oreste",
+        "person:vessella s italian band"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-132312/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Morning, noon and night in Vienna : Overture",
+        "date": "1912-11-07",
+        "contributors": [
+          {
+            "Name": "Vessella, Oreste",
+            "Role": "Conductor"
+          },
+          {
+            "Name": "Suppé, Franz von",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Vessella's Italian Band",
+            "Role": "Musical Group"
+          }
+        ],
+        "matrix": "C-12596 (Matrix ID)",
+        "publisher_md5": "395e899dc955cc529320585d93c3f4b1",
+        "publisher_bytes": 8578455,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-132312_1.mp3",
+      "path": "audio/jukebox-132312.mp3",
+      "sha256": "0e7cba8754f9d300595eba7f5b88fbbc0a2953d1c48076805d27ba463acca315",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 11819567
+    },
+    {
+      "id": "jukebox-132323",
+      "role": "music",
+      "family": "composer:beethoven ludwig van",
+      "families": [
+        "matrix:C-12600 (Matrix ID)",
+        "person:beethoven ludwig van",
+        "person:vessella oreste",
+        "person:vessella s italian band"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-132323/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Adagio from Fourth symphony",
+        "date": "1912-11-08",
+        "contributors": [
+          {
+            "Name": "Vessella, Oreste",
+            "Role": "Conductor"
+          },
+          {
+            "Name": "Vessella's Italian Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Beethoven, Ludwig van",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-12600 (Matrix ID)",
+        "publisher_md5": "eb0db0abca8a25c4a8028fc151c9b463",
+        "publisher_bytes": 4345155,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-132323_1.mp3",
+      "path": "audio/jukebox-132323.mp3",
+      "sha256": "8f0242bb6a508e7ccc4695a383c240d846f10f9739d8f25f43365425a03e70ed",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 11973935
+    },
+    {
+      "id": "jukebox-132404",
+      "role": "music",
+      "family": "composer:offenbach jacques",
+      "families": [
+        "matrix:B-12639 (Matrix ID)",
+        "person:berger kitty",
+        "person:offenbach jacques"
+      ],
+      "split": "dev",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-132404/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Melody from 'La belle Helene'",
+        "date": "1912-11-21",
+        "contributors": [
+          {
+            "Name": "Berger, Kitty",
+            "Role": "Instrumentalist -- Harp-Zither"
+          },
+          {
+            "Name": "Offenbach, Jacques",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "B-12639 (Matrix ID)",
+        "publisher_md5": "4468221824a77aee3c39429ac0397420",
+        "publisher_bytes": 2450964,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-132404_1.mp3",
+      "path": "audio/jukebox-132404.mp3",
+      "sha256": "dce0e2c07a1f1a6d974a98200f5461ddb969eb780664dfbfdddd0b0c0c31af12",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 6753071
+    },
+    {
+      "id": "jukebox-133290",
+      "role": "music",
+      "family": "composer:dvorak antonin",
+      "families": [
+        "matrix:C-13249 (Matrix ID)",
+        "person:dvorak antonin",
+        "person:pilzer maximilian"
+      ],
+      "split": "dev",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-133290/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Humoresque",
+        "date": "1913-05-07",
+        "contributors": [
+          {
+            "Name": "Dvořák, Antonín",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Pilzer, Maximilian",
+            "Role": "Instrumentalist -- Violin"
+          }
+        ],
+        "matrix": "C-13249 (Matrix ID)",
+        "publisher_md5": "05d01b666af4da66483d737fbf2b0f99",
+        "publisher_bytes": 4088527,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-133290_1.mp3",
+      "path": "audio/jukebox-133290.mp3",
+      "sha256": "d452f944ec1a7f9b3f4c4ae5a5cb81948f4c951a3f857bf105c8f14df5ee4b33",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 11266607
+    },
+    {
+      "id": "jukebox-133304",
+      "role": "music",
+      "family": "composer:gounod charles",
+      "families": [
+        "matrix:B-13264 (Matrix ID)",
+        "person:gounod charles",
+        "person:wormser d"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-133304/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Fruhlingslied",
+        "date": "1913-05-12",
+        "contributors": [
+          {
+            "Name": "Gounod, Charles",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Wormser, D.",
+            "Role": "Instrumentalist -- Zither"
+          }
+        ],
+        "matrix": "B-13264 (Matrix ID)",
+        "publisher_md5": "70e73c1225733a70482fdd0f4d8544f4",
+        "publisher_bytes": 5171252,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-133304_1.mp3",
+      "path": "audio/jukebox-133304.mp3",
+      "sha256": "45693c3b3b247af23d931a08f52eeca2dd442aba9a94fedaa757e455bdcc287d",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 7124015
+    },
+    {
+      "id": "jukebox-133462",
+      "role": "music",
+      "family": "composer:schumann robert",
+      "families": [
+        "matrix:B-13475 (Matrix ID)",
+        "person:baker charles albert",
+        "person:jacobsen sascha",
+        "person:schumann robert"
+      ],
+      "split": "dev",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-133462/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Traumerei",
+        "date": "1913-06-25",
+        "contributors": [
+          {
+            "Name": "Jacobsen, Sascha",
+            "Role": "Instrumentalist -- Violin"
+          },
+          {
+            "Name": "Schumann, Robert",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Baker, Charles Albert",
+            "Role": "Instrumentalist -- Piano"
+          }
+        ],
+        "matrix": "B-13475 (Matrix ID)",
+        "publisher_md5": "60dd68c425082ca476c724d3f11a4890",
+        "publisher_bytes": 3069121,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-133462_1.mp3",
+      "path": "audio/jukebox-133462.mp3",
+      "sha256": "a330b701d3685220b16aca2a650cb4131857e414caf52b141f55bb3e2e936a77",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 8456879
+    },
+    {
+      "id": "jukebox-135247",
+      "role": "music",
+      "family": "composer:rubinstein anton",
+      "families": [
+        "matrix:B-14926 (Matrix ID)",
+        "person:rubinstein anton",
+        "person:tollefsen trio"
+      ],
+      "split": "dev",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-135247/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Romance",
+        "date": "1914-06-02",
+        "contributors": [
+          {
+            "Name": "Tollefsen Trio",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Rubinstein, Anton",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "B-14926 (Matrix ID)",
+        "publisher_md5": "c776209c1ebf6ecaa459e6ab87703440",
+        "publisher_bytes": 2690872,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-135247_1.mp3",
+      "path": "audio/jukebox-135247.mp3",
+      "sha256": "2e33ea032ca0f9710e0320b9647c19104c498d91a9b206b16e81c302c5e4f7cd",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 7414319
+    },
+    {
+      "id": "jukebox-187866",
+      "role": "music",
+      "family": "composer:brahms johannes",
+      "families": [
+        "matrix:B-17116 (Matrix ID)",
+        "person:brahms johannes",
+        "person:moskowitz joseph",
+        "person:yussim max"
+      ],
+      "split": "dev",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-187866/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Hungarian dance no. 5",
+        "date": "1916-02-04",
+        "contributors": [
+          {
+            "Name": "Brahms, Johannes",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Moskowitz, Joseph",
+            "Role": "Instrumentalist -- Cimbalom"
+          },
+          {
+            "Name": "Yussim, Max",
+            "Role": "Instrumentalist -- Piano"
+          }
+        ],
+        "matrix": "B-17116 (Matrix ID)",
+        "publisher_md5": "8240e399f6f97c9ccdcfb7e5ce378f87",
+        "publisher_bytes": 2425050,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-187866_1.mp3",
+      "path": "audio/jukebox-187866.mp3",
+      "sha256": "7639894a01be6f2504c5ee71f9aeae8ba279263fb9d1c8ca7e3d0b9e90a814ba",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 6681647
+    },
+    {
+      "id": "jukebox-194845",
+      "role": "music",
+      "family": "composer:meyerbeer giacomo",
+      "families": [
+        "matrix:C-12584 (Matrix ID)",
+        "person:meyerbeer giacomo",
+        "person:vessella oreste",
+        "person:vessella s italian band"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-194845/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Coronation march",
+        "date": "1912-11-06",
+        "contributors": [
+          {
+            "Name": "Vessella, Oreste",
+            "Role": "Conductor"
+          },
+          {
+            "Name": "Vessella's Italian Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Meyerbeer, Giacomo",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-12584 (Matrix ID)",
+        "publisher_md5": "6e5ff0c271b557b57d8e715f2e9f44bb",
+        "publisher_bytes": 3351661,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-194845_1.mp3",
+      "path": "audio/jukebox-194845.mp3",
+      "sha256": "b2e545573507768fa08b60b355ed7be381f29c318cacce831712cc65d78c99a0",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 9235631
+    },
+    {
+      "id": "jukebox-223277",
+      "role": "music",
+      "family": "composer:rossini gioacchino",
+      "families": [
+        "matrix:C-1278 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:rossini gioacchino"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-223277/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "William Tell overture",
+        "date": "1909-05-04",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Rossini, Gioacchino",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-1278 (Matrix ID)",
+        "publisher_md5": "1980f490f63c6d0e9cd49f0e302aeee6",
+        "publisher_bytes": 3240906,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-223277_1.mp3",
+      "path": "audio/jukebox-223277.mp3",
+      "sha256": "de291ca38d45a12b1e332ed9fb1f8bc2403296ef04a1a744cacfe3001893a8e6",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 8930351
+    },
+    {
+      "id": "jukebox-241804",
+      "role": "music",
+      "family": "composer:suppe franz von",
+      "families": [
+        "matrix:[Pre-matrix B-]1552 (Matrix ID)",
+        "person:pryor arthur",
+        "person:sousa s band",
+        "person:suppe franz von"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-241804/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Poet and peasant overture",
+        "date": "1902-12-19",
+        "contributors": [
+          {
+            "Name": "Pryor, Arthur",
+            "Role": "Conductor"
+          },
+          {
+            "Name": "Sousa's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Suppé, Franz von",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "[Pre-matrix B-]1552 (Matrix ID)",
+        "publisher_md5": "dc4cddbb6d1715d180752e3707d53db6",
+        "publisher_bytes": 1367578,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-241804_1.mp3",
+      "path": "audio/jukebox-241804.mp3",
+      "sha256": "05f0d75fd25c56bbc2bdd769b939871ca26a349d4955a06a78ce5f294ffa8954",
+      "sample_rate": 44100,
+      "channels": 1,
+      "samples": 7535279
+    },
+    {
+      "id": "jukebox-244314",
+      "role": "music",
+      "family": "composer:chopin frederic",
+      "families": [
+        "matrix:C-807 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:chopin frederic"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-244314/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Chopin's funeral march",
+        "date": "1910-09-20",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Chopin, Frédéric",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-807 (Matrix ID)",
+        "publisher_md5": "0d2302fbb47537a190687a5b0c30d6d7",
+        "publisher_bytes": 4016637,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-244314_1.mp3",
+      "path": "audio/jukebox-244314.mp3",
+      "sha256": "fcd9f7a1837c098a81243a6383b87337649e8456003d35422cb0a3f259bf255b",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 11068463
+    },
+    {
+      "id": "jukebox-252637",
+      "role": "music",
+      "family": "composer:tchaikovsky peter ilich",
+      "families": [
+        "matrix:B-8260 (Matrix ID)",
+        "person:grunberg vienna quartet pianist",
+        "person:krist otto",
+        "person:liggy licco",
+        "person:schonberger ludwig",
+        "person:tchaikovsky peter ilich",
+        "person:vienna quartet"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-252637/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Chant sans paroles",
+        "date": "1909-10-26",
+        "contributors": [
+          {
+            "Name": "Tchaikovsky, Peter Ilich",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Krist, Otto",
+            "Role": "Instrumentalist -- Cello"
+          },
+          {
+            "Name": "Schönberger, Ludwig",
+            "Role": "Instrumentalist -- Violin"
+          },
+          {
+            "Name": "Grünberg [Vienna Quartet pianist]",
+            "Role": "Instrumentalist -- Piano"
+          },
+          {
+            "Name": "Liggy, Licco",
+            "Role": "Instrumentalist -- Violin"
+          },
+          {
+            "Name": "Vienna Quartet",
+            "Role": "Musical Group"
+          }
+        ],
+        "matrix": "B-8260 (Matrix ID)",
+        "publisher_md5": "7539081c8e6d2101c791d2bcebd82dbd",
+        "publisher_bytes": 4514213,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-252637_1.mp3",
+      "path": "audio/jukebox-252637.mp3",
+      "sha256": "d865b8176e4c1e81dddfaeed1aacc921a72d0248142f415e1915f9fc6cbbde66",
+      "sample_rate": 44100,
+      "channels": 1,
+      "samples": 6218543
+    },
+    {
+      "id": "jukebox-26041",
+      "role": "music",
+      "family": "composer:tchaikovsky peter ilich",
+      "families": [
+        "matrix:B-20824 (Matrix ID)",
+        "person:boston symphony orchestra",
+        "person:muck karl",
+        "person:tchaikovsky peter ilich"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-26041/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Marche miniature",
+        "date": "1917-10-05",
+        "contributors": [
+          {
+            "Name": "Tchaikovsky, Peter Ilich",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Boston Symphony Orchestra",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Muck, Karl",
+            "Role": "Conductor"
+          }
+        ],
+        "matrix": "B-20824 (Matrix ID)",
+        "publisher_md5": "82682a77a537ff6189eb07990140eae2",
+        "publisher_bytes": 1982011,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-26041_1.mp3",
+      "path": "audio/jukebox-26041.mp3",
+      "sha256": "4c6a593c772ff58a6c77baaa46104c01c7745750df6b230af81cd27b24e50476",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 5460527
+    },
+    {
+      "id": "jukebox-281010",
+      "role": "music",
+      "family": "composer:chopin frederic",
+      "families": [
+        "matrix:C-11933 (Matrix ID)",
+        "person:chopin frederic",
+        "person:pachmann vladimir de"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-281010/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Marche funebre",
+        "date": "1912-04-26",
+        "contributors": [
+          {
+            "Name": "Pachmann, Vladimir de",
+            "Role": "Instrumentalist -- Piano"
+          },
+          {
+            "Name": "Chopin, Frédéric",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-11933 (Matrix ID)",
+        "publisher_md5": "695742dda7f183167172f95fcb35b546",
+        "publisher_bytes": 4789026,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-281010_1.mp3",
+      "path": "audio/jukebox-281010.mp3",
+      "sha256": "f5b780bd6bb26baa4a48a02e47460c19a2d74dcb90e9809b0a21e3de8e87de59",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 13197359
+    },
+    {
+      "id": "jukebox-283112",
+      "role": "music",
+      "family": "composer:rossini gioacchino",
+      "families": [
+        "matrix:C-1277 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:rossini gioacchino"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-283112/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "William Tell overture",
+        "date": "1911-05-10",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Rossini, Gioacchino",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-1277 (Matrix ID)",
+        "publisher_md5": "0b5bbf55e14edd23dd398743cae03736",
+        "publisher_bytes": 2466427,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-283112_1.mp3",
+      "path": "audio/jukebox-283112.mp3",
+      "sha256": "708ae0145a9a8b5cc39262a449f4331141e18cc0d76edc4980610ecb47e00b34",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 6795695
+    },
+    {
+      "id": "jukebox-328092",
+      "role": "music",
+      "family": "composer:verdi giuseppe",
+      "families": [
+        "matrix:C-10115 (Matrix ID)",
+        "person:verdi giuseppe",
+        "person:vessella s italian band"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-328092/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Home to our mountains",
+        "date": "1911-04-21",
+        "contributors": [
+          {
+            "Name": "Verdi, Giuseppe",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Vessella's Italian Band",
+            "Role": "Musical Group"
+          }
+        ],
+        "matrix": "C-10115 (Matrix ID)",
+        "publisher_md5": "5da1a0fca4d4cc91965dae76d56e61e4",
+        "publisher_bytes": 8200620,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-328092_1.mp3",
+      "path": "audio/jukebox-328092.mp3",
+      "sha256": "1506f185eaa217620df45731eae3edf3e4bd724d7620dd2626274e72242b8c69",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 11298863
+    },
+    {
+      "id": "jukebox-37176",
+      "role": "music",
+      "family": "composer:weber carl maria von",
+      "families": [
+        "matrix:B-24189 (Matrix ID)",
+        "person:gruner william",
+        "person:pasternack josef",
+        "person:weber carl maria von"
+      ],
+      "split": "dev",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-37176/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Andante e rondo",
+        "date": "1920-06-24",
+        "contributors": [
+          {
+            "Name": "Gruner, William",
+            "Role": "Instrumentalist -- Bassoon"
+          },
+          {
+            "Name": "Weber, Carl Maria von",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Pasternack, Josef",
+            "Role": "Conductor"
+          }
+        ],
+        "matrix": "B-24189 (Matrix ID)",
+        "publisher_md5": "4cc26bc3a7af031bad1fcf3d026dd5dc",
+        "publisher_bytes": 3198697,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-37176_1.mp3",
+      "path": "audio/jukebox-37176.mp3",
+      "sha256": "58d8b4ab32459d18036737174ab88743e6e651031929514d27fe12a94f458c37",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 8813999
+    },
+    {
+      "id": "jukebox-421981",
+      "role": "music",
+      "family": "composer:chopin frederic",
+      "families": [
+        "matrix:C-807 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:chopin frederic"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-421981/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Chopin's funeral march",
+        "date": "1913-06-10",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Chopin, Frédéric",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-807 (Matrix ID)",
+        "publisher_md5": "1af233c5b99d44885ae89b570bda861e",
+        "publisher_bytes": 8105323,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-421981_1.mp3",
+      "path": "audio/jukebox-421981.mp3",
+      "sha256": "5bbac24f5d75336f808040076761c124afe5c074332dd447ef85f7e0bed1b516",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 11167535
+    },
+    {
+      "id": "jukebox-422136",
+      "role": "music",
+      "family": "composer:wagner richard",
+      "families": [
+        "matrix:C-1232 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:wagner richard"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-422136/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Bridal chorus",
+        "date": "1913-06-13",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Wagner, Richard",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-1232 (Matrix ID)",
+        "publisher_md5": "5217d1615875d3dfd87c21a06f004555",
+        "publisher_bytes": 6954261,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-422136_1.mp3",
+      "path": "audio/jukebox-422136.mp3",
+      "sha256": "ef493a84432a56455d5f2f2ddcfc23a6ef302f2f7c1dc4561838b042c511ea05",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 9581231
+    },
+    {
+      "id": "jukebox-422353",
+      "role": "music",
+      "family": "composer:wagner richard",
+      "families": [
+        "matrix:C-2411 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:wagner richard"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-422353/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Tannhauser overture",
+        "date": "1908-05-20",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Wagner, Richard",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-2411 (Matrix ID)",
+        "publisher_md5": "673fed82dc1bdc69eebdd4579ca7732b",
+        "publisher_bytes": 7645569,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-422353_1.mp3",
+      "path": "audio/jukebox-422353.mp3",
+      "sha256": "9ca8e86fd07cd2ad1c9a3e577be5579322b6f3d6d1147a95c4d5b4a1e49541c8",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 10533935
+    },
+    {
+      "id": "jukebox-422374",
+      "role": "music",
+      "family": "composer:handel george frideric",
+      "families": [
+        "matrix:C-3868 (Matrix ID)",
+        "person:bourdon rosario",
+        "person:handel george frideric"
+      ],
+      "split": "dev",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-422374/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Largo",
+        "date": "1906-10-10",
+        "contributors": [
+          {
+            "Name": "Bourdon, Rosario",
+            "Role": "Instrumentalist -- Cello"
+          },
+          {
+            "Name": "Handel, George Frideric",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-3868 (Matrix ID)",
+        "publisher_md5": "d86c323458d6dfc4398907bc04175ffe",
+        "publisher_bytes": 6372461,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-422374_1.mp3",
+      "path": "audio/jukebox-422374.mp3",
+      "sha256": "87887e36dc7c1c91144ab517617734e081013a9d29392b0dad58a6ff8cfcf51a",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 8779439
+    },
+    {
+      "id": "jukebox-422395",
+      "role": "music",
+      "family": "composer:rossini gioacchino",
+      "families": [
+        "matrix:C-1277 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:rossini gioacchino"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-422395/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "William Tell overture",
+        "date": "1911-05-10",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Rossini, Gioacchino",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-1277 (Matrix ID)",
+        "publisher_md5": "385600c909b9d03e86cef295714b0404",
+        "publisher_bytes": 5177102,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-422395_1.mp3",
+      "path": "audio/jukebox-422395.mp3",
+      "sha256": "253d49d1c0c3f26f2ae779116a6c9814bfef2c3588a7e8cd303bf686d2fbd14e",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 7132079
+    },
+    {
+      "id": "jukebox-422439",
+      "role": "music",
+      "family": "composer:suppe franz von",
+      "families": [
+        "matrix:B-8641 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:suppe franz von"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-422439/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Boccaccio march",
+        "date": "1910-02-17",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Suppé, Franz von",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "B-8641 (Matrix ID)",
+        "publisher_md5": "9be345fcffa9c4506c83ae8ee1cbb967",
+        "publisher_bytes": 5022452,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-422439_1.mp3",
+      "path": "audio/jukebox-422439.mp3",
+      "sha256": "11010ec06a4cbb96e2c6531026d478858758c2ea5bece9f805c834752dcf9149",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 6918959
+    },
+    {
+      "id": "jukebox-424878",
+      "role": "music",
+      "family": "composer:wagner richard",
+      "families": [
+        "matrix:C-6957 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:wagner richard"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-424878/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Processional of knights of the Holy Grail",
+        "date": "1911-11-16",
+        "contributors": [
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Wagner, Richard",
+            "Role": "Composer"
+          }
+        ],
+        "matrix": "C-6957 (Matrix ID)",
+        "publisher_md5": "8dd411740f3d2ed69e4d157c2192bf9f",
+        "publisher_bytes": 7663123,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-424878_1.mp3",
+      "path": "audio/jukebox-424878.mp3",
+      "sha256": "989233003f8c6d0f117ba07c31aaf0c99443e21869dd63acb788df6c3957ae8a",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 10558127
+    },
+    {
+      "id": "jukebox-424880",
+      "role": "music",
+      "family": "composer:liszt franz",
+      "families": [
+        "matrix:C-8246 (Matrix ID)",
+        "person:arthur pryor s band",
+        "person:liszt franz",
+        "person:pryor arthur"
+      ],
+      "split": "train",
+      "rights": "US public domain: named identifiable pre-1923 composition by historical composer; 1900-1922 recording, National Jukebox data package public domain determination.",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "page": "https://www.loc.gov/item/jukebox-424880/",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "title": "Hungarian rhapsody no. 9 : Finale",
+        "date": "1912-09-05",
+        "contributors": [
+          {
+            "Name": "Liszt, Franz",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Arthur Pryor's Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Pryor, Arthur",
+            "Role": "Conductor"
+          }
+        ],
+        "matrix": "C-8246 (Matrix ID)",
+        "publisher_md5": "8dad9bd3d7f5077f364ec3a42775f9bc",
+        "publisher_bytes": 6879868,
+        "decode_audit": "ffmpeg -xerror, exact publisher bytes, seekless decode geometry matches",
+        "stereo_note": "Historical mono original transfer; two channel MP3 container is not independently verified native stereo"
+      },
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-424880_1.mp3",
+      "path": "audio/jukebox-424880.mp3",
+      "sha256": "18d533412402acaa902a27ec9eca2bedea4f5db2fcd650b7a1dfc464125d380b",
+      "sample_rate": 44100,
+      "channels": 2,
+      "samples": 9478703
+    }
+  ]
+}
