@@ -250,3 +250,51 @@ and no safe cross-source target. This is not N3 enhancement proof.
 See [reproducible N3 scope and full receipts](research/prototype/n3_cross_source/RESEARCH_SUMMARY.md).
 Continue investigating independent device-relevant supervision, not
 same-panel proxy tuning or removing the existing renderer thresholds.
+
+### Phase 1 learning at N1 additional update 200
+
+The original signed head and Adam state continued, not retrained from
+scratch. 200 successful additional updates, 200 actual speech and 200
+effect sample draws, 50 music replay examples. The first two roles
+each reached 200 distinct index records and sampling groups; speech
+56 conservative leakage components, effect 200. Actual unique interval
+union per index record: speech185.20s, effects161.74s, music43.71s.
+This is *actual exposure*, not the entire bank duration. Independent
+development plan held fixed: 106 effect, 58 speech, 22 intermediate
+music examples; 53 effect groups, 8 conservative speech groups, 11
+music groups; no source-generation failures or invalid PCM.
+
+| Actual renderer observation | Parent | Additional 200 |
+|---|---:|---:|
+| Strict physical block retention | 501/2713 (18.47%) | 1602/2713 (59.05%) |
+| Quiet effect recall | 53/1196 (4.43%) | 522/1196 (43.65%) |
+| Strict family macro | 9.79% | 43.78% |
+| Quiet family macro | 4.66% | 36.15% |
+| Onset recall | 161/271 (59.41%) | 204/271 (75.28%) |
+| Dialogue suppression pooled | 1.885 dB | 0.246 dB |
+| Dialogue suppression positive family median | 12.128 dB | 6.247 dB |
+| Dialogue unwanted output blocks | 1529 | 1880 |
+| Unsupported physical active blocks | 32 | 27 |
+
+Actual effect learning is materially better, but it does not meet the
+90% physical/quiet and 15dB nuisance acceptance gates. Speech rejection
+regressed; meaningful effect retention cannot substitute for both-role
+acceptance. Direction not established on center-only isolated effect
+panel. Continue the valid ordinary learning experiment to matched
+planned evaluations; independently diagnose source/exposure and digital
+activation errors before adopting a new objective. No phase promotion.
+Exact evaluated checkpoint
+d24c0d78005c8f817bc58df237bc7fedc08f1ab67c998d107b3f7d5a9cd180b9,
+sanitized receipt [here](research/prototype/EXPANDED_PHASE1_N1_EVAL200.json).
+
+A further train-only additive bank passed exact five-index closure and
+original-recording identity checks, keeping all first development rows
+and census unchanged: 954 effect rows (2.13h; 500 actual acquired
+FSD/DnR distinct train uploader groups plus legacy/Meta variant
+groups), 1685 speech rows (3.10h; 313 sampling groups, 85 conservative
+components), and 69 music records (3.90h; 20 known contributor
+components). Actual total 9.124h. Historical 2-channel transfers are not
+native stereo evidence. New VCTK independent ordinary speech panel
+has 108 real recordings/36 speakers/35 connected groups, 34 positive
+baseline groups; no candidate scores or training use. Keep second
+corpus independent rather than retune repeatedly on it.

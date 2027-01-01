@@ -628,3 +628,16 @@ source trials. Stage 0 scoped PASS unchanged.
   comparisons unchanged. Six-case actual route reachability insufficient
   for safe cross-source benefit. No further proxy-only training.
 - Phase3 frozen official DnR 26/630, 0 complete; no production or release.
+
+## 2027-01-01 08:12 Pacific — first actual expanded-data N1 evaluated checkpoint
+- Phase1, N1 additional200: strict physical 501→1602 /2713,
+  quiet53→522 /1196, onset161→204 /271. Dialogue suppression
+  1.885→.246dB and unwanted output rises: **NO-GO**. Source-exposure
+  receipt confirms 200 speech and effect groups actually sampled,
+  50 intermediate music replay examples. Continue active run, no
+  Phase2 until genuine gate pass. N2 standalone still running.
+- Subsequent actual train-only index expansion 9.124h across 954
+  effects, 1685 speech and 69 music rows; exact base dev rows and
+  original-recording split closure passed. No new data retrofitted into
+  running experiments. New independent VCTK actual frozen baseline
+  34 positive-support speech groups, evaluation planned after selection.

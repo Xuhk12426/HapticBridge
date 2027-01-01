@@ -1,0 +1,189 @@
+{
+  "actual_original_nonduplicated_train_hours": 9.123808710671764,
+  "additive_order_sha256": [
+    "6dba728fdd7b1b52b8a87d0f57f510ecdcc9aeb7d3a84a4ad94dc343ba1a5bc5",
+    "1f12fd97ad4fdba223581fd371b398bd23a4c567beac825ad9e0d6da9e3bb285",
+    "e9fb44375df0f114a632d4c6094f84dbb2da1661446bf4cb5d54a7ad938952ce"
+  ],
+  "all_existing_nontrain_census_exact": true,
+  "base_order_sha256": [
+    "8c52f2c02ffc2ae02ab10c93d0e76d0eed05e9b9cb656158b437d2061eafa921",
+    "5ea504bfb4d9b313ead529e52005b7ee96d8a9d8f1120c44bfe92c74e0e1551d",
+    "4e834feb799a0a77b43609820c694ed065ccfa9de537618fdbf89cf4be844265",
+    "1d636f53f06612a820333600178b50cd20295370e1a31e73cf897cd4d63c9984",
+    "019ac5e8dafea611f7f4973025f127c2d1afe7171cabe282bb4fbd444fd6cc17"
+  ],
+  "census_after": {
+    "dev/effects": {
+      "declared_families": 53,
+      "independent_connected_components": 53,
+      "native_stereo_records": 0,
+      "original_nonduplicated_seconds": 421.94530612244904,
+      "records": 53,
+      "sampling_family_components": 53,
+      "unique_compressed_assets": 53
+    },
+    "dev/music": {
+      "declared_families": 35,
+      "independent_connected_components": 11,
+      "native_stereo_records": 13,
+      "original_nonduplicated_seconds": 1898.4639002267572,
+      "records": 14,
+      "sampling_family_components": 11,
+      "unique_compressed_assets": 14
+    },
+    "dev/speech": {
+      "declared_families": 92,
+      "independent_connected_components": 8,
+      "native_stereo_records": 0,
+      "original_nonduplicated_seconds": 1688.2244583333322,
+      "records": 263,
+      "sampling_family_components": 29,
+      "unique_compressed_assets": 242
+    },
+    "reserve/effects": {
+      "declared_families": 6,
+      "independent_connected_components": 6,
+      "native_stereo_records": 0,
+      "original_nonduplicated_seconds": 33.300125,
+      "records": 6,
+      "sampling_family_components": 6,
+      "unique_compressed_assets": 6
+    },
+    "reserve/music": {
+      "declared_families": 1,
+      "independent_connected_components": 1,
+      "native_stereo_records": 1,
+      "original_nonduplicated_seconds": 30.0,
+      "records": 1,
+      "sampling_family_components": 1,
+      "unique_compressed_assets": 1
+    },
+    "reserve/speech": {
+      "declared_families": 6,
+      "independent_connected_components": 6,
+      "native_stereo_records": 0,
+      "original_nonduplicated_seconds": 21.79566666666667,
+      "records": 6,
+      "sampling_family_components": 6,
+      "unique_compressed_assets": 6
+    },
+    "train/effects": {
+      "declared_families": 719,
+      "independent_connected_components": 719,
+      "native_stereo_records": 18,
+      "original_nonduplicated_seconds": 7663.015767857133,
+      "records": 954,
+      "sampling_family_components": 719,
+      "unique_compressed_assets": 954
+    },
+    "train/music": {
+      "declared_families": 131,
+      "independent_connected_components": 20,
+      "native_stereo_records": 60,
+      "original_nonduplicated_seconds": 14022.495986394553,
+      "records": 69,
+      "sampling_family_components": 20,
+      "unique_compressed_assets": 69
+    },
+    "train/speech": {
+      "declared_families": 660,
+      "independent_connected_components": 85,
+      "native_stereo_records": 0,
+      "original_nonduplicated_seconds": 11160.199604166663,
+      "records": 1685,
+      "sampling_family_components": 313,
+      "unique_compressed_assets": 1420
+    }
+  },
+  "census_before": {
+    "dev/effects": {
+      "declared_families": 53,
+      "independent_connected_components": 53,
+      "native_stereo_records": 0,
+      "original_nonduplicated_seconds": 421.94530612244904,
+      "records": 53,
+      "sampling_family_components": 53,
+      "unique_compressed_assets": 53
+    },
+    "dev/music": {
+      "declared_families": 35,
+      "independent_connected_components": 11,
+      "native_stereo_records": 13,
+      "original_nonduplicated_seconds": 1898.4639002267572,
+      "records": 14,
+      "sampling_family_components": 11,
+      "unique_compressed_assets": 14
+    },
+    "dev/speech": {
+      "declared_families": 92,
+      "independent_connected_components": 8,
+      "native_stereo_records": 0,
+      "original_nonduplicated_seconds": 1688.2244583333322,
+      "records": 263,
+      "sampling_family_components": 29,
+      "unique_compressed_assets": 242
+    },
+    "reserve/effects": {
+      "declared_families": 6,
+      "independent_connected_components": 6,
+      "native_stereo_records": 0,
+      "original_nonduplicated_seconds": 33.300125,
+      "records": 6,
+      "sampling_family_components": 6,
+      "unique_compressed_assets": 6
+    },
+    "reserve/music": {
+      "declared_families": 1,
+      "independent_connected_components": 1,
+      "native_stereo_records": 1,
+      "original_nonduplicated_seconds": 30.0,
+      "records": 1,
+      "sampling_family_components": 1,
+      "unique_compressed_assets": 1
+    },
+    "reserve/speech": {
+      "declared_families": 6,
+      "independent_connected_components": 6,
+      "native_stereo_records": 0,
+      "original_nonduplicated_seconds": 21.79566666666667,
+      "records": 6,
+      "sampling_family_components": 6,
+      "unique_compressed_assets": 6
+    },
+    "train/effects": {
+      "declared_families": 368,
+      "independent_connected_components": 368,
+      "native_stereo_records": 16,
+      "original_nonduplicated_seconds": 3803.584597505674,
+      "records": 564,
+      "sampling_family_components": 368,
+      "unique_compressed_assets": 564
+    },
+    "train/music": {
+      "declared_families": 91,
+      "independent_connected_components": 12,
+      "native_stereo_records": 56,
+      "original_nonduplicated_seconds": 12633.687460317455,
+      "records": 61,
+      "sampling_family_components": 12,
+      "unique_compressed_assets": 61
+    },
+    "train/speech": {
+      "declared_families": 646,
+      "independent_connected_components": 87,
+      "native_stereo_records": 0,
+      "original_nonduplicated_seconds": 10942.290083333328,
+      "records": 1651,
+      "sampling_family_components": 310,
+      "unique_compressed_assets": 1401
+    }
+  },
+  "limitations": [
+    "Independent leakage components constrain known overlap, not independent recording environments. Meta physical variants one publisher corpus. FSD 500 verified deduplicated train uploader families across FSD and DnR, not every train sampling group.",
+    "native_stereo_records is pre-existing container-channel count, NOT native spatial stereo for historic music transfers. Phase1 uses no static stereo; native stereo must be independently verified before Phase4.",
+    "No train use of VCTK, Commons or newly sealed music development rows; no score from new developmental media yet."
+  ],
+  "recording_identity_cross_split_guard": true,
+  "scope": "Actual decoded-source additive train index census only; no new optimizer updates or representative DnR qualification; all raw recordings remain private"
+}
