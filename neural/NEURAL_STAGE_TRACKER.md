@@ -360,3 +360,32 @@ sealed validation bank is reserved for independent confirmation, never
 training or iterative tuning. All official representative DnR test data
 remain unopened. The seven existing focused trainer tests passed after
 interim-sequence and checkpoint hardening; no new broad-bank training yet.
+
+Actual digital Universal full-spectrum renderer qualification ran separately
+on 60 original frozen POC4 matched-mono development cases and 24 exact original
+N1 pilot isolated DX/FX cases. Pinned official .NET 10.0.405 SHA-512 verified;
+unchanged actual NeuralLab Release build zero warnings/errors. Strict POC4
+retention baseline/multiscale vs V2: isolated FX 33/133,55/133 vs133/133;
+DX+FX 11/77,27/77 vs29/77; MX+FX 15/97,16/97 vs35/97. Isolated nuisance
+energy attenuation DX25.63/28.12dB, MX21.36/5.78dB. Quiet overlap support
+very small; all cases valid, no stereo or hardware claim. N1 fresh pilot
+native/matched strict FX29/151 and14/151 vs V2 151/151; one native PCM16
+invalid with 170 overrange samples (input peak .903198, actual residual -1.103993
+min), its eight active reference blocks count zero credited. No clipping or
+arbitrary normalization. Both pilot arms fail, despite strong isolated DX
+digital attenuation. Independent recomputation verifies exact matched clean
+and V2 case metrics and failure denominators. Detailed method and sanitized
+aggregate in `research/prototype/POC4_ACTUAL_RENDERER.md` and
+`POC4_ACTUAL_RENDERER_RECEIPT.json`. No production or representative GO.
+
+Received the remaining 114 training FX archive from user, SHA
+`f795bed4e09022fb621e9bb84d9d7468463b8256cef87ebf913806ecb49adf41`.
+Independent audit: all 223 merged files exactly match parent manifest,
+210 train (85 DX,124 FX,1 MX) and original13 dev, all six quarantines out,
+no test audio copied or decoded. Exact reviewed private selection SHA
+`6f9beaf7c5b844e2bc0aed8a853b5d79ee18c4aa4dbde2ad5ccb4e222648385b`;
+400-update native-only plan SHA
+`b90cee432757ec1e194e61f1d439c35814b2dcc02184a2a9b384bc99e1632c8a`,
+actual planned 800DX/750FX/50MX draws, covers all 210 declared families,
+original dev eval 100/200/300/final. Training launched on Dot Cloud;
+results pending. No altered acceptance gates or independent final-test use.
