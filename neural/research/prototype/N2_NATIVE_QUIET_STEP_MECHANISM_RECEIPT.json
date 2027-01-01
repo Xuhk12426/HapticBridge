@@ -1,0 +1,817 @@
+{
+  "arms": {
+    "identity": [
+      {
+        "alpha": 1.0,
+        "anchor_energy_ratio": 1.6738772146683148e-05,
+        "anchor_onsets": [
+          0,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.0032501212141424875,
+        "anchor_strict": [
+          0,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999960461632639,
+        "first_trigger_low_direct_energy": 0.007758661295783111,
+        "mixed_cases": 4,
+        "mixed_objective": 1.761220470070839,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          6,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 0.5,
+        "anchor_energy_ratio": 9.528224145035023e-05,
+        "anchor_onsets": [
+          0,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.0009554054477595044,
+        "anchor_strict": [
+          0,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999989589774055,
+        "first_trigger_low_direct_energy": 0.007955147674798867,
+        "mixed_cases": 4,
+        "mixed_objective": 1.8049368262290955,
+        "mixed_onsets": [
+          1,
+          8
+        ],
+        "mixed_quiet": [
+          0,
+          15
+        ],
+        "mixed_strict": [
+          4,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 0.25,
+        "anchor_energy_ratio": 0.9747952719406675,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.0003548905315798087,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999994543667302,
+        "first_trigger_low_direct_energy": 0.008055705122302718,
+        "mixed_cases": 4,
+        "mixed_objective": 1.8464836776256561,
+        "mixed_onsets": [
+          3,
+          8
+        ],
+        "mixed_quiet": [
+          0,
+          15
+        ],
+        "mixed_strict": [
+          7,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 0.125,
+        "anchor_energy_ratio": 0.9873609394313966,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.0002013626398034497,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999995232162068,
+        "first_trigger_low_direct_energy": 0.008106818159216168,
+        "mixed_cases": 4,
+        "mixed_objective": 1.8894088864326477,
+        "mixed_onsets": [
+          3,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          8,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 0.0625,
+        "anchor_energy_ratio": 0.9938774721878862,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.00016249781189109835,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999995027049481,
+        "first_trigger_low_direct_energy": 0.008132951886829927,
+        "mixed_cases": 4,
+        "mixed_objective": 1.917627602815628,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          8,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 0.03125,
+        "anchor_energy_ratio": 0.9965724145035024,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.00015268888974388168,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.999999378339655,
+        "first_trigger_low_direct_energy": 0.008145189569903968,
+        "mixed_cases": 4,
+        "mixed_objective": 1.9333021938800812,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          2,
+          15
+        ],
+        "mixed_strict": [
+          9,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 0.015625,
+        "anchor_energy_ratio": 0.9979295426452411,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.00015020867468518411,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999993940757147,
+        "first_trigger_low_direct_energy": 0.008152094063876222,
+        "mixed_cases": 4,
+        "mixed_objective": 1.9415142238140106,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          8,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 0.0,
+        "anchor_energy_ratio": 0.998727853316852,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.000149351796160481,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999993685567701,
+        "first_trigger_low_direct_energy": 0.008158292428547131,
+        "mixed_cases": 4,
+        "mixed_objective": 1.949968934059143,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          6,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 1.0,
+        "anchor_energy_ratio": 5.021631644004944e-05,
+        "anchor_onsets": [
+          0,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.0023538056155472764,
+        "anchor_strict": [
+          0,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999956437490063,
+        "first_trigger_low_direct_energy": 0.00781319817625936,
+        "mixed_cases": 4,
+        "mixed_objective": 1.7967140823602676,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          6,
+          69
+        ],
+        "partition": "shared"
+      },
+      {
+        "alpha": 0.25,
+        "anchor_energy_ratio": 0.9789709517923362,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.00029547750724665884,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999994734830361,
+        "first_trigger_low_direct_energy": 0.008070901110768068,
+        "mixed_cases": 4,
+        "mixed_objective": 1.8554329574108124,
+        "mixed_onsets": [
+          3,
+          8
+        ],
+        "mixed_quiet": [
+          0,
+          15
+        ],
+        "mixed_strict": [
+          7,
+          69
+        ],
+        "partition": "shared"
+      },
+      {
+        "alpha": 1.0,
+        "anchor_energy_ratio": 0.9853291100123608,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.0002568247884636422,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999992675363312,
+        "first_trigger_low_direct_energy": 0.008096907162336133,
+        "mixed_cases": 4,
+        "mixed_objective": 1.9136666655540466,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          7,
+          69
+        ],
+        "partition": "branch"
+      },
+      {
+        "alpha": 0.25,
+        "anchor_energy_ratio": 0.996021322620519,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.00015258822790341733,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999993501024624,
+        "first_trigger_low_direct_energy": 0.008143046848801216,
+        "mixed_cases": 4,
+        "mixed_objective": 1.940715879201889,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          6,
+          69
+        ],
+        "partition": "branch"
+      }
+    ],
+    "teacher": [
+      {
+        "alpha": 1.0,
+        "anchor_energy_ratio": 1.6738772146683148e-05,
+        "anchor_onsets": [
+          0,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.0032520765960628185,
+        "anchor_strict": [
+          0,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.999995947804815,
+        "first_trigger_low_direct_energy": 0.007756490910165225,
+        "mixed_cases": 4,
+        "mixed_objective": 1.7601791024208069,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          6,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 0.5,
+        "anchor_energy_ratio": 9.656983930778739e-05,
+        "anchor_onsets": [
+          0,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.0009563830495115097,
+        "anchor_strict": [
+          0,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999988949259774,
+        "first_trigger_low_direct_energy": 0.007954346286346553,
+        "mixed_cases": 4,
+        "mixed_objective": 1.8044518753886223,
+        "mixed_onsets": [
+          1,
+          8
+        ],
+        "mixed_quiet": [
+          0,
+          15
+        ],
+        "mixed_strict": [
+          4,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 0.25,
+        "anchor_energy_ratio": 0.9745338895756077,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.0003552464514960805,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999994547740623,
+        "first_trigger_low_direct_energy": 0.008055334839920197,
+        "mixed_cases": 4,
+        "mixed_objective": 1.8464492559432983,
+        "mixed_onsets": [
+          3,
+          8
+        ],
+        "mixed_quiet": [
+          0,
+          15
+        ],
+        "mixed_strict": [
+          7,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 0.125,
+        "anchor_energy_ratio": 0.9873609394313966,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.00020148389228405678,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999995148126123,
+        "first_trigger_low_direct_energy": 0.008106638436383406,
+        "mixed_cases": 4,
+        "mixed_objective": 1.8894692957401276,
+        "mixed_onsets": [
+          3,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          8,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 0.0625,
+        "anchor_energy_ratio": 0.9938774721878862,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.00016254086324387954,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.999999497199383,
+        "first_trigger_low_direct_energy": 0.008132886762860218,
+        "mixed_cases": 4,
+        "mixed_objective": 1.9176642298698425,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          8,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 0.03125,
+        "anchor_energy_ratio": 0.9965376493613516,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.00015270563873985403,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999993830139107,
+        "first_trigger_low_direct_energy": 0.008145176486430546,
+        "mixed_cases": 4,
+        "mixed_objective": 1.9333199858665466,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          2,
+          15
+        ],
+        "mixed_strict": [
+          9,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 0.015625,
+        "anchor_energy_ratio": 0.9979295426452411,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.00015021597425316603,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.999999396049865,
+        "first_trigger_low_direct_energy": 0.00815207376344616,
+        "mixed_cases": 4,
+        "mixed_objective": 1.9415229856967926,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          8,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 0.0,
+        "anchor_energy_ratio": 0.998727853316852,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.000149351796160481,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999993685567701,
+        "first_trigger_low_direct_energy": 0.008158292428547131,
+        "mixed_cases": 4,
+        "mixed_objective": 1.949968934059143,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          6,
+          69
+        ],
+        "partition": "joint"
+      },
+      {
+        "alpha": 1.0,
+        "anchor_energy_ratio": 5.279151215492377e-05,
+        "anchor_onsets": [
+          0,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.0023579885250982367,
+        "anchor_strict": [
+          0,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999955527461108,
+        "first_trigger_low_direct_energy": 0.007811335208632206,
+        "mixed_cases": 4,
+        "mixed_objective": 1.7955660298466682,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          6,
+          69
+        ],
+        "partition": "shared"
+      },
+      {
+        "alpha": 0.25,
+        "anchor_energy_ratio": 0.978822878038731,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.0002959015127398327,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.999999473015121,
+        "first_trigger_low_direct_energy": 0.008070377251550583,
+        "mixed_cases": 4,
+        "mixed_objective": 1.8553932160139084,
+        "mixed_onsets": [
+          3,
+          8
+        ],
+        "mixed_quiet": [
+          0,
+          15
+        ],
+        "mixed_strict": [
+          7,
+          69
+        ],
+        "partition": "shared"
+      },
+      {
+        "alpha": 1.0,
+        "anchor_energy_ratio": 0.9853291100123608,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.00025682476839260514,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999992675363312,
+        "first_trigger_low_direct_energy": 0.008096907162336133,
+        "mixed_cases": 4,
+        "mixed_objective": 1.9136666655540466,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          7,
+          69
+        ],
+        "partition": "branch"
+      },
+      {
+        "alpha": 0.25,
+        "anchor_energy_ratio": 0.996021322620519,
+        "anchor_onsets": [
+          1,
+          1
+        ],
+        "anchor_pcm": true,
+        "anchor_scored_acoustic_error": 0.00015258822760454935,
+        "anchor_strict": [
+          9,
+          9
+        ],
+        "first_trigger_class": "Engine",
+        "first_trigger_direct": 0.9999993501024624,
+        "first_trigger_low_direct_energy": 0.008143046848801216,
+        "mixed_cases": 4,
+        "mixed_objective": 1.940715879201889,
+        "mixed_onsets": [
+          2,
+          8
+        ],
+        "mixed_quiet": [
+          1,
+          15
+        ],
+        "mixed_strict": [
+          6,
+          69
+        ],
+        "partition": "branch"
+      }
+    ]
+  },
+  "dev_audio_accessed": 0,
+  "initial": {
+    "anchor_energy_ratio": 0.998727853316852,
+    "anchor_onsets": [
+      1,
+      1
+    ],
+    "anchor_pcm": true,
+    "anchor_scored_acoustic_error": 0.000149351796160481,
+    "anchor_strict": [
+      9,
+      9
+    ],
+    "first_trigger_class": "Engine",
+    "first_trigger_direct": 0.9999993685567701,
+    "first_trigger_low_direct_energy": 0.008158292428547131,
+    "mixed_cases": 4,
+    "mixed_objective": 1.949968934059143,
+    "mixed_onsets": [
+      2,
+      8
+    ],
+    "mixed_quiet": [
+      1,
+      15
+    ],
+    "mixed_strict": [
+      6,
+      69
+    ]
+  },
+  "interpretation": "Anchor trigger at full hop 23 crosses existing Universal 0.008 direct-weighted Low-band route threshold after full step, with effective direction and class unchanged. Smaller parameter moves can preserve anchor and improve fixed mixed panel metrics. Real Adam constrained continuation remains a separate experiment.",
+  "preflight_sha256": "2b40336e1dc27bd32db48428f9f4ed728285b400443c084ca010a6d50046826d",
+  "raw_sha256": "dc69fd3479aa98c00d9d1062c2e2ce89cf0af71ec8461c6cbe28447973bae1c9",
+  "renderer_identity": {
+    "core": "4783bcba8e314f34b65f4c6977d5f44083434560283d9e75a5e175dbb6d1d9d1",
+    "dll": "f82824987f91d283bf38a6e7102e5900f3ab30b7a80f8cbb2bba60e93f171dc1",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+  },
+  "scope": "train-only exact actual renderer counterfactual parameter interpolation; no persistent model updates; not new Adam steps or independent generalization",
+  "test_audio_accessed": 0
+}

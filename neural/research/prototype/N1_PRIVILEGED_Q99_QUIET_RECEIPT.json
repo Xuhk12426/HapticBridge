@@ -1,0 +1,448 @@
+{
+  "bounds": [
+    [
+      -2.7870792758924776,
+      3.7870792758924776
+    ],
+    [
+      -2.7870792758924776,
+      2.7870792758924776
+    ]
+  ],
+  "dev_audio_accessed": 0,
+  "gradient_preflight_sha256": "f4e09d5b45dd38cc29f3fe5666f62f2178441ff56f3f017eb345dd17269df542",
+  "initial_eta": 600.4620418704337,
+  "initial_feasible_gradient_norms": {
+    "acoustic": 0.0002945751702399659,
+    "combined": 0.0004217757835246549,
+    "quiet_observation": 0.023694561944892854
+  },
+  "interpretation": "Both endpoints legal and same strict/quiet/onset metrics, quiet 33/37 below 90%; calibrated targeted observation loss improves continuous quiet evidence but no measured digital retention advantage over acoustic-only. Mapping remains nonzero, not global optimum. Four correlated family pairs do not qualify independent generalization; no selection by candidate metrics. No additional learned quiet-specific objective justified by this isolated comparison.",
+  "lambda": 0.01243218468967977,
+  "learned_model_updates": 0,
+  "mask_updates": 192,
+  "parity": {
+    "continuous_vs_actual_max_abs": 1.621664233633635e-06,
+    "quantized_vs_actual_max_abs": 1.7651678729802e-14
+  },
+  "quiet_blocks": 37,
+  "quiet_counts": [
+    2,
+    3,
+    0,
+    7,
+    0,
+    5,
+    0,
+    20
+  ],
+  "raw_result_sha256": "36cd62181861c25d4a7d154f6dcdc21aa2d887f692fd540234d2a8af797c056b",
+  "renderer": {
+    "core": "4783bcba8e314f34b65f4c6977d5f44083434560283d9e75a5e175dbb6d1d9d1",
+    "dll": "f82824987f91d283bf38a6e7102e5900f3ab30b7a80f8cbb2bba60e93f171dc1",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+  },
+  "result": {
+    "acoustic": {
+      "all_case_onsets_within_5ms": 13,
+      "all_case_quiet_reference_blocks": 37,
+      "all_case_quiet_retained_blocks": 33,
+      "all_case_strict_reference_blocks": 198,
+      "all_case_strict_retained_blocks": 194,
+      "all_case_visible_onsets": 13,
+      "family_macro_quiet_retention": 0.9267857142857143,
+      "family_macro_strict_retention": 0.9819327731092438,
+      "family_pairs": [
+        {
+          "candidate_onset_within_5ms": 2,
+          "candidate_strict_retained_active_blocks": 39,
+          "candidate_strict_retained_quiet_blocks": 5,
+          "clean_threshold_active_blocks": 39,
+          "quiet_clean_active_blocks": 5,
+          "visible_onsets": 2
+        },
+        {
+          "candidate_onset_within_5ms": 7,
+          "candidate_strict_retained_active_blocks": 48,
+          "candidate_strict_retained_quiet_blocks": 6,
+          "clean_threshold_active_blocks": 49,
+          "quiet_clean_active_blocks": 7,
+          "visible_onsets": 7
+        },
+        {
+          "candidate_onset_within_5ms": 2,
+          "candidate_strict_retained_active_blocks": 40,
+          "candidate_strict_retained_quiet_blocks": 5,
+          "clean_threshold_active_blocks": 40,
+          "quiet_clean_active_blocks": 5,
+          "visible_onsets": 2
+        },
+        {
+          "candidate_onset_within_5ms": 2,
+          "candidate_strict_retained_active_blocks": 67,
+          "candidate_strict_retained_quiet_blocks": 17,
+          "clean_threshold_active_blocks": 70,
+          "quiet_clean_active_blocks": 20,
+          "visible_onsets": 2
+        }
+      ],
+      "history_milestones": [
+        {
+          "elapsed_seconds": 0.6784993780001969,
+          "last_step": null,
+          "objective": 0.0020352570112852604,
+          "projected_mapping_fixed_eta": 0.00029457517023996567,
+          "step": 0,
+          "terms": {
+            "acoustic": 0.0020352570112852604,
+            "broad_flux": 0.0017235121173294723,
+            "broad_rms": 0.00018263303651251897,
+            "fine_flux": 0.006386271889684219,
+            "fine_rms": 0.00026133407343010244,
+            "pcm": 0.0,
+            "quiet_observation": 0.002138437779239078,
+            "spectral": 0.001550752719155982,
+            "waveform": 0.0004845042921292783
+          }
+        },
+        {
+          "elapsed_seconds": 7.482667711999966,
+          "last_step": {
+            "accepted_eta": 300.23102093521686,
+            "backtracks": 0,
+            "delta_l2": 0.012887029877657325,
+            "post_objective": 0.0018923371981036051
+          },
+          "objective": 0.0018923371981036051,
+          "projected_mapping_fixed_eta": 4.4528262561734586e-05,
+          "step": 24,
+          "terms": {
+            "acoustic": 0.0018923371981036051,
+            "broad_flux": 0.0009611092088773704,
+            "broad_rms": 0.00012114145604467735,
+            "fine_flux": 0.005001951072262219,
+            "fine_rms": 0.00019808700299780388,
+            "pcm": 0.0,
+            "quiet_observation": 0.0015705721850455177,
+            "spectral": 0.001622455842542324,
+            "waveform": 0.00026988135556128113
+          }
+        },
+        {
+          "elapsed_seconds": 14.20509690200015,
+          "last_step": {
+            "accepted_eta": 600.4620418704337,
+            "backtracks": 0,
+            "delta_l2": 0.01798529972077177,
+            "post_objective": 0.0018841229878829137
+          },
+          "objective": 0.0018841229878829137,
+          "projected_mapping_fixed_eta": 5.785581703587796e-05,
+          "step": 48,
+          "terms": {
+            "acoustic": 0.0018841229878829137,
+            "broad_flux": 0.0008739921403281448,
+            "broad_rms": 0.00011757472808086254,
+            "fine_flux": 0.004507510248492226,
+            "fine_rms": 0.00019224264579448263,
+            "pcm": 0.0,
+            "quiet_observation": 0.001422829940673929,
+            "spectral": 0.001632732253142141,
+            "waveform": 0.0002513907347407728
+          }
+        },
+        {
+          "elapsed_seconds": 28.744040280000263,
+          "last_step": {
+            "accepted_eta": 600.4620418704337,
+            "backtracks": 0,
+            "delta_l2": 0.012035453372043333,
+            "post_objective": 0.0018770866678523165
+          },
+          "objective": 0.0018770866678523165,
+          "projected_mapping_fixed_eta": 4.2205615797759295e-05,
+          "step": 96,
+          "terms": {
+            "acoustic": 0.0018770866678523165,
+            "broad_flux": 0.0008134499875595707,
+            "broad_rms": 0.0001135552560660059,
+            "fine_flux": 0.0042801048514692535,
+            "fine_rms": 0.00018474011512569532,
+            "pcm": 0.0,
+            "quiet_observation": 0.0013479625525551313,
+            "spectral": 0.0016400161847396873,
+            "waveform": 0.00023707048311262904
+          }
+        }
+      ],
+      "inactive_excess_energy": 65.11666666666667,
+      "max_complement_error": 4.440892098500626e-16,
+      "nuisance_only_energy": 0.0,
+      "nuisance_only_positive_blocks": 0,
+      "quiet_clean_energy": 1198986.975,
+      "quiet_output_energy": 1195761.2083333333,
+      "terms": {
+        "acoustic": 0.0018770866678523165,
+        "broad_flux": 0.0008134499875595707,
+        "broad_rms": 0.0001135552560660059,
+        "fine_flux": 0.0042801048514692535,
+        "fine_rms": 0.00018474011512569532,
+        "pcm": 0.0,
+        "quiet_observation": 0.0013479625525551313,
+        "spectral": 0.0016400161847396873,
+        "waveform": 0.00023707048311262904
+      },
+      "total_clean_energy_scored": 49490047.041666664,
+      "total_output_energy": 49443891.15,
+      "valid_scored_cases": 8
+    },
+    "initial": {
+      "all_case_onsets_within_5ms": 13,
+      "all_case_quiet_reference_blocks": 37,
+      "all_case_quiet_retained_blocks": 32,
+      "all_case_strict_reference_blocks": 198,
+      "all_case_strict_retained_blocks": 188,
+      "all_case_visible_onsets": 13,
+      "family_macro_quiet_retention": 0.9142857142857144,
+      "family_macro_strict_retention": 0.9557182247899161,
+      "family_pairs": [
+        {
+          "candidate_onset_within_5ms": 2,
+          "candidate_strict_retained_active_blocks": 39,
+          "candidate_strict_retained_quiet_blocks": 5,
+          "clean_threshold_active_blocks": 39,
+          "quiet_clean_active_blocks": 5,
+          "visible_onsets": 2
+        },
+        {
+          "candidate_onset_within_5ms": 7,
+          "candidate_strict_retained_active_blocks": 44,
+          "candidate_strict_retained_quiet_blocks": 6,
+          "clean_threshold_active_blocks": 49,
+          "quiet_clean_active_blocks": 7,
+          "visible_onsets": 7
+        },
+        {
+          "candidate_onset_within_5ms": 2,
+          "candidate_strict_retained_active_blocks": 40,
+          "candidate_strict_retained_quiet_blocks": 5,
+          "clean_threshold_active_blocks": 40,
+          "quiet_clean_active_blocks": 5,
+          "visible_onsets": 2
+        },
+        {
+          "candidate_onset_within_5ms": 2,
+          "candidate_strict_retained_active_blocks": 65,
+          "candidate_strict_retained_quiet_blocks": 16,
+          "clean_threshold_active_blocks": 70,
+          "quiet_clean_active_blocks": 20,
+          "visible_onsets": 2
+        }
+      ],
+      "history_milestones": [],
+      "inactive_excess_energy": 98.45833333333334,
+      "max_complement_error": 4.440892098500626e-16,
+      "nuisance_only_energy": 0.0,
+      "nuisance_only_positive_blocks": 0,
+      "quiet_clean_energy": 1198986.975,
+      "quiet_output_energy": 1193429.3416666668,
+      "terms": {
+        "acoustic": 0.0020352570112852604,
+        "broad_flux": 0.0017235121173294723,
+        "broad_rms": 0.00018263303651251897,
+        "fine_flux": 0.006386271889684219,
+        "fine_rms": 0.00026133407343010244,
+        "pcm": 0.0,
+        "quiet_observation": 0.002138437779239078,
+        "spectral": 0.001550752719155982,
+        "waveform": 0.0004845042921292783
+      },
+      "total_clean_energy_scored": 49490047.041666664,
+      "total_output_energy": 49430615.11666667,
+      "valid_scored_cases": 8
+    },
+    "quiet_observation": {
+      "all_case_onsets_within_5ms": 13,
+      "all_case_quiet_reference_blocks": 37,
+      "all_case_quiet_retained_blocks": 33,
+      "all_case_strict_reference_blocks": 198,
+      "all_case_strict_retained_blocks": 194,
+      "all_case_visible_onsets": 13,
+      "family_macro_quiet_retention": 0.9267857142857143,
+      "family_macro_strict_retention": 0.9819327731092438,
+      "family_pairs": [
+        {
+          "candidate_onset_within_5ms": 2,
+          "candidate_strict_retained_active_blocks": 39,
+          "candidate_strict_retained_quiet_blocks": 5,
+          "clean_threshold_active_blocks": 39,
+          "quiet_clean_active_blocks": 5,
+          "visible_onsets": 2
+        },
+        {
+          "candidate_onset_within_5ms": 7,
+          "candidate_strict_retained_active_blocks": 48,
+          "candidate_strict_retained_quiet_blocks": 6,
+          "clean_threshold_active_blocks": 49,
+          "quiet_clean_active_blocks": 7,
+          "visible_onsets": 7
+        },
+        {
+          "candidate_onset_within_5ms": 2,
+          "candidate_strict_retained_active_blocks": 40,
+          "candidate_strict_retained_quiet_blocks": 5,
+          "clean_threshold_active_blocks": 40,
+          "quiet_clean_active_blocks": 5,
+          "visible_onsets": 2
+        },
+        {
+          "candidate_onset_within_5ms": 2,
+          "candidate_strict_retained_active_blocks": 67,
+          "candidate_strict_retained_quiet_blocks": 17,
+          "clean_threshold_active_blocks": 70,
+          "quiet_clean_active_blocks": 20,
+          "visible_onsets": 2
+        }
+      ],
+      "history_milestones": [
+        {
+          "elapsed_seconds": 1.2125645850001092,
+          "last_step": null,
+          "objective": 0.0020618424647041492,
+          "projected_mapping_fixed_eta": 0.00042177578352465476,
+          "step": 0,
+          "terms": {
+            "acoustic": 0.0020352570112852604,
+            "broad_flux": 0.0017235121173294723,
+            "broad_rms": 0.00018263303651251897,
+            "fine_flux": 0.006386271889684219,
+            "fine_rms": 0.00026133407343010244,
+            "pcm": 0.0,
+            "quiet_observation": 0.002138437779239078,
+            "spectral": 0.001550752719155982,
+            "waveform": 0.0004845042921292783
+          }
+        },
+        {
+          "elapsed_seconds": 31.474271521000446,
+          "last_step": {
+            "accepted_eta": 75.05775523380422,
+            "backtracks": 1,
+            "delta_l2": 0.018611511507121502,
+            "post_objective": 0.001955807963643352
+          },
+          "objective": 0.001955807963643352,
+          "projected_mapping_fixed_eta": 0.00022922036701333466,
+          "step": 24,
+          "terms": {
+            "acoustic": 0.001946658225079573,
+            "broad_flux": 0.00024554253745307235,
+            "broad_rms": 0.00014419018099557634,
+            "fine_flux": 0.002330676395375821,
+            "fine_rms": 0.000223478478635323,
+            "pcm": 0.0,
+            "quiet_observation": 0.0007359718981149482,
+            "spectral": 0.0015718030202798742,
+            "waveform": 0.0003748552047996989
+          }
+        },
+        {
+          "elapsed_seconds": 56.62065719600014,
+          "last_step": {
+            "accepted_eta": 75.05775523380422,
+            "backtracks": 1,
+            "delta_l2": 0.011953471052698674,
+            "post_objective": 0.001928045903363087
+          },
+          "objective": 0.001928045903363087,
+          "projected_mapping_fixed_eta": 0.00014789643829271417,
+          "step": 48,
+          "terms": {
+            "acoustic": 0.0019208871618215573,
+            "broad_flux": 0.00019336455492150728,
+            "broad_rms": 0.00013165292546960346,
+            "fine_flux": 0.0017672941091869112,
+            "fine_rms": 0.00021098158703393465,
+            "pcm": 0.0,
+            "quiet_observation": 0.0005758232941529891,
+            "spectral": 0.0015896765599778828,
+            "waveform": 0.00033121060184367453
+          }
+        },
+        {
+          "elapsed_seconds": 102.21639440299987,
+          "last_step": {
+            "accepted_eta": 75.05775523380422,
+            "backtracks": 2,
+            "delta_l2": 0.01260806189215976,
+            "post_objective": 0.001906790142772282
+          },
+          "objective": 0.001906790142772282,
+          "projected_mapping_fixed_eta": 0.00015187477970100957,
+          "step": 96,
+          "terms": {
+            "acoustic": 0.0019008172393061914,
+            "broad_flux": 0.00022823795896377807,
+            "broad_rms": 0.00012063098869369191,
+            "fine_flux": 0.0013739319098801481,
+            "fine_rms": 0.00019895420488480353,
+            "pcm": 0.0,
+            "quiet_observation": 0.0004804387656056054,
+            "spectral": 0.0016119712497747402,
+            "waveform": 0.0002888459895314511
+          }
+        }
+      ],
+      "inactive_excess_energy": 86.33333333333336,
+      "max_complement_error": 5.551115123125783e-16,
+      "nuisance_only_energy": 0.0,
+      "nuisance_only_positive_blocks": 0,
+      "quiet_clean_energy": 1198986.975,
+      "quiet_output_energy": 1189093.1583333334,
+      "terms": {
+        "acoustic": 0.0019008172393061914,
+        "broad_flux": 0.00022823795896377807,
+        "broad_rms": 0.00012063098869369191,
+        "fine_flux": 0.0013739319098801481,
+        "fine_rms": 0.00019895420488480353,
+        "pcm": 0.0,
+        "quiet_observation": 0.0004804387656056054,
+        "spectral": 0.0016119712497747402,
+        "waveform": 0.0002888459895314511
+      },
+      "total_clean_energy_scored": 49490047.041666664,
+      "total_output_energy": 49438098.63333333,
+      "valid_scored_cases": 8
+    }
+  },
+  "scale_calibration": {
+    "broad_flux": {
+      "clean_mean_square": 5.111860688284692e-06,
+      "floor_selected": false,
+      "measured_pcm_difference_mean_square": 1.1430777549544547e-14,
+      "scale": 5.111860688284692e-06
+    },
+    "broad_rms": {
+      "clean_mean_square": 0.0005707980827341442,
+      "floor_selected": false,
+      "measured_pcm_difference_mean_square": 4.092921695699499e-14,
+      "scale": 0.0005707980827341442
+    },
+    "fine_flux": {
+      "clean_mean_square": 1.9085362842738347e-06,
+      "floor_selected": false,
+      "measured_pcm_difference_mean_square": 1.196276065046212e-14,
+      "scale": 1.9085362842738347e-06
+    },
+    "fine_rms": {
+      "clean_mean_square": 0.00021237342345323073,
+      "floor_selected": false,
+      "measured_pcm_difference_mean_square": 3.293649897614242e-14,
+      "scale": 0.00021237342345323073
+    }
+  },
+  "scope": "Four previous train families /8 fixed cases, model-free q99 ideal-ratio free-mask optimizer. No dev/test, actual digital renderer scoped feasibility not neural learning or global optimum.",
+  "source_sha256": "5e4b3cc10810420fc97cc72af3b719e85c9e66696687e47510e76d7963c61bd9",
+  "teacher_preflight_sha256": "e900b011f9a29962644ef6959b1a0e8ff699f6ff7cee841b10e20a9e6f675ca3",
+  "test_audio_accessed": 0
+}
