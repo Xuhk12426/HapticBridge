@@ -1,0 +1,148 @@
+{
+  "checkpoint_sha256": "cc7751be8baad7819ddafb7563bd27300c7dbd2b9b339cd474b67b025395cc5e",
+  "global_step": 1720,
+  "new_original_recording_keys_vs_parent": {
+    "effects": 584,
+    "music": 49,
+    "speech": 507
+  },
+  "phase1_component_checks": {
+    "direction_if_supported": true,
+    "independent_support": false,
+    "no_invalid_or_missing": true,
+    "no_invented_output": false,
+    "nuisance_attenuation": false,
+    "onsets": false,
+    "physical_retention": false,
+    "quiet_retention": false
+  },
+  "phase1_component_pass": false,
+  "scope": "actual isolated N1 mixed continuation frozen dev; diagnostic only",
+  "step": 800,
+  "summary": {
+    "effects": {
+      "acoustic_nuisance_attenuation_db_median": null,
+      "baseline_energy": 416064171.0083334,
+      "candidate_energy": 267338793.2875,
+      "digital_attenuation_db": 1.9209833512068542,
+      "direction_retained": 0,
+      "direction_reversed": 0,
+      "directional_blocks": 0,
+      "examples": 106,
+      "family_macro_quiet": 0.13668294609161763,
+      "family_macro_strict": 0.14116182389234863,
+      "inactive_excess": 9788490.087499999,
+      "independent_leakage_components": 53,
+      "invalid": 0,
+      "mean_waveform_relative_error": 0.12501671241516776,
+      "new_active_blocks": 116,
+      "onsets": [
+        159,
+        271
+      ],
+      "positive_baseline_components": 49,
+      "positive_baseline_family_median_attenuation_db": 3.051079080844206,
+      "quiet": [
+        214,
+        1196
+      ],
+      "quiet_recall": 0.17892976588628762,
+      "quiet_supported_families": 40,
+      "sampling_families": 53,
+      "silent_baseline_examples": 24,
+      "silent_baseline_false_active_blocks": 0,
+      "strict": [
+        754,
+        2713
+      ],
+      "strict_recall": 0.2779211205307777,
+      "supported_families": 44,
+      "unsupported_active_blocks": 35,
+      "unwanted_positive_blocks": 0,
+      "zero_candidate_with_positive_baseline": false
+    },
+    "music": {
+      "acoustic_nuisance_attenuation_db_median": null,
+      "baseline_energy": 25227974.970833335,
+      "candidate_energy": 4425535.054166667,
+      "digital_attenuation_db": 7.559166063535756,
+      "direction_retained": 0,
+      "direction_reversed": 10,
+      "directional_blocks": 60,
+      "examples": 22,
+      "family_macro_quiet": 0.024041585445094216,
+      "family_macro_strict": 0.04348404956764803,
+      "inactive_excess": 372079.5125,
+      "independent_leakage_components": 11,
+      "invalid": 0,
+      "mean_waveform_relative_error": 0.2766728517329853,
+      "new_active_blocks": 61,
+      "onsets": [
+        59,
+        139
+      ],
+      "positive_baseline_components": 10,
+      "positive_baseline_family_median_attenuation_db": 6.2203764488895885,
+      "quiet": [
+        10,
+        171
+      ],
+      "quiet_recall": 0.05847953216374269,
+      "quiet_supported_families": 9,
+      "sampling_families": 11,
+      "silent_baseline_examples": 3,
+      "silent_baseline_false_active_blocks": 0,
+      "strict": [
+        37,
+        550
+      ],
+      "strict_recall": 0.06727272727272728,
+      "supported_families": 10,
+      "unsupported_active_blocks": 20,
+      "unwanted_positive_blocks": 0,
+      "zero_candidate_with_positive_baseline": false
+    },
+    "speech": {
+      "acoustic_nuisance_attenuation_db_median": 10.387172155901181,
+      "baseline_energy": 197391809.98333332,
+      "candidate_energy": 96018008.2875,
+      "digital_attenuation_db": 3.129764362157081,
+      "direction_retained": 0,
+      "direction_reversed": 0,
+      "directional_blocks": 0,
+      "examples": 58,
+      "family_macro_quiet": null,
+      "family_macro_strict": null,
+      "inactive_excess": 96018008.2875,
+      "independent_leakage_components": 8,
+      "invalid": 0,
+      "mean_waveform_relative_error": 0.15620237231467843,
+      "new_active_blocks": 914,
+      "onsets": [
+        0,
+        0
+      ],
+      "positive_baseline_components": 8,
+      "positive_baseline_family_median_attenuation_db": 5.434134492919885,
+      "quiet": [
+        0,
+        0
+      ],
+      "quiet_recall": null,
+      "quiet_supported_families": 0,
+      "sampling_families": 29,
+      "silent_baseline_examples": 8,
+      "silent_baseline_false_active_blocks": 0,
+      "strict": [
+        0,
+        0
+      ],
+      "strict_recall": null,
+      "supported_families": 0,
+      "unsupported_active_blocks": 914,
+      "unwanted_positive_blocks": 1453,
+      "zero_candidate_with_positive_baseline": false
+    }
+  },
+  "unavailable": 0
+}

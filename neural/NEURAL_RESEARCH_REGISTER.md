@@ -150,3 +150,20 @@ no audio decoded or classifier fitted. Source and 4 numerical/metadata tests:
 [H3 train history protocol](research/prototype/H3_TRAIN_HISTORY_PROTOCOL.md).
 Execution only if actual +800 evidence warrants it. A positive information
 probe is not evidence of actual tactile improvement or a phase pass.
+
+**10:24 PT H3 condition observed, independent GO for probe:** N1 actual +800 / Adam1720
+cc7751be8baad7819ddafb7563bd27300c7dbd2b9b339cd474b67b025395cc5e.
+Pooled strict754/2713 and quiet214/1196 vs +600735/204, but family macro
+physical .218→.141 (paired Δ−.0767, exploratory95% CI−.148 to−.014),
+quiet .183→.137 (−.0461, CI−.113 to+.010), onset181→159/271,
+speech pooled2.849→3.130dB but family median10.006→5.434dB (only8 groups),
+FX wave relative .170→.125. Parent physical macro .438, quiet .361,
+family dialogue median6.247; continuing has not yielded joint benefit.
+507 speech /584 effects /49 music original recording keys new vs parent.
+No hard convergence/architecture verdict; sufficient to prioritize the
+prospectively defined information probe over automatic further identical updates.
+Exact +800 archived, deliberate command interrupt exit130, actual current SHA
+unchanged. Execute only previously frozen metadata plan (digest 9d875e17…),
+not a new learned architecture; fixed logistic diagnostic train-only, causal
+short/long evidence and role-blind controls. Preserve N2 matched control
+separately. Independent reviewer GO, no stage or production advance.

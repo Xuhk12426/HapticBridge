@@ -730,3 +730,17 @@ max difference0 and legal PCM. N1 continues one bounded +800 interval; only if
 tradeoff persists, first test historical context availability/semantic evidence
 with train-only families before a prospective matched causal-tap experiment.
 See [register](NEURAL_RESEARCH_REGISTER.md). No new learned control result yet.
+
+## 10:24 Pacific — N1 +800 and H3 diagnostic launch
+Actual frozen renderer: physical754/2713, quiet214/1196, onsets159/271,
+speech pooled3.130dB, family median5.434dB, FX waveform .1250.
+Although pooled strict rose19, independent family macro **fell** from .218
+at +600 to .141 (paired −.0767 CI−.148 to−.014). Quiet family macro fell
+.183→.137. No joint learning trend. Actual frozen same-panel result, not
+independent confirmation or production qualification. Preserve exact +800
+optimizer and history, deliberate safe pause. Independent GO to execute the
+pre-frozen train-only H3 historical information diagnostic, not new separator
+training. [Exact evaluated receipt](research/prototype/N1_MIXED_ACTUAL_EVAL800.json),
+[paired vs +600](research/prototype/N1_MIXED800_FROM600_PAIRED_FAMILY.json),
+[conditional diagnostic protocol](research/prototype/H3_TRAIN_HISTORY_PROTOCOL.md).
+Ordinary N2 C1 actual training continues; no quality output yet.
