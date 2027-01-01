@@ -437,3 +437,71 @@ acceleration. This source cannot establish native active-route
 enhancement under the unchanged profile; its absolute mic pressure
 to PCM/controller mapping is unconfirmed, so arbitrary level
 amplification would not resolve the qualification problem.
+
+### Original expanded Phase1 N1 +600 complete; new data-driven learning active
+
+The original first-bank N1 run finished all 600 additional ordinary
+Adam updates. With N2's independent 400 updates, these are 1,000 real
+optimizer updates with fixed actual renderer checkpoints, not
+qualifying model performance. N1 cumulative exposure: 600 DX draws,
+395 distinct speech index records / all310 sampling groups; 600 FX
+draws,421 records / all368 groups;150 music replay draws,28 records.
+Only a small portion of original utterance audio was actually seen.
+Unique index-record interval union497.31s speech,442.34s FX,129.77s
+music; do not equate bank duration to actual exposure.
+
+N1 +600 actual physical306/2713=11.28%, quiet86/1196=7.19%,
+onset174/271, Pooled dialogue2.200dB, family median6.677dB,
+unwanted speech1663. Compared with +200's 1,602/2,713 strict
+and522/1196 quiet, physical output deteriorated substantially despite
+similar acoustic relative error. All checkpoints fail the joint gate.
+Independent review found no overall Pareto winner. Per preregistered
+decision, select +200 as physical-retention research parent and keep
+original/+400/+600 separately for diagnostic/rollback. This is not a
+qualification or production selection. Exact +600
+dab55eea0b25861b1671c92c2fb4dedc8c3b793319ee78e61fe7c51631c0839c;
+[actual receipt](research/prototype/EXPANDED_PHASE1_N1_EVAL600.json).
+The next real mixed recording/family deck N1 training launched from
+exact evaluated+200/Adam920 with 9.124h bank, exact prior exposure,
+same model/gain/loss and original development plan, nominal1440
+additional updates contingent on measured curves and actual exposure.
+Evaluation every200; no phase advance until gates. N2 measured train-
+only source level and occupancy census actually launched; exact
+baseline rollback state verified by separate validation-only helper
+(14 model tensors/42 Adam tensors, all exact, Adam200).
+No fresh independent extension candidate scores yet.
+
+### Actual trained N1/N2 architecture-only streaming benchmark
+
+Dedicated training processes had both completed. Actual benchmark
+used both exact failed +200 states, 164,172 parameters, original
+real mixed train-only stereo input 563×5ms callbacks, unchanged
+renderer and bounded queues. The intended isolated timing condition
+was not fully achieved: 8-worker FSD remote original acquisition
+and per-file SHA/WAV verification remained concurrent; a very short
+checkpoint summary overlapped setup. Therefore these are actual
+**co-loaded feasibility measurements**, not CPU-isolated timing.
+
+- Actual full-sequence/available-hop max difference7.45e-8,
+  matched live5.96e-8; input consistency8.94e-8, scored causal
+  prefix difference0. Exact digital pipe/file rendering parity.
+- T1 compiled callback median5.161ms versus already-available T1/T2
+  median4.253ms; P95 11.306ms versus10.105ms. Eager median5.416ms.
+  188/563 optimized service callbacks exceeded5ms; old305/563.
+  Worst optimized callback303.621ms. No 5ms deadline qualification.
+- With fixed15ms playout, 560 selected callbacks; optimized0 neural
+  and560 fallback, T1 one neural and559 fallback. Main capture wake
+  P95 396.26ms optimized /89.93ms T1 due contention/jitter, worker
+  median7.87/6.35ms respectively. Not attributable solely to
+  model compute or solely to scheduling. Bounded queues and aligned
+  deterministic fallback used; no stale/invalid output.
+- Pytorch CPU provisional alloc profile 37.33MB positive events
+  per16 optimized callbacks vs53.50MB T1; persistent tensor120,448B
+  both, not allocation-free. Process peak RSS1,119,908KiB includes
+  both graphs and diagnostic state, not isolated device RAM.
+- Repeat once source acquisition and training CPU slot can be
+  explicitly quiesced; do not silently increase playout delay or
+  assert actual wireless/controller latency on cloud.
+
+[Sanitized actual benchmark receipt](research/prototype/TRAINED_CASCADE_STREAMING_ACTUAL_RECEIPT.json).
+The numerical engineering scope passes, paced latency remains NO-GO.

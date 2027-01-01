@@ -1,0 +1,307 @@
+{
+  "allocation_profile": {
+    "available": {
+      "callbacks": 16,
+      "largest_positive_self_bytes": 368640,
+      "maximum_persistent_stream_tensor_storage_bytes": 120448,
+      "positive_self_cpu_memory_bytes": 37333344,
+      "positive_self_events": 2010,
+      "scope": "separate PyTorch CPU memory profiler; allocator reserve/Python/.NET/process queue overhead not counted"
+    },
+    "t1": {
+      "callbacks": 16,
+      "largest_positive_self_bytes": 184320,
+      "maximum_persistent_stream_tensor_storage_bytes": 120448,
+      "positive_self_cpu_memory_bytes": 53497840,
+      "positive_self_events": 3482,
+      "scope": "separate PyTorch CPU memory profiler; allocator reserve/Python/.NET/process queue overhead not counted"
+    }
+  },
+  "architecture_params": 164172,
+  "checkpoints": [
+    {
+      "frozen_original_dev_plan_sha256": "009f5358a16b1619119fbcffa9999787406620afa9fdd202279cb8d380c0b5f7",
+      "global_step": 920,
+      "phase1_component_checks": {
+        "direction_if_supported": true,
+        "independent_support": false,
+        "no_invalid_or_missing": true,
+        "no_invented_output": false,
+        "nuisance_attenuation": false,
+        "onsets": false,
+        "physical_retention": false,
+        "quiet_retention": false
+      },
+      "phase1_component_pass": false,
+      "sha256": "d24c0d78005c8f817bc58df237bc7fedc08f1ab67c998d107b3f7d5a9cd180b9",
+      "stage": "n1"
+    },
+    {
+      "frozen_original_dev_plan_sha256": "ab11429c964102aff504f081de86b61d2be44e6305bce66b3729fc57db460f5a",
+      "global_step": 400,
+      "phase1_component_checks": {
+        "direction_if_supported": true,
+        "independent_support": false,
+        "no_invalid_or_missing": true,
+        "no_invented_output": false,
+        "nuisance_attenuation": false,
+        "onsets": false,
+        "physical_retention": false,
+        "quiet_retention": false
+      },
+      "phase1_component_pass": false,
+      "sha256": "1a3ee0c0c99964ad4f01789c24e006d2452166865f677799aa0c335670a55590",
+      "stage": "n2"
+    }
+  ],
+  "compile_ns": {
+    "available": 425683643,
+    "t1": 316020917
+  },
+  "contention_caveat": "Declared dedicated because original training ended, but independent 8-worker selective FSD fetch with per-completed-file SHA/WAV verification continued throughout; a brief checkpoint summary process overlapped trace startup. No other model learning until this benchmark finished. Treat as co-loaded measured replay, not isolated deadline qualification.",
+  "eager": {
+    "flush_ns": 11519219,
+    "max_abs_error": 7.450580596923828e-08,
+    "recorded_algorithmic_latest_ms": 10.333333333333334,
+    "recorded_algorithmic_oldest_ms": 15.333333333333332,
+    "service": {
+      "count": 563,
+      "max_ms": 330.421809,
+      "mean_ms": 6.46932831793961,
+      "median_ms": 5.41631,
+      "min_ms": 1.695933,
+      "over_5ms": 333,
+      "p95_ms": 9.5639262,
+      "p99_ms": 14.361218439999995
+    },
+    "throughput_audio_over_service": 0.7728777632346893
+  },
+  "frame": 512,
+  "full_receipt_sha256": "3b402633602121ef217a6e292da51b9673a51119f9909ed8aab0a56975b85ee6",
+  "full_sequence_ns": 3562853663,
+  "hop": 128,
+  "matched_compiled_service": {
+    "available_calls": {
+      "1": 71,
+      "2": 494
+    },
+    "flush_ns": {
+      "available": 209845230,
+      "t1": 12050255
+    },
+    "full_recorded_audio_seconds": 2.815,
+    "max_analysis_samples": 640,
+    "max_full_sequence_error": {
+      "available": 7.450580596923828e-08,
+      "t1": 7.450580596923828e-08
+    },
+    "max_live_pair_error": 5.960464477539063e-08,
+    "new_input_staging_bound_samples": 640,
+    "old_input_buffer_bound_samples": 511,
+    "service": {
+      "available": {
+        "count": 563,
+        "max_ms": 303.621015,
+        "mean_ms": 5.486093685612789,
+        "median_ms": 4.253327,
+        "min_ms": 1.709693,
+        "over_5ms": 188,
+        "p95_ms": 10.104842599999998,
+        "p99_ms": 17.20389012
+      },
+      "t1": {
+        "count": 563,
+        "max_ms": 371.472678,
+        "mean_ms": 7.121292969804618,
+        "median_ms": 5.160546,
+        "min_ms": 1.681411,
+        "over_5ms": 305,
+        "p95_ms": 11.306251099999995,
+        "p99_ms": 22.092420999999973
+      }
+    }
+  },
+  "mixture_consistency_max_abs": 8.940696716308594e-08,
+  "one_torch_thread": true,
+  "paced": {
+    "available": {
+      "actual_selected_pipe_file_parity_sha256": "c79f943607b75e7b12aa36171e0876c62e88c536084681be166f422020ed5a8b",
+      "bounded_waveform_queue_bytes_each": 5760,
+      "capture_wake_lateness": {
+        "count": 563,
+        "max_ms": 500.298117,
+        "mean_ms": 59.05274539786857,
+        "median_ms": 0.34992,
+        "min_ms": 0.081328,
+        "over_5ms": 155,
+        "p95_ms": 396.2642929999999,
+        "p99_ms": 486.37459859999996
+      },
+      "discarded_tail_blocks_at_session_end": 3,
+      "dropped_inputs": 321,
+      "fallback_blocks": 560,
+      "first_sample_capture_plus_fixed_playout_ms": 20,
+      "gap_cold_predictions_blocked": 51,
+      "main_service": {
+        "count": 563,
+        "max_ms": 481.312932,
+        "mean_ms": 3.143631696269982,
+        "median_ms": 1.583134,
+        "min_ms": 0.195514,
+        "over_5ms": 51,
+        "p95_ms": 6.596320699999994,
+        "p99_ms": 11.810133959999998
+      },
+      "max_cold_history_fallback_blocks": 7,
+      "neural_blocks": 0,
+      "peak_input_queue_observed": 3,
+      "peak_output_queue_observed": 0,
+      "queue_capacity_each": 3,
+      "renderer_conversion_and_pipe": {
+        "count": 560,
+        "max_ms": 323.109567,
+        "mean_ms": 2.0316614178571433,
+        "median_ms": 0.991692,
+        "min_ms": 0.170786,
+        "over_5ms": 22,
+        "p95_ms": 4.289906749999998,
+        "p99_ms": 8.118561639999994
+      },
+      "renderer_replies_after_selection_next_tick": 216,
+      "scheduled_first_sample_to_renderer_reply": {
+        "count": 560,
+        "max_ms": 525.282814,
+        "mean_ms": 82.50094364642857,
+        "median_ms": 23.554567,
+        "min_ms": 20.691532,
+        "over_5ms": 560,
+        "p95_ms": 421.84816474999985,
+        "p99_ms": 511.48790219999984
+      },
+      "scheduled_late_predictions_rejected": 0,
+      "selected_blocks": 560,
+      "stale_or_invalid": 0,
+      "ticks": 563,
+      "worker_resets": 130,
+      "worker_service": {
+        "count": 241,
+        "max_ms": 496.805347,
+        "mean_ms": 11.089046900414937,
+        "median_ms": 7.866691,
+        "min_ms": 2.240289,
+        "over_5ms": 206,
+        "p95_ms": 17.332025,
+        "p99_ms": 32.84076399999996
+      }
+    },
+    "t1": {
+      "actual_selected_pipe_file_parity_sha256": "c9a6599f24bafc6f251822f2601135a24f49d65e1f7ad2ebaa5b64e0202f2843",
+      "bounded_waveform_queue_bytes_each": 5760,
+      "capture_wake_lateness": {
+        "count": 563,
+        "max_ms": 182.88825,
+        "mean_ms": 11.59326218294849,
+        "median_ms": 0.182997,
+        "min_ms": 0.016127,
+        "over_5ms": 103,
+        "p95_ms": 89.92733589999993,
+        "p99_ms": 169.7829276
+      },
+      "discarded_tail_blocks_at_session_end": 3,
+      "dropped_inputs": 261,
+      "fallback_blocks": 559,
+      "first_sample_capture_plus_fixed_playout_ms": 20,
+      "gap_cold_predictions_blocked": 72,
+      "main_service": {
+        "count": 563,
+        "max_ms": 124.884876,
+        "mean_ms": 2.7936237815275313,
+        "median_ms": 1.641581,
+        "min_ms": 0.329494,
+        "over_5ms": 58,
+        "p95_ms": 6.6501775,
+        "p99_ms": 12.230846619999998
+      },
+      "max_cold_history_fallback_blocks": 7,
+      "neural_blocks": 1,
+      "peak_input_queue_observed": 3,
+      "peak_output_queue_observed": 2,
+      "queue_capacity_each": 3,
+      "renderer_conversion_and_pipe": {
+        "count": 560,
+        "max_ms": 51.096823,
+        "mean_ms": 1.71478545,
+        "median_ms": 0.9831639999999999,
+        "min_ms": 0.262974,
+        "over_5ms": 22,
+        "p95_ms": 4.568153249999998,
+        "p99_ms": 11.138120089999976
+      },
+      "renderer_replies_after_selection_next_tick": 152,
+      "scheduled_first_sample_to_renderer_reply": {
+        "count": 560,
+        "max_ms": 207.313899,
+        "mean_ms": 34.418274464285716,
+        "median_ms": 22.5157095,
+        "min_ms": 20.664429,
+        "over_5ms": 560,
+        "p95_ms": 115.45907724999981,
+        "p99_ms": 194.47077124999998
+      },
+      "scheduled_late_predictions_rejected": 48,
+      "selected_blocks": 560,
+      "stale_or_invalid": 0,
+      "ticks": 563,
+      "worker_resets": 118,
+      "worker_service": {
+        "count": 299,
+        "max_ms": 227.610256,
+        "mean_ms": 9.130194224080268,
+        "median_ms": 6.352378,
+        "min_ms": 1.771796,
+        "over_5ms": 209,
+        "p95_ms": 19.45834159999994,
+        "p99_ms": 43.209503619999985
+      }
+    }
+  },
+  "process_peak_rss_kib": 1119908,
+  "renderer": {
+    "core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+    "dll": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+  },
+  "renderer_cadence_ms": 5,
+  "scope": "independent trained N1/N2 architecture-only actual train-source causal benchmark; not quality qualification",
+  "scope_flags": {
+    "actual_trained_architecture_benchmark_complete": true,
+    "isolated_timing_pass": false,
+    "paced_deadline_pass": false,
+    "physical_latency_measured": false,
+    "quality_pass": false
+  },
+  "scored_prefix_max_abs": 0.0,
+  "source_index_sha256": [
+    {
+      "rows": 362,
+      "sha256": "8c52f2c02ffc2ae02ab10c93d0e76d0eed05e9b9cb656158b437d2061eafa921"
+    },
+    {
+      "rows": 493,
+      "sha256": "5ea504bfb4d9b313ead529e52005b7ee96d8a9d8f1120c44bfe92c74e0e1551d"
+    },
+    {
+      "rows": 223,
+      "sha256": "4e834feb799a0a77b43609820c694ed065ccfa9de537618fdbf89cf4be844265"
+    },
+    {
+      "rows": 1467,
+      "sha256": "1d636f53f06612a820333600178b50cd20295370e1a31e73cf897cd4d63c9984"
+    },
+    {
+      "rows": 74,
+      "sha256": "019ac5e8dafea611f7f4973025f127c2d1afe7171cabe282bb4fbd444fd6cc17"
+    }
+  ],
+  "wola_max_future_samples": 511
+}

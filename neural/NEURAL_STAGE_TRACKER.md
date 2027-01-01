@@ -679,3 +679,19 @@ source trials. Stage 0 scoped PASS unchanged.
 - N1 final original updates still active; no interruption.
 - Native-level motor baseline 0/7176 renderer-active with measured
   acceleration; source-specific limitation, no artificial boost.
+
+## 2027-01-01 08:48 Pacific — completed original N1/N2 matched learning
+- Actual N1 +600 physical306/2713 quiet86/1196 onset174/271,
+  pooled speech2.20dB. No overall winner; all joint gates fail.
+  Independent prespecified comparison chooses exact N1+200
+  physical retention research parent. No qualified model.
+- New ordinary mixed family/recording deck N1 training actually
+  launched with 9.124h bank and preserved Adam920, nominal1440
+  further updates subject to measured curves. N2 actual train-only
+  1,023-source role-level census launched; zero-baseline original
+  rollback contract validated exact Adam200, original failed gate.
+- Actual full trained architecture streaming: 5ms callback median
+  optimized4.253ms, but paced 0/560 neural selected; FSD download
+  verification overlapped despite dedicated intent. Exact causal
+  numerical and digital parity; bounded/valid fallback. No deadline
+  or controller qualification; isolate repeat, no relaxation.

@@ -1,0 +1,86 @@
+{
+  "actual_baseline_evaluation_step": 0,
+  "actual_frozen_panel_rows": 128,
+  "additive_train_index_sha256": [
+    "97c55a91bf60a8878db1f769ed5cfa03397d2b176eabc13dc3a3e0c319410106",
+    "1f12fd97ad4fdba223581fd371b398bd23a4c567beac825ad9e0d6da9e3bb285",
+    "e9fb44375df0f114a632d4c6094f84dbb2da1661446bf4cb5d54a7ad938952ce"
+  ],
+  "baseline_checkpoint_sha256": "ea85edd9ed3eb248e3edc2548ee8ee9b3c8c4f32e222084fc7df63c09213ab0a",
+  "combined_train_bank_census": {
+    "train/effects": {
+      "declared_families": 719,
+      "independent_connected_components": 719,
+      "native_stereo_records": 18,
+      "original_nonduplicated_seconds": 7663.015767857133,
+      "records": 954,
+      "sampling_family_components": 719,
+      "unique_compressed_assets": 954
+    },
+    "train/music": {
+      "declared_families": 131,
+      "independent_connected_components": 20,
+      "native_stereo_records": 60,
+      "original_nonduplicated_seconds": 14022.495986394553,
+      "records": 69,
+      "sampling_family_components": 20,
+      "unique_compressed_assets": 69
+    },
+    "train/speech": {
+      "declared_families": 660,
+      "independent_connected_components": 85,
+      "native_stereo_records": 0,
+      "original_nonduplicated_seconds": 11160.199604166663,
+      "records": 1685,
+      "sampling_family_components": 313,
+      "unique_compressed_assets": 1420
+    }
+  },
+  "contract_code_sha256": "f76504a52f11deb7101224ba9d281540406190a853c7bfccb4e23ad1b3342138",
+  "evaluated_rows": 128,
+  "frozen_dev_plan_sha256": "ab11429c964102aff504f081de86b61d2be44e6305bce66b3729fc57db460f5a",
+  "further_training_authorized_by_contract": false,
+  "next_prerequisite": "completed actual train-only N2 QA census and independently reviewed symmetric level/occupancy exposure plan",
+  "original_ancestor_sha256": "5d5a113d643f207fc07573d7f4332dc8d29c78b31f7685fc36810db99e91ae0e",
+  "original_index_sha256": [
+    "8c52f2c02ffc2ae02ab10c93d0e76d0eed05e9b9cb656158b437d2061eafa921",
+    "5ea504bfb4d9b313ead529e52005b7ee96d8a9d8f1120c44bfe92c74e0e1551d",
+    "4e834feb799a0a77b43609820c694ed065ccfa9de537618fdbf89cf4be844265",
+    "1d636f53f06612a820333600178b50cd20295370e1a31e73cf897cd4d63c9984",
+    "019ac5e8dafea611f7f4973025f127c2d1afe7171cabe282bb4fbd444fd6cc17"
+  ],
+  "original_source_files": {
+    "causal_separator.py": "c106447688f3442eb81f9b506aa4d8460f8a2495f9909e0f0f1380680a2980a7",
+    "on_demand_curriculum.py": "ee618aaa4c01fba4e3b1a8aea10d28bafffbf23639189085d1e2ad40c2c0546e",
+    "subband.py": "ee5d9831cf5405faff2e496ce646840f212aa30c3f5da55c529c3bdd91456002",
+    "train_expanded_curriculum.py": "eff080216b5d18b58a13d0b05cca6a5e7ff924cdc78ea5ff127f612254240da3"
+  },
+  "phase1_component_checks": {
+    "direction_if_supported": true,
+    "independent_support": false,
+    "no_invalid_or_missing": true,
+    "no_invented_output": false,
+    "nuisance_attenuation": false,
+    "onsets": false,
+    "physical_retention": false,
+    "quiet_retention": false
+  },
+  "phase1_component_pass": false,
+  "renderer": {
+    "core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+    "dll": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+  },
+  "schema": "HB-N2-ORIGINAL-BASELINE-ROLLBACK-CONTRACT-1",
+  "scope": "verified original zero-local-update N2 research rollback only; no training/forward/evaluation/activation",
+  "tensor_verification": {
+    "adam_global_step": 200,
+    "adam_parameter_states": 14,
+    "model_tensor_count": 14,
+    "optimizer_tensor_count": 42,
+    "runtime_model_keys_verified": 14
+  },
+  "unavailable_rows": 0,
+  "zero_attempts": 0,
+  "zero_local_steps": 0
+}
