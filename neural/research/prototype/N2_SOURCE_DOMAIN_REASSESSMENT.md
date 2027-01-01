@@ -112,3 +112,42 @@ No new music payload, model fit, renderer action, held-out access or
 changed gate occurred during this review. Full official representative
 DnR v3 remains mandatory; supplementary domain controls cannot substitute
 for it. Production NO-GO remains unchanged.
+
+## Actual stereo-safety input preflight (2027-01-01 13:33 Pacific)
+
+The exact 8 restored stereo TRAIN FX recordings (all same Oculus/Meta
+collection; eight source groups) were prospectively frozen from the
+verified sourcebank. Two ordinary isolated draws per source, one
+seeded choice of left/right channel per draw with opposite choice on
+the second. Both choices rendered independently against the exact
+unchanged native mastered waveform, history and score timing. No
+altered gain, normalization, clipping, model training or dev/test
+access. Plan SHA
+`f2b95ad245bf7c3a264d9aae2fca202c90873d465a55dfb8b187bb7049437024`;
+actual result SHA
+`2f57574cc0b7078f8c7512f13b232569af7a5b929a299de54f0bce8aaead777b`.
+Independent source/aggregation review passed.
+
+| Actual renderer | Seeded duplicate | Opposite channel |
+|---|---:|---:|
+| Strict physical /1041 |236|258|
+| Quiet /108 |5|10|
+| Onsets /98 |48|47|
+| Direction retained /500 |0|0|
+| Unsupported active blocks |443|475|
+| Valid/available draws |16/16|16/16|
+
+All seven groups with directional support lost every directional
+reference under either duplication choice. The symmetric waterfall
+dominates a disproportionate share of preserved blocks; family-macro
+strict for the seeded pick is only .1533. The limited single-publisher
+panel does not establish universal statistics, but actual counterexamples
+suffice to reject blanket mono duplication as a replacement of native
+stereo targets/inputs for a spatially faithful model. Do not repeat
+the remaining ten same-collection examples merely to establish the
+same incompatibility. Retain native stereo and the unchanged actual
+renderer. This does not exclude distinctly justified supplemental mono
+augmentation or stereo-safe anti-shortcut methods, and does not
+establish neural learning failure (zero updates). Investigate legitimate
+bulk stereo effect sources and whether domain format is causally
+relevant rather than merely correlated.

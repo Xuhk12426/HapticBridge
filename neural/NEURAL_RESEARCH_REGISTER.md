@@ -579,3 +579,12 @@ family-cluster deterioration confirmed. Stop this registered run at
 analysis](research/prototype/N1_DX290_ORDINARY200_RESULT.md). Fresh
 research on conflicting objectives/role discrimination required while
 unaffected work proceeds; POC remains incomplete.
+
+**13:33 PT independent N2 input conditioning test:** exact 16 native
+vs channel-duplicate draws on 8 stereo actual FX; seeded result
+236/1041 strict,5/108 quiet,48/98 onsets,0/500 direction,443 unsupported;
+other channel also 0/500 direction. Independent aggregation verified.
+Reject blanket mono replacement; no model fit, no inference about
+causal domain shortcut. [Actual stereo fidelity preflight](research/prototype/N2_SOURCE_DOMAIN_REASSESSMENT.md).
+N1 broad train-only conditional response diagnostic running separately
+on a frozen 80-pair plan and three exact checkpoints.

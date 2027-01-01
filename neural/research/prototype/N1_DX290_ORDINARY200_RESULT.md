@@ -73,3 +73,21 @@ No automatic additional 200 updates, no tuning gates against this exposed
 panel, no claims of convergence or inability to learn. Preserve all
 gates and begin fresh mechanism/supervision review and complementary
 independent work. The original representative DnR gate remains unmet.
+
+### Exact historical-control comparison, independently verified after recovery
+The exact historical ordinary checkpoint
+`eb61292f5514161845c2fc8b0d725b3cb3415555074ae292c5c243dbc09d536d`
+was recovered and inspected. Parent, optimizer configuration, objective
+(with auxiliary coefficient zero), role schedule, original development
+plan and renderer match. All 200 FX exposures, 50 MX exposures and
+100 even old DX exposures are byte/metadata-identical, including source
+geometry, target and actual mixture hashes. Exactly 100 odd DX
+examples differ. This establishes a controlled *data-schedule*
+intervention, not a corpus-only contrast (speech source, timing, gain
+and geometry also change). Independently paired new minus old:
+FX strict −.031204 [−.05929,−.01053] n44, quiet −.037015
+[−.06884,−.01311] n40, onset −.024620 [−.04858,−.00135] n41;
+speech median −2.589dB [−6.597,+2.016] n8, pooled +2.323dB.
+Retained music quiet −.14344 [−.37183,.01088], all directional
+and joint qualification deficits remain. The continuation decision is
+unchanged. No additional optimization was performed.
