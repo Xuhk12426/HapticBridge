@@ -389,3 +389,33 @@ no test audio copied or decoded. Exact reviewed private selection SHA
 actual planned 800DX/750FX/50MX draws, covers all 210 declared families,
 original dev eval 100/200/300/final. Training launched on Dot Cloud;
 results pending. No altered acceptance gates or independent final-test use.
+
+### Broad native 400-update checkpoint — completed
+
+Actual optimizer loop (includes three intermediate evals/checkpoint writes)
+138.847 s, interim evaluation 10.355 s, final evaluation 3.024 s. All 210
+training families exposed: exact 800 DX/750 FX/50 MX draws. Final checkpoint
+SHA `c85166c09ebd55ce7956e97f96a64cab9aaf7c0386151de6a2fc3945ae209ff9`;
+private checkpoint archive SHA
+`a3e44000a3acfe791f927ec7b7fae2a7111e9d84a46e5302630ac2424489a782`.
+Independent recomputation confirmed identical native/−6/−12dB dev source
+crops and gains as the narrow pilot. Changed data *and* budget mean causal
+benefit cannot be attributed solely to diversity. Native dev FX error
+.306→.102, residual power .446→.836; DX leakage .103→.091, one-family MX
+false-DX .490→.138. Low-level FX residual q10 .438 (new train q10 ≈−50dBFS;
+not directly comparable to the earlier pilot's different train q10). Some
+native FX cases are amplified or suppressed despite improved averaged error.
+No gate advance.
+
+Actual unchanged Universal renderer on the same twelve 0dB DX/FX cases
+falsifies any apparent haptic improvement: broad strict isolated FX 13/151
+(8.61%) vs native pilot29/151 and unchanged V2 151/151, three invalid candidates
+(83,51,8 routed overrange samples; 87 reference-active blocks uncredited),
+valid FX energy148.17% of corresponding clean reference, visible onsets2/5
+vs V2 5/5. Pure DX nuisance attenuation37.73dB, unwanted output 5/6 cases.
+No clipping, no normalization, no production/physical claim. Same baseline
+and clean renderer metrics and case hashes as pilot. Current broad checkpoint
+is NO-GO. Correct actual waveform fidelity and safe amplitude evidence before
+further quiet gain or widening trials; separate training supervised signal
+constraints from runtime checked fallback. No stage advance or final test.
+Sanitized aggregate `research/prototype/N1_BROAD_NATIVE_RECEIPT.json`.
