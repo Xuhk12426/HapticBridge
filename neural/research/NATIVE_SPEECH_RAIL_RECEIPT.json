@@ -1,0 +1,359 @@
+{
+  "scope": "native rail and resampler overrange counts only; no normalization or clipping; not clean speech proof",
+  "files": {
+    "trial_1.wav": {
+      "44100": {
+        "full_peak": 1.0,
+        "speech_peak": 1.0,
+        "full_over_unity_samples": 0,
+        "speech_over_unity_samples": 0,
+        "full_near_rail_samples": 281,
+        "speech_near_rail_samples": 281,
+        "speech_exact_unity_samples": 227,
+        "speech_total_channel_samples": 1587600,
+        "speech_peak_common_cap_to_0p95": 0.95,
+        "intervals": [
+          {
+            "seconds": [
+              4,
+              8
+            ],
+            "peak": 1.0,
+            "near_rail": 64,
+            "over_unity": 0
+          },
+          {
+            "seconds": [
+              13,
+              20
+            ],
+            "peak": 1.0,
+            "near_rail": 160,
+            "over_unity": 0
+          },
+          {
+            "seconds": [
+              26,
+              31
+            ],
+            "peak": 1.0,
+            "near_rail": 11,
+            "over_unity": 0
+          },
+          {
+            "seconds": [
+              41,
+              43
+            ],
+            "peak": 1.0,
+            "near_rail": 46,
+            "over_unity": 0
+          }
+        ]
+      },
+      "48000": {
+        "full_peak": 1.0325552225112915,
+        "speech_peak": 1.0325552225112915,
+        "full_over_unity_samples": 159,
+        "speech_over_unity_samples": 159,
+        "full_near_rail_samples": 165,
+        "speech_near_rail_samples": 165,
+        "speech_exact_unity_samples": 4,
+        "speech_total_channel_samples": 1728000,
+        "speech_peak_common_cap_to_0p95": 0.9200476442213833,
+        "intervals": [
+          {
+            "seconds": [
+              4,
+              8
+            ],
+            "peak": 1.012394905090332,
+            "near_rail": 40,
+            "over_unity": 38
+          },
+          {
+            "seconds": [
+              13,
+              20
+            ],
+            "peak": 1.0325552225112915,
+            "near_rail": 88,
+            "over_unity": 85
+          },
+          {
+            "seconds": [
+              26,
+              31
+            ],
+            "peak": 1.002299189567566,
+            "near_rail": 6,
+            "over_unity": 6
+          },
+          {
+            "seconds": [
+              41,
+              43
+            ],
+            "peak": 1.0300703048706055,
+            "near_rail": 31,
+            "over_unity": 30
+          }
+        ]
+      }
+    },
+    "trial_3.wav": {
+      "44100": {
+        "full_peak": 1.0,
+        "speech_peak": 1.0,
+        "full_over_unity_samples": 0,
+        "speech_over_unity_samples": 0,
+        "full_near_rail_samples": 3134,
+        "speech_near_rail_samples": 3126,
+        "speech_exact_unity_samples": 1867,
+        "speech_total_channel_samples": 1764000,
+        "speech_peak_common_cap_to_0p95": 0.95,
+        "intervals": [
+          {
+            "seconds": [
+              4,
+              9
+            ],
+            "peak": 1.0,
+            "near_rail": 2375,
+            "over_unity": 0
+          },
+          {
+            "seconds": [
+              12,
+              15
+            ],
+            "peak": 1.0,
+            "near_rail": 329,
+            "over_unity": 0
+          },
+          {
+            "seconds": [
+              20,
+              24
+            ],
+            "peak": 1.0,
+            "near_rail": 153,
+            "over_unity": 0
+          },
+          {
+            "seconds": [
+              29,
+              34
+            ],
+            "peak": 1.0,
+            "near_rail": 99,
+            "over_unity": 0
+          },
+          {
+            "seconds": [
+              38,
+              41
+            ],
+            "peak": 1.0,
+            "near_rail": 170,
+            "over_unity": 0
+          }
+        ]
+      },
+      "48000": {
+        "full_peak": 1.080237865447998,
+        "speech_peak": 1.080237865447998,
+        "full_over_unity_samples": 1775,
+        "speech_over_unity_samples": 1768,
+        "full_near_rail_samples": 1796,
+        "speech_near_rail_samples": 1789,
+        "speech_exact_unity_samples": 9,
+        "speech_total_channel_samples": 1920000,
+        "speech_peak_common_cap_to_0p95": 0.8794359375710408,
+        "intervals": [
+          {
+            "seconds": [
+              4,
+              9
+            ],
+            "peak": 1.080237865447998,
+            "near_rail": 1356,
+            "over_unity": 1339
+          },
+          {
+            "seconds": [
+              12,
+              15
+            ],
+            "peak": 1.04825758934021,
+            "near_rail": 187,
+            "over_unity": 185
+          },
+          {
+            "seconds": [
+              20,
+              24
+            ],
+            "peak": 1.0368778705596924,
+            "near_rail": 90,
+            "over_unity": 89
+          },
+          {
+            "seconds": [
+              29,
+              34
+            ],
+            "peak": 1.014488697052002,
+            "near_rail": 59,
+            "over_unity": 59
+          },
+          {
+            "seconds": [
+              38,
+              41
+            ],
+            "peak": 1.0315954685211182,
+            "near_rail": 97,
+            "over_unity": 96
+          }
+        ]
+      }
+    },
+    "trial_21.wav": {
+      "44100": {
+        "full_peak": 1.0,
+        "speech_peak": 1.0,
+        "full_over_unity_samples": 0,
+        "speech_over_unity_samples": 0,
+        "full_near_rail_samples": 8003,
+        "speech_near_rail_samples": 5543,
+        "speech_exact_unity_samples": 3505,
+        "speech_total_channel_samples": 1675800,
+        "speech_peak_common_cap_to_0p95": 0.95,
+        "intervals": [
+          {
+            "seconds": [
+              3,
+              8
+            ],
+            "peak": 1.0,
+            "near_rail": 2125,
+            "over_unity": 0
+          },
+          {
+            "seconds": [
+              10,
+              13
+            ],
+            "peak": 1.0,
+            "near_rail": 154,
+            "over_unity": 0
+          },
+          {
+            "seconds": [
+              15,
+              19
+            ],
+            "peak": 1.0,
+            "near_rail": 1766,
+            "over_unity": 0
+          },
+          {
+            "seconds": [
+              20,
+              22
+            ],
+            "peak": 1.0,
+            "near_rail": 594,
+            "over_unity": 0
+          },
+          {
+            "seconds": [
+              24,
+              26
+            ],
+            "peak": 1.0,
+            "near_rail": 204,
+            "over_unity": 0
+          },
+          {
+            "seconds": [
+              30,
+              33
+            ],
+            "peak": 1.0,
+            "near_rail": 700,
+            "over_unity": 0
+          }
+        ]
+      },
+      "48000": {
+        "full_peak": 1.0664243698120117,
+        "speech_peak": 1.0664243698120117,
+        "full_over_unity_samples": 4428,
+        "speech_over_unity_samples": 3051,
+        "full_near_rail_samples": 4513,
+        "speech_near_rail_samples": 3112,
+        "speech_exact_unity_samples": 26,
+        "speech_total_channel_samples": 1824000,
+        "speech_peak_common_cap_to_0p95": 0.8908273543743801,
+        "intervals": [
+          {
+            "seconds": [
+              3,
+              8
+            ],
+            "peak": 1.0493385791778564,
+            "near_rail": 1186,
+            "over_unity": 1168
+          },
+          {
+            "seconds": [
+              10,
+              13
+            ],
+            "peak": 1.0358017683029175,
+            "near_rail": 89,
+            "over_unity": 88
+          },
+          {
+            "seconds": [
+              15,
+              19
+            ],
+            "peak": 1.0397608280181885,
+            "near_rail": 999,
+            "over_unity": 973
+          },
+          {
+            "seconds": [
+              20,
+              22
+            ],
+            "peak": 1.045078158378601,
+            "near_rail": 342,
+            "over_unity": 337
+          },
+          {
+            "seconds": [
+              24,
+              26
+            ],
+            "peak": 1.0396935939788818,
+            "near_rail": 111,
+            "over_unity": 109
+          },
+          {
+            "seconds": [
+              30,
+              33
+            ],
+            "peak": 1.0664243698120117,
+            "near_rail": 385,
+            "over_unity": 376
+          }
+        ]
+      }
+    }
+  }
+}

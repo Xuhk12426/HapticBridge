@@ -110,3 +110,50 @@ incidental ambience excluded from crop bank pending characterization.
 No new crop/model qualification claimed until decode. Prior publisher source
 and rights evidence retained privately. Neither two complete prior train
 scenes nor isolated new crops establish representative DnR pilot coverage.
+
+### Additional illustrative DnR validation and native stereo acquisition
+
+Restored exact prior val000117 6/6 file hashes after renewed creator-level
+CC0 rights review (Monplaisir and TRG Banks own work), all23 FX and nine
+speech event provenance reviewed; exact AudioCité reading license confirmed.
+Two source families overlap historical *val-only* bank, neither current
+training nor original13 val. No test retrieval; actual fixed 16-window
+illustrative N1 acoustic and physical counterfactual evaluation completed,
+see direct mixture result. Sealed restore archive SHA256
+`cd62e6cb0db2c4b20f463e6b8ced3e74e0c53fe72b24e68fa66910b17bbf8ee4`.
+Two restored train scenes share FSD268958 and Bengali bin_4811, one correlated
+cluster. Do not claim multiple independently qualified representative scenes.
+Potential val000233 withheld (FSD380840 film-production effect employment /
+commission rights unestablished); val000025 exact AudioCité reader and music
+source provenance incompletely verified. Train000853 explicitly sampled >50
+vinyl artists, train003755 spoken audiobook provenance unresolved; neither
+full scene fetched. Proportionate source-specific legal integrity, not
+blanket CC BY-SA commercialization prohibition.
+
+Actual native two-channel nonmusic acquisitions and channel evidence:
+[Felix Blume train (CC0)](https://commons.wikimedia.org/wiki/File:Train_passing_by_in_the_Wirikuta_Desert_(Mexico,_SLP).wav),
+96k stereo native M/S+contact recording, exact publisher SHA1 and byte length;
+[Wash Hands (public-domain own recordist)](https://commons.wikimedia.org/wiki/File:Wash_Hands.ogg),
+44.1k stereo binaural. Original direct requests got 403; one legitimate
+publisher descriptive User-Agent retry succeeded, not a bypass. Actual
+48k channel difference energy ratios .132/.257, correlations .868/.779,
+train has actual shifting signed ILD and Wash Hands ≥1dB right dominance
+in 8,533/9,871 active blocks with nonzero GCC lag 233/256. These are two
+natural source families, not calibrated tactile-force/azimuth truth.
+[CC BY4 REEM-C speech dataset](https://doi.org/10.5281/zenodo.10247212),
+trials1/3/21 actual native 2ch speech windows and publisher ground truth
+CSV, recorded idle robot physically separate near-ear microphones. Actual
+channel difference .831/.537/.887 and correlation .169/.473/.115; one
+conservative speech source family. However native rail-level samples in all15
+speech annotations indicate saturation; after 48k resample peaks1.033/1.080/
+1.066. Common attenuation doesn't undo native saturation; noisy directional
+diagnostic only, not clean reference/training without independently fixed
+rail-free subwindows. Native train/washing hand peaks .945/.071, no raw
+observed overrange. Native waveform channel fidelity measured, not final
+model directional fidelity. Household binaural dataset OSF XBVW2 explicitly
+CC BY-NC4 despite CC BY4 paper, excluded unless creator permission later.
+No protected music fetched, no new audio generated or public release.
+Reproducible independent scripts `prototype/native_stereo_measurements.py`
+and `prototype/native_speech_rail_audit.py`, numeric receipts in research.
+Private original source archive SHA256
+`ec68ae8002bcd52cc28a8ca5fff858d5bc4f4ead44419816e5236d3068aa0f0b`.

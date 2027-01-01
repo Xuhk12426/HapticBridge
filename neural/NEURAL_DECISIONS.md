@@ -212,3 +212,19 @@ fails. Keep all experimental paths inactive. [Evidence and limitations](research
   effects, LibriSpeech speech, with source-family and exact hash provenance.
   Keep separate new datasets from fixed current trial; freeze external dev
   before scoring. DnR official representative gate not replaced by them.
+
+## N-026 — 2027-01-01: correct observed weak-role instability, not architecture by assumption
+
+- Actual matched direct overlap fork failed, with mixed quiet effect
+  suppression, zero historical quiet retention, one of107 external quiet
+  blocks, and 0/56 official DnR clean-music counterfactual quiet. Near-zero
+  nuisance output conceals physical loss. Real speech-absent official scene
+  input assigned72–98% estimated speech. Both descendants rejected.
+- Extreme apparent weak-role energy normalization and spectral/waveform
+  support difference need measured train-only audit; a gradual moderate
+  overlap fixed-set learnability stage is justified before hard ratios.
+  Do not restart failed model, tune external panel, clip output, or declare
+  architecture infeasible from this one treatment. Preserve original gates.
+- Acquired and independently measured actual native stereo nonmusic sources,
+  two physical families and one binaural speech family with rail contamination
+  limitation. Source acquisition is not model stereo/physical qualification.

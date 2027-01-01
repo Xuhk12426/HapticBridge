@@ -1,0 +1,527 @@
+{
+  "scope": "selected original nonmusic native channel evidence; no audio output, no model/training/force/absolute direction claim",
+  "native_recording_families": {
+    "physical": 2,
+    "speech": 1
+  },
+  "speech_ground_truth_sha256": "49c0c17f5ad4e8f24797380f49599676fa20d9f21190beae552fb1212a1eb328",
+  "active_rule": "5ms runtime 48k stereo RMS >= max(-65dBFS, 5% maximum block RMS); descriptive only",
+  "coherence_rule": "up to 256 uniform active 20ms windows, Hann/2048 FFT; GCC +/-72 samples; 1s ILD periods >=100ms active",
+  "files": {
+    "felix-blume-train.wav": {
+      "original": {
+        "bytes": 88828426,
+        "publisher_hash": "sha1:7adfe2ed0eaf083bc43d21c605a382838070af20",
+        "sha256": "9f1898341d5865e7f2063a4791ac6a39796d4030ac480379fe60935f38d74a09",
+        "header": {
+          "codec_name": "pcm_s24le",
+          "sample_rate": "96000",
+          "channels": 2,
+          "duration": "154.214010"
+        }
+      },
+      "runtime_decode": {
+        "rate": 48000,
+        "samples_per_channel": 7402273,
+        "decoded_interleaved_float32_sha256": "c5e2f33a854494c97609b78642b54190a00db9d51a33ec04457242788a1e9343",
+        "peak_abs": 0.9453848004341125,
+        "no_mono_fold": true
+      },
+      "scoped_intervals_seconds": [
+        [
+          0,
+          154.21402083333334
+        ]
+      ],
+      "analyzed_5ms_blocks": 30842,
+      "active_5ms_blocks": 25320,
+      "active_threshold_rms": 0.02835777633545163,
+      "active_mid_side_difference_energy_ratio": 0.13194968657471615,
+      "active_zero_lag_energy_correlation": 0.8682437332761155,
+      "active_aggregate_ild_db_positive_left": 0.18335776807324533,
+      "active_5ms_ild_db_q10_q50_q90": [
+        -1.1516049607449808,
+        -0.037455464408702344,
+        1.2436617284757454
+      ],
+      "active_5ms_left_gt_1db": 3339,
+      "active_5ms_right_gt_1db": 3244,
+      "active_5ms_balanced_within_1db": 18737,
+      "active_1s_periods": 136,
+      "active_1s_left_gt_1db": 10,
+      "active_1s_right_gt_1db": 2,
+      "consecutive_1s_sign_reversal_count": 0,
+      "strongest_left_period": {
+        "start_s": 79.0,
+        "active_blocks": 200,
+        "ild_db": 1.716725068034248
+      },
+      "strongest_right_period": {
+        "start_s": 62.0,
+        "active_blocks": 200,
+        "ild_db": -1.3050522973770229
+      },
+      "spectral_20ms_windows": 256,
+      "gcc_phat_lag_samples_q10_q50_q90_positive_left_delayed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gcc_lag_nonzero_count": 4,
+      "gcc_lag_search_boundary_count": 0,
+      "median_coherence_by_band_hz": {
+        "0-80": {
+          "median_msc": 0.9928158622232606,
+          "bins": 4
+        },
+        "80-250": {
+          "median_msc": 0.958384560260333,
+          "bins": 7
+        },
+        "250-1000": {
+          "median_msc": 0.7115613010183235,
+          "bins": 32
+        },
+        "1000-4000": {
+          "median_msc": 0.6888954564016936,
+          "bins": 128
+        },
+        "4000-12000": {
+          "median_msc": 0.8094402129186199,
+          "bins": 341
+        },
+        "12000-24000": {
+          "median_msc": 0.9081188399303264,
+          "bins": 512
+        }
+      }
+    },
+    "dsw4-wash-hands.ogg": {
+      "original": {
+        "bytes": 2904319,
+        "publisher_hash": "sha1:172fd9062faa6c8bf42379e43a0c1ab751170363",
+        "sha256": "225b2190a6701dbf6b688e083263f97e5dcb6b9422d3a18a54c0281257ff9326",
+        "header": {
+          "codec_name": "vorbis",
+          "sample_rate": "44100",
+          "channels": 2,
+          "duration": "52.895057"
+        }
+      },
+      "runtime_decode": {
+        "rate": 48000,
+        "samples_per_channel": 2538963,
+        "decoded_interleaved_float32_sha256": "e048e1e927be0950d89549d0e51945a5af777a91401fa535aa7f6fd3821f9384",
+        "peak_abs": 0.07062771916389465,
+        "no_mono_fold": true
+      },
+      "scoped_intervals_seconds": [
+        [
+          0,
+          52.8950625
+        ]
+      ],
+      "analyzed_5ms_blocks": 10579,
+      "active_5ms_blocks": 9871,
+      "active_threshold_rms": 0.002059259407420858,
+      "active_mid_side_difference_energy_ratio": 0.2568279664287774,
+      "active_zero_lag_energy_correlation": 0.7789790828660854,
+      "active_aggregate_ild_db_positive_left": -2.6855939644117806,
+      "active_5ms_ild_db_q10_q50_q90": [
+        -4.326899986575736,
+        -2.4607680244491346,
+        -0.7138154671450228
+      ],
+      "active_5ms_left_gt_1db": 214,
+      "active_5ms_right_gt_1db": 8533,
+      "active_5ms_balanced_within_1db": 1124,
+      "active_1s_periods": 51,
+      "active_1s_left_gt_1db": 0,
+      "active_1s_right_gt_1db": 51,
+      "consecutive_1s_sign_reversal_count": 0,
+      "strongest_left_period": {
+        "start_s": 10.0,
+        "active_blocks": 200,
+        "ild_db": -1.834496547159362
+      },
+      "strongest_right_period": {
+        "start_s": 49.0,
+        "active_blocks": 189,
+        "ild_db": -3.776436102291088
+      },
+      "spectral_20ms_windows": 256,
+      "gcc_phat_lag_samples_q10_q50_q90_positive_left_delayed": [
+        -2.0,
+        2.0,
+        3.0
+      ],
+      "gcc_lag_nonzero_count": 233,
+      "gcc_lag_search_boundary_count": 0,
+      "median_coherence_by_band_hz": {
+        "0-80": {
+          "median_msc": 0.9411823791010909,
+          "bins": 4
+        },
+        "80-250": {
+          "median_msc": 0.9602369598572197,
+          "bins": 7
+        },
+        "250-1000": {
+          "median_msc": 0.8756801588795129,
+          "bins": 32
+        },
+        "1000-4000": {
+          "median_msc": 0.2807819607303899,
+          "bins": 128
+        },
+        "4000-12000": {
+          "median_msc": 0.17188999452530973,
+          "bins": 341
+        },
+        "12000-24000": {
+          "median_msc": 0.18638718989815087,
+          "bins": 512
+        }
+      }
+    },
+    "trial_1.wav": {
+      "original": {
+        "bytes": 16009796,
+        "publisher_hash": "md5:10b5a71fdb582a8ab2215bedae915c58",
+        "sha256": "96599a70eb52dac70100759807d166da474b745e250ad176c2ce53e2a8bd194a",
+        "header": {
+          "codec_name": "pcm_s32le",
+          "sample_rate": "44100",
+          "channels": 2,
+          "duration": "45.379116"
+        }
+      },
+      "runtime_decode": {
+        "rate": 48000,
+        "samples_per_channel": 2178198,
+        "decoded_interleaved_float32_sha256": "b5096c6059ffad339d9bc35dd13c222518c53276e2bc391265b021347b74224c",
+        "peak_abs": 1.0325552225112915,
+        "no_mono_fold": true
+      },
+      "scoped_intervals_seconds": [
+        [
+          4,
+          8
+        ],
+        [
+          13,
+          20
+        ],
+        [
+          26,
+          31
+        ],
+        [
+          41,
+          43
+        ]
+      ],
+      "analyzed_5ms_blocks": 3600,
+      "active_5ms_blocks": 3600,
+      "active_threshold_rms": 0.023151412857019906,
+      "active_mid_side_difference_energy_ratio": 0.8314213026789505,
+      "active_zero_lag_energy_correlation": 0.1690243131455408,
+      "active_aggregate_ild_db_positive_left": -0.6314117218013491,
+      "active_5ms_ild_db_q10_q50_q90": [
+        -3.9524987237427522,
+        -1.4642790510059724,
+        1.317275408224595
+      ],
+      "active_5ms_left_gt_1db": 467,
+      "active_5ms_right_gt_1db": 2111,
+      "active_5ms_balanced_within_1db": 1022,
+      "active_1s_periods": 18,
+      "active_1s_left_gt_1db": 0,
+      "active_1s_right_gt_1db": 1,
+      "consecutive_1s_sign_reversal_count": 0,
+      "strongest_left_period": {
+        "start_s": 26.0,
+        "active_blocks": 200,
+        "ild_db": 0.8310091892197873
+      },
+      "strongest_right_period": {
+        "start_s": 27.0,
+        "active_blocks": 200,
+        "ild_db": -1.9634667580617828
+      },
+      "spectral_20ms_windows": 256,
+      "gcc_phat_lag_samples_q10_q50_q90_positive_left_delayed": [
+        -24.0,
+        -16.0,
+        13.0
+      ],
+      "gcc_lag_nonzero_count": 251,
+      "gcc_lag_search_boundary_count": 0,
+      "median_coherence_by_band_hz": {
+        "0-80": {
+          "median_msc": 0.7660402157795705,
+          "bins": 4
+        },
+        "80-250": {
+          "median_msc": 0.8435819961268967,
+          "bins": 7
+        },
+        "250-1000": {
+          "median_msc": 0.2395127833108226,
+          "bins": 32
+        },
+        "1000-4000": {
+          "median_msc": 0.22356351414970194,
+          "bins": 128
+        },
+        "4000-12000": {
+          "median_msc": 0.31566349502274693,
+          "bins": 341
+        },
+        "12000-24000": {
+          "median_msc": 0.2656114474739256,
+          "bins": 512
+        }
+      },
+      "author_annotation": {
+        "trial": "1",
+        "speaker_motion": "stationary",
+        "sounds_present": "speech",
+        "robot": "idle",
+        "position_ground_truth": "P1, -1",
+        "publisher_split": "train"
+      },
+      "family": "all REEM-C selected trials kept as one conservative source/session family; room/self-noise possible"
+    },
+    "trial_3.wav": {
+      "original": {
+        "bytes": 16230316,
+        "publisher_hash": "md5:c2a832edc1e3c3ea330dab5734a1c62c",
+        "sha256": "fd5684b77733f6532186331adf78f466f83470886d90c0db187cf50db56ed864",
+        "header": {
+          "codec_name": "pcm_s32le",
+          "sample_rate": "44100",
+          "channels": 2,
+          "duration": "46.004172"
+        }
+      },
+      "runtime_decode": {
+        "rate": 48000,
+        "samples_per_channel": 2208201,
+        "decoded_interleaved_float32_sha256": "cc33548d4ea790798e9eb635fd8f1d0daa7977bed9a96b0b0a72cfa891cd006e",
+        "peak_abs": 1.080237865447998,
+        "no_mono_fold": true
+      },
+      "scoped_intervals_seconds": [
+        [
+          4,
+          9
+        ],
+        [
+          12,
+          15
+        ],
+        [
+          20,
+          24
+        ],
+        [
+          29,
+          34
+        ],
+        [
+          38,
+          41
+        ]
+      ],
+      "analyzed_5ms_blocks": 4000,
+      "active_5ms_blocks": 3981,
+      "active_threshold_rms": 0.03397450059107581,
+      "active_mid_side_difference_energy_ratio": 0.5374116374051138,
+      "active_zero_lag_energy_correlation": 0.47324401947245215,
+      "active_aggregate_ild_db_positive_left": -1.8607666174407282,
+      "active_5ms_ild_db_q10_q50_q90": [
+        -4.189785730212485,
+        -2.072887649016979,
+        0.24336938278327108
+      ],
+      "active_5ms_left_gt_1db": 205,
+      "active_5ms_right_gt_1db": 2954,
+      "active_5ms_balanced_within_1db": 822,
+      "active_1s_periods": 20,
+      "active_1s_left_gt_1db": 0,
+      "active_1s_right_gt_1db": 18,
+      "consecutive_1s_sign_reversal_count": 0,
+      "strongest_left_period": {
+        "start_s": 40.0,
+        "active_blocks": 200,
+        "ild_db": -0.9068622315294017
+      },
+      "strongest_right_period": {
+        "start_s": 5.0,
+        "active_blocks": 200,
+        "ild_db": -2.5329406818153313
+      },
+      "spectral_20ms_windows": 256,
+      "gcc_phat_lag_samples_q10_q50_q90_positive_left_delayed": [
+        -20.5,
+        1.0,
+        13.5
+      ],
+      "gcc_lag_nonzero_count": 229,
+      "gcc_lag_search_boundary_count": 0,
+      "median_coherence_by_band_hz": {
+        "0-80": {
+          "median_msc": 0.7527206191952658,
+          "bins": 4
+        },
+        "80-250": {
+          "median_msc": 0.8557660298076224,
+          "bins": 7
+        },
+        "250-1000": {
+          "median_msc": 0.2577532483444191,
+          "bins": 32
+        },
+        "1000-4000": {
+          "median_msc": 0.31161298482331296,
+          "bins": 128
+        },
+        "4000-12000": {
+          "median_msc": 0.34150099439120185,
+          "bins": 341
+        },
+        "12000-24000": {
+          "median_msc": 0.24503374978685136,
+          "bins": 512
+        }
+      },
+      "author_annotation": {
+        "trial": "3",
+        "speaker_motion": "stationary",
+        "sounds_present": "speech",
+        "robot": "idle",
+        "position_ground_truth": "P3, -1",
+        "publisher_split": "train"
+      },
+      "family": "all REEM-C selected trials kept as one conservative source/session family; room/self-noise possible"
+    },
+    "trial_21.wav": {
+      "original": {
+        "bytes": 16186212,
+        "publisher_hash": "md5:7d63fd0971813622b71c5094445b5916",
+        "sha256": "f07fc2def53d3e288e4142d6a92e352eee43cf39eac1a46f48d95efe344a50b3",
+        "header": {
+          "codec_name": "pcm_s32le",
+          "sample_rate": "44100",
+          "channels": 2,
+          "duration": "45.879161"
+        }
+      },
+      "runtime_decode": {
+        "rate": 48000,
+        "samples_per_channel": 2202200,
+        "decoded_interleaved_float32_sha256": "0ec96413b90aa099382711639748585c3e395811003a3a929ff58c6978e4f2ef",
+        "peak_abs": 1.0664243698120117,
+        "no_mono_fold": true
+      },
+      "scoped_intervals_seconds": [
+        [
+          3,
+          8
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          15,
+          19
+        ],
+        [
+          20,
+          22
+        ],
+        [
+          24,
+          26
+        ],
+        [
+          30,
+          33
+        ]
+      ],
+      "analyzed_5ms_blocks": 3800,
+      "active_5ms_blocks": 3644,
+      "active_threshold_rms": 0.03430049482602834,
+      "active_mid_side_difference_energy_ratio": 0.8873131035993074,
+      "active_zero_lag_energy_correlation": 0.11523306527167596,
+      "active_aggregate_ild_db_positive_left": -1.8429850889314159,
+      "active_5ms_ild_db_q10_q50_q90": [
+        -4.942727156051966,
+        -1.8906260451308194,
+        0.9190394958613427
+      ],
+      "active_5ms_left_gt_1db": 334,
+      "active_5ms_right_gt_1db": 2446,
+      "active_5ms_balanced_within_1db": 864,
+      "active_1s_periods": 19,
+      "active_1s_left_gt_1db": 0,
+      "active_1s_right_gt_1db": 12,
+      "consecutive_1s_sign_reversal_count": 0,
+      "strongest_left_period": {
+        "start_s": 11.0,
+        "active_blocks": 189,
+        "ild_db": 0.4228201211574244
+      },
+      "strongest_right_period": {
+        "start_s": 21.0,
+        "active_blocks": 200,
+        "ild_db": -4.655887801553613
+      },
+      "spectral_20ms_windows": 256,
+      "gcc_phat_lag_samples_q10_q50_q90_positive_left_delayed": [
+        -25.0,
+        1.0,
+        25.5
+      ],
+      "gcc_lag_nonzero_count": 248,
+      "gcc_lag_search_boundary_count": 1,
+      "median_coherence_by_band_hz": {
+        "0-80": {
+          "median_msc": 0.6229075440677025,
+          "bins": 4
+        },
+        "80-250": {
+          "median_msc": 0.7103939174639715,
+          "bins": 7
+        },
+        "250-1000": {
+          "median_msc": 0.05568254506991868,
+          "bins": 32
+        },
+        "1000-4000": {
+          "median_msc": 0.08137262864892232,
+          "bins": 128
+        },
+        "4000-12000": {
+          "median_msc": 0.11971208356124988,
+          "bins": 341
+        },
+        "12000-24000": {
+          "median_msc": 0.059904606697712325,
+          "bins": 512
+        }
+      },
+      "author_annotation": {
+        "trial": "21",
+        "speaker_motion": "mobile",
+        "sounds_present": "speech",
+        "robot": "idle",
+        "position_ground_truth": "P1-P5-P1, [(0,13), (22,31), (39, -1)]",
+        "publisher_split": "train"
+      },
+      "family": "all REEM-C selected trials kept as one conservative source/session family; room/self-noise possible"
+    }
+  }
+}

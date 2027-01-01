@@ -493,3 +493,31 @@ corrective run. Actual training launched; results pending. External
 independent custom panel newly acquired and frozen metadata-only, do not
 open before final checkpoints, not representative DnR. See
 `research/prototype/N1_DIRECT_MIXTURE_PREFLIGHT.md` and `research/DATA_EXPANSION_20270101.md`.
+
+### Direct actual mixture fork — completed and rejected
+
+Actual640 matched updates from ordinary720 exact Adam/RNG, global1040 each.
+Historical corrective-excluded strict parent6/157/isolated8/mixed0;
+quiet1/44/0/0, onsets3/17/1/0. Actual frozen distinct external 32/32
+source-realized cases strict24/268/31/268/10/268, quiet8/107/13/107/1/107,
+onset7/27/9/27/0/27, all PCM valid. Nuisance-positive mixed0 because severe
+quiet physical suppression; not successful classification. Actual −30
+external five qualifying digital quiet blocks zero retained. Mixed184/320
+clipped incl raw gradient853M at local128; low-level collapse existed before
+outlier. Actual independent official DnR illustrative prior-exposed val000117
+16/16 oracle, true clean music subtraction counterfactual strict50/298/22/298/
+31/298, quiet4/56/4/56/0/56; estimated speech power72–98% on three true speech-
+absent windows confirms all-DX shortcut. V2 actual mix109/298, same clean-
+music privilege190/298. No representative or actual N2 claim. Preserve all
+checkpoints and reject both. Fresh reviewed moderate-overlap fixed-set
+learnability and clean-target normalization correction in progress. See
+`research/prototype/N1_DIRECT_MIXTURE_RESULT.md`.
+
+New data actual evidence: six new official DnR speech crops, 18 activated
+ESC-10 training candidates across17 uploader families, 16 new LibriSpeech
+train speakers, all40 active and no decoded exact duplication. Three restored
+complete prior rights-reviewed DnR scenes (two correlated train, one historically
+exposed val) exact publisher bytes; source-specific additional scene rights
+checked, unresolved withheld. Native independent physical stereo2 families
+and binaural speech1 family actual channel evidence, speech native rail-risk
+limits. Not representative or physical hardware GO. See `DATA_EXPANSION_20270101.md`.
