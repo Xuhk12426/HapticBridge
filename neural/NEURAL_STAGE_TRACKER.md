@@ -725,3 +725,11 @@ source trials. Stage 0 scoped PASS unchanged.
 - Family-paired actual renderer statistics distinguish correlated blocks,
   with limited nuisance support explicitly reported. No new held-out panel
   scoring or retroactive POC pass.
+
+## 09:50 Pacific — broad N1 learning interval
+- Actual +400 physical450/2713 (from153), quiet184/1196 (from64), pooled
+  speech7.02dB (from5.16), family median14.26dB (from15.56).
+  Partial recovery; still worse retention than original parent.
+- One more already registered +600 interval justified by paired family recovery
+  and unexposed source diversity. No new architecture/loss/optimizer trial
+  before evidence-based scientific preregistration; no phase advance.

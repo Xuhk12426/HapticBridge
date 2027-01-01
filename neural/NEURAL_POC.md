@@ -644,3 +644,47 @@ unrun matched mixed-control. Preserve this checkpoint and current learning
 curve; diagnose before another architecture or objective change.
 [Actual result](research/prototype/N2_BALANCED_ACTUAL_EVAL200.json);
 [paired family evidence](research/prototype/N2_BALANCED200_PAIRED_FAMILY_DIAGNOSTIC.json).
+
+## 09:50 Pacific — N1 broad mixed-recording continuation +400
+Actual frozen data/renderer, 400 additional updates / Adam1320. Strict physical
+450/2713 vs153 at +200 and1602 parent; quiet184/1196 vs64 and522; onsets187/271
+vs155 and204. Pooled speech7.017dB vs5.164 and.246; family median14.262 vs15.563
+and6.247. Physical waveform error .112 vs.135 and.125.
+New original recording keys relative to parent: 303 speech,347 effects,49 music.
+Paired family estimates vs+200: physical +9.53pp (95% exploratory CI+3.79–16.20),
+quiet+9.57pp (+3.27–16.94), onsets+6.22pp (+2.25–10.99), nuisance family median
+−1.30dB (−13.78–+6.97, 8 positive clusters). Parent still significantly better
+for physical and quiet. Second200 natural post-gain speech/FX gap remains5.08dB,
+near first200's5.11, while retention recovers: increasing useful exposure is
+plausible, level imbalance alone cannot explain all behavior.
+
+Independent reviewer supports completing next +600 checkpoint rather than
+reactive model/loss change or claiming unconditional 1440 success. The new
+prospective methodology gate is not met; this remains same-panel learning-curve
+evidence, not fresh confirmation. Original production results unchanged.
+[actual checkpoint](research/prototype/N1_MIXED_ACTUAL_EVAL400.json),
+[paired vs parent](research/prototype/N1_MIXED400_FROM_PARENT_PAIRED_FAMILY.json),
+[paired vs +200](research/prototype/N1_MIXED400_FROM200_PAIRED_FAMILY.json).
+
+Independent N2 actual diagnostic: 41/44 active effect families at +200 retain
+zero strict blocks; all tested native and post-gain levels and occupancy strata
+lose retention. Median FX waveform error .253 (a half-amplitude residual is
+.25 for isolated inputs under this metric) and music median .166 (median actual
+residual RMS fraction .407). Those metrics are consistent with broad attenuation
+but do not prove a uniform mask or specific spectral mechanism. Physical
+candidate renderer energy is9.75% of clean reference. Source stereo/corpus
+confound remains: observed train160/200 music vs4/200 FX encoded stereo;
+dev20/22 music vs0/106 FX. This is a possible shortcut, not proof of learned
+stereo dependence. Do not infer that level matching alone solves role
+discrimination; compare the preregistered ordinary mixed-control after the
+active balanced learning interval. User's research-methodology clarification
+requires prior hypotheses/competing predictions and controlled designs before
+new substantive branches, not repeated narrow failed optimizer attempts.
+
+Maintainer's 09:51 scientific strategy clarification: maintain a falsifiable,
+prioritized hypothesis tree and prospectively specify research question,
+mechanism/evidence, alternatives, prediction, design/controls, criteria and
+decision consequences before major branches. Independent scientific review
+required (not merely reproducibility). See [living hypothesis register](NEURAL_RESEARCH_REGISTER.md)
+and [primary literature applicability](NEURAL_RESEARCH_LITERATURE.md).
+The two active intervals continue without reactive design changes.

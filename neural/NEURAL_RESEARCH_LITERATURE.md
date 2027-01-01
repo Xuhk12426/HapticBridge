@@ -1,0 +1,26 @@
+# Primary evidence relevant to next scientific decisions
+
+This is a bounded evidence comparison, not an architecture recommendation or
+a replacement of the original master prompt. The current N1/N2 runs retain
+their frozen design and data. No new branch is authorized merely by a paper.
+
+| Primary source | What the study establishes in its own scope | Implication and limitation for HapticBridge |
+|---|---|---|
+| [Guo et al., LiteCASS (2026), §§2–4](https://arxiv.org/html/2609.23453v1) | A hierarchy of two jointly optimized stereo U-Nets with folded subbands; waveform L1 and intermediate residual supervision. Training used spatialized DnR, 512 frames, batch 64, 200 epochs, Adam with warmup/cosine decay; 42.7ms STFT window and 10.7ms hop. K8 reports 1.06M parameters and 0.014 CPU real-time factor on a 10-second clip. | Supports the core hierarchy and scale-sensitive, explicitly supervised residual. Does **not** establish causal per-frame gaming latency, since the described time-frequency pooling and 10s benchmark are different from a stateful 5ms renderer. Training exposure/compute greatly exceed the cloud POC. Their role-dependent stereo placements also risk shortcuts for our independently positioned effects; do not copy those role priors. Current research signed complex masking is a justified adaptation to our measured representability needs, not an exact reproduction. |
+| [Watcharasupat et al., DnR v3 (2024), §§II–IV](https://arxiv.org/html/2407.07275v1) | Controlled mixture generation, improved source-role purity, realistic loudness/mastering and multilingual speech. Their Bandit comparison shows broader multilingual training can generalize. Authors explicitly note contextual ambiguity between music and effects; dataset is mono because realistic spatialization remains difficult. | Strong rationale for diversity, original authorized DnR and context-aware supervision; source-role ambiguity and stereo generalization cannot be inferred from isolated crops. Does not provide rights-cleared acquisition of unavailable protected recordings or calibrate our tactile gate. |
+| [Watcharasupat et al., Bandit (2023)](https://arxiv.org/abs/2309.02539) | Frequency-band overlap, shared learned feature extraction and an alternative SNR/L1-derived loss benefit CASS in their experimental setting. | Evidence that semantic representation and objective matter, not reason to replace the compact causal U-Net with a larger offline RNN. Our matched source/renderer evidence is required before adopting a different loss. |
+| [Luo and Mesgarani, Conv-TasNet (2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6726126/) | Dilated temporal processing and a receptive-field ablation demonstrate value of past context in their speech-separation task, with compact convolutional blocks. | A plausible historical-context mechanism, especially because our current short head sees only four preceding 128-sample hops. The earlier small matched longer-tap trial was negative; broad data and a matched controlled context experiment would be necessary if the current learning trajectory plateaus. No future lookahead change, new architecture or training launch is justified by this result alone. |
+| [Shen et al., adaptive hard-pair sampling (Interspeech 2026)](https://www.isca-archive.org/interspeech_2026/shen26e_interspeech.html) | A curriculum targeting difficult similar-timbre speech mixtures improved separation on Libri2Mix. | Supports testing curriculum as a hypothesis, not assuming it superior or copying speaker-pair sampling into heterogeneous CASS. A matched ordinary-vs-progressive budget and family-disjoint renderer evaluation is required. |
+| [Le Roux et al., SDR (2019)](https://merl.com/publications/TR2019-013) | SI-SDR is a carefully defined scale-invariant acoustic metric intended to avoid artifacts in some prior SDR scoring. | A good acoustic diagnostic, but invariant gain cannot guarantee tactile intensity. Our measured 0.008 renderer-boundary miss and actual quiet-effect loss motivate absolute/relative intensity, timing, and actual renderer comparisons. |
+| [Sound2Hap (CHI 2026)](https://arxiv.org/abs/2601.12245) | Human-rated environmental audio-to-vibration targets and a small learned generator show perceptual relevance can be judged beyond acoustic resemblance. | Supports independent tactile-supervision research and later human preference study. It does not establish availability/rights of deployable targets, calibrated stereo controller response or effectiveness of our N3. Keep source/per-effect/time-aware evaluation and measured tactile targets. |
+
+**Scientific consequence:** the main hypotheses remain insufficient useful
+training exposure/convergence, imperfect semantic role discrimination and
+supervision/renderer alignment. Existing data argue against pure level
+balancing as a universal solution; wider model capacity or a broader mask
+range alone have not justified a change. The present N1 +400 learning curve
+partially recovered retention relative to +200 while preserving improved pooled
+speech rejection. Continue the next scheduled interval before a new branch.
+If further progress stalls, isolate a single mechanism with equivalent
+source exposure/compute and causal/renderer controls. No literature result
+retroactively promotes a failed experiment.
