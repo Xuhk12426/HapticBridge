@@ -541,3 +541,13 @@ abort safeguards. Final exact source/test hashes and protocol recorded.
 No active runner integration, optimizer, actual source preflight,
 production or qualitative claim. Actual matched support and equal-budget
 schedule/runner review are prerequisite to any fitting.
+
+**13:09 PT actual paired-control preflight:** 200/200 original draws
+succeeded, 50 paired DX160 replacements (20.85% active-duration
+contrast), judged insufficient for a strong intervention. Independent
+source review verified a frozen DX290 training-only snapshot (709.981 s,
+22 prior-known uploader groups). All 400 original control draws
+materialized, with one prospective larger-bank match under identical
+criteria. Separate runner passed six focused tests and independent
+engineering review; actual support, Adam updates and renderer results
+remain pending. No production gate or active model changes.

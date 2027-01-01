@@ -74,3 +74,29 @@ were accessed by these two fixture tests.
 Reproduction: from `neural/research/prototype` with existing NumPy,
 SciPy and ffmpeg tools, run
 `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m unittest -v test_paired_dx_replacement`.
+
+## Actual preflight checkpoint (2027-01-01 13:09 Pacific)
+
+The first 200 original control attempts succeeded. DX160 yielded 50
+replacement pairs (25% of draws; 25.465/122.125 scored active seconds,
+20.85%), 22 conservative groups, 32 originals absent from previous
+exact receipts, and no same-closure pair. There was no optimizer update.
+The independent reviewer judged this intervention weak and recommended
+a single prospective expansion using the newly acquired immutable
+DX290 bank, with the same original 400 control attempts, tolerance,
+seed and deterministic window rules. No model outputs selected the bank
+or tolerances. All 400 original control receipts now exist. The 290
+eligible input recordings span 709.981 original seconds, 22 existing
+uploader groups (9 shared by FX) and 53 exact prior receipts. Source
+families are correlated; this is not a new independent evaluation panel.
+
+The separate runner `train_n1_paired_replacement.py` binds the reviewed
+plan, support, original roster and control receipts; preserves Adam920,
+ordinary spectral+WOLA+PCM20, clip5, role schedule, and original
+development renderer; and checkpoints every 25 verified updates.
+Six focused unit tests (four new and two adapter tests) passed, and
+independent source review found no critical defect. Successful replay
+drift is fatal, not a skip. Both arms must validate exact configurations
+except arm before actual fit. The final paired support and training
+outcomes are not yet established; this engineering checkpoint does not
+establish semantic improvement or production readiness.
