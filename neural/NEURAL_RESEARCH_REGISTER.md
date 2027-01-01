@@ -600,3 +600,20 @@ zero data. [MPI-10 access and method](research/prototype/n3_cross_source/MPI10_S
 These are supplementary source-access findings, no inference about
 model capacity and no new POC gate pass. Existing broad N1 conditional
 run continues without interruption.
+
+**13:55 PT actual conditional80:** all80 TRAIN paired source
+counterfactuals materialized, 62 connected clusters, three exact
+checkpoints. FX signed unconditional .7826→.6629, conditional
+.7825→.6320 (retention parent→expanded), extra weak-effect conditional
+loss at quarter dose. Actual full FX strict1547→395/2922, quiet346→78/1084.
+Broad isolated shrink plus conditional cost, despite better speech
+suppression. Independent actual reaggregation confirms. No fit or
+advance. [Mechanism result and prospective learning experiment](research/prototype/N1_CONDITIONAL_TRANSFER80_RESULT.md).
+
+**14:01 PT source-transfer prefit actual:** fixed12 aligned pairs,
+8 FX/4 retained MX, balanced old/new DX, all successful; original
+base forward and gradient parity exact, actual gradients through both
+residual branches; fixed coefficient .24373, role/domain median
+gradient ratios <=.25, no optimizer step. Actual renderer 8 positive
+cases/5 quiet, actual overlap coverage disclosed. Bounded corrective
+matched learning now justified, not Phase2 advancement.
