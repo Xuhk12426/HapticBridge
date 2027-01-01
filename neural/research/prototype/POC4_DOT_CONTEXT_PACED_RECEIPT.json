@@ -1,0 +1,341 @@
+{
+  "scope": "Actual trained checkpoints, frozen same-score context/gain diagnostic on 13 selected development sources and standalone 10s paced queue replay. No renderer, final-test, representative POC or deployment qualification.",
+  "variants": {
+    "baseline": {
+      "checkpoint_sha256": "5d5a113d643f207fc07573d7f4332dc8d29c78b31f7685fc36810db99e91ae0e",
+      "source_count": 13,
+      "matched_target_rms": 0.0012106220493981672,
+      "private_aligned_receipt_sha256": "a170172794a8d2f2ec30c7806ba37df5af12650fe865bedf77cdd152e2e4efcf",
+      "summary": {
+        "dx": {
+          "native": {
+            "short": {
+              "n_sources": 6,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.17966878448898604,
+              "mean_residual_power_ratio": 0.17966878448898604
+            },
+            "long": {
+              "n_sources": 6,
+              "full_history_sources": 6,
+              "mean_residual_error_power": 0.17966878448898604,
+              "mean_residual_power_ratio": 0.17966878448898604
+            }
+          },
+          "matched": {
+            "short": {
+              "n_sources": 6,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.3002382970383147,
+              "mean_residual_power_ratio": 0.3002382970383147
+            },
+            "long": {
+              "n_sources": 6,
+              "full_history_sources": 6,
+              "mean_residual_error_power": 0.3002382970383147,
+              "mean_residual_power_ratio": 0.3002382970383147
+            }
+          },
+          "matched_minus6db": {
+            "short": {
+              "n_sources": 6,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.3313623483064802,
+              "mean_residual_power_ratio": 0.3313623483064802
+            },
+            "long": {
+              "n_sources": 6,
+              "full_history_sources": 6,
+              "mean_residual_error_power": 0.3313623483064802,
+              "mean_residual_power_ratio": 0.3313623483064802
+            }
+          }
+        },
+        "fx": {
+          "native": {
+            "short": {
+              "n_sources": 6,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.18338384668416466,
+              "mean_residual_power_ratio": 0.5992847898002619
+            },
+            "long": {
+              "n_sources": 6,
+              "full_history_sources": 5,
+              "mean_residual_error_power": 0.18338384668416466,
+              "mean_residual_power_ratio": 0.5992847898002619
+            }
+          },
+          "matched": {
+            "short": {
+              "n_sources": 6,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.11161810992056764,
+              "mean_residual_power_ratio": 0.5021538290621215
+            },
+            "long": {
+              "n_sources": 6,
+              "full_history_sources": 5,
+              "mean_residual_error_power": 0.11161810992056764,
+              "mean_residual_power_ratio": 0.5021538290621215
+            }
+          },
+          "matched_minus6db": {
+            "short": {
+              "n_sources": 6,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.111516422851376,
+              "mean_residual_power_ratio": 0.4770371106321756
+            },
+            "long": {
+              "n_sources": 6,
+              "full_history_sources": 5,
+              "mean_residual_error_power": 0.111516422851376,
+              "mean_residual_power_ratio": 0.4770371106321756
+            }
+          }
+        },
+        "mx": {
+          "native": {
+            "short": {
+              "n_sources": 1,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.0970957294361127,
+              "mean_residual_power_ratio": 0.7582979506824713
+            },
+            "long": {
+              "n_sources": 1,
+              "full_history_sources": 1,
+              "mean_residual_error_power": 0.0970957294361127,
+              "mean_residual_power_ratio": 0.7582979506824713
+            }
+          },
+          "matched": {
+            "short": {
+              "n_sources": 1,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.11734471308830852,
+              "mean_residual_power_ratio": 0.4409753913164614
+            },
+            "long": {
+              "n_sources": 1,
+              "full_history_sources": 1,
+              "mean_residual_error_power": 0.11734471308830852,
+              "mean_residual_power_ratio": 0.4409753913164614
+            }
+          },
+          "matched_minus6db": {
+            "short": {
+              "n_sources": 1,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.1357757495243985,
+              "mean_residual_power_ratio": 0.40739909163939675
+            },
+            "long": {
+              "n_sources": 1,
+              "full_history_sources": 1,
+              "mean_residual_error_power": 0.1357757495243985,
+              "mean_residual_power_ratio": 0.40739909163939675
+            }
+          }
+        }
+      },
+      "paced20": {
+        "traced": true,
+        "graph_max_error": 0.0,
+        "variant": "poc4-baseline",
+        "checkpoint": "5d5a113d643f207fc07573d7f4332dc8d29c78b31f7685fc36810db99e91ae0e",
+        "ticks": 2000,
+        "emitted": 1992,
+        "delay_ms": 20,
+        "discarded_tail_per_epoch": 4,
+        "peak_input_queue": 3,
+        "dropped_inputs": 47,
+        "output_overflow": 0,
+        "stale_or_invalid": 331,
+        "fallback": 429,
+        "worker_ms": {
+          "median": 3.9908479998302937,
+          "p95": 7.257600800130603,
+          "p99": 11.37177092021375,
+          "max": 50.11056500006816
+        },
+        "wake_ms": {
+          "median": 0.11754749993997393,
+          "p95": 0.36372919992118113,
+          "p99": 1.5143127997998815,
+          "max": 5.278039999666362
+        }
+      },
+      "private_paced_receipt_sha256": "2fdc37e7b1eb99a1523cd65eb8d66f70fe5a5aaa8469f699f6e13da4895eb184"
+    },
+    "multiscale": {
+      "checkpoint_sha256": "04d7094267f585e7dc4772a3c00b63b7dd96cf882ebf33f192240aa8749f788a",
+      "source_count": 13,
+      "matched_target_rms": 0.0012106220493981672,
+      "private_aligned_receipt_sha256": "91272f9e1e79d4c9d02d7798613924410851d9145ac07ddb0e81028da8838b41",
+      "summary": {
+        "dx": {
+          "native": {
+            "short": {
+              "n_sources": 6,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.28956373024353094,
+              "mean_residual_power_ratio": 0.28956373024353094
+            },
+            "long": {
+              "n_sources": 6,
+              "full_history_sources": 6,
+              "mean_residual_error_power": 0.28919905430232923,
+              "mean_residual_power_ratio": 0.28919905430232923
+            }
+          },
+          "matched": {
+            "short": {
+              "n_sources": 6,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.28366263197348685,
+              "mean_residual_power_ratio": 0.28366263197348685
+            },
+            "long": {
+              "n_sources": 6,
+              "full_history_sources": 6,
+              "mean_residual_error_power": 0.27586469666956015,
+              "mean_residual_power_ratio": 0.27586469666956015
+            }
+          },
+          "matched_minus6db": {
+            "short": {
+              "n_sources": 6,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.3410312567212461,
+              "mean_residual_power_ratio": 0.3410312567212461
+            },
+            "long": {
+              "n_sources": 6,
+              "full_history_sources": 6,
+              "mean_residual_error_power": 0.3267057394496831,
+              "mean_residual_power_ratio": 0.3267057394496831
+            }
+          }
+        },
+        "fx": {
+          "native": {
+            "short": {
+              "n_sources": 6,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.17388546374405922,
+              "mean_residual_power_ratio": 0.8452950483445827
+            },
+            "long": {
+              "n_sources": 6,
+              "full_history_sources": 5,
+              "mean_residual_error_power": 0.17866435263872327,
+              "mean_residual_power_ratio": 0.8381921022522589
+            }
+          },
+          "matched": {
+            "short": {
+              "n_sources": 6,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.11283603104387163,
+              "mean_residual_power_ratio": 0.5949196907110792
+            },
+            "long": {
+              "n_sources": 6,
+              "full_history_sources": 5,
+              "mean_residual_error_power": 0.12053634262417458,
+              "mean_residual_power_ratio": 0.583985769812147
+            }
+          },
+          "matched_minus6db": {
+            "short": {
+              "n_sources": 6,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.08851543869150207,
+              "mean_residual_power_ratio": 0.6013711304285005
+            },
+            "long": {
+              "n_sources": 6,
+              "full_history_sources": 5,
+              "mean_residual_error_power": 0.09487965498912933,
+              "mean_residual_power_ratio": 0.5892052119805313
+            }
+          }
+        },
+        "mx": {
+          "native": {
+            "short": {
+              "n_sources": 1,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.007563146325801194,
+              "mean_residual_power_ratio": 1.018233835230842
+            },
+            "long": {
+              "n_sources": 1,
+              "full_history_sources": 1,
+              "mean_residual_error_power": 0.007608405214279531,
+              "mean_residual_power_ratio": 1.0166744981162934
+            }
+          },
+          "matched": {
+            "short": {
+              "n_sources": 1,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.08851626338423257,
+              "mean_residual_power_ratio": 0.5199697025848586
+            },
+            "long": {
+              "n_sources": 1,
+              "full_history_sources": 1,
+              "mean_residual_error_power": 0.08893455480850829,
+              "mean_residual_power_ratio": 0.5187917276280792
+            }
+          },
+          "matched_minus6db": {
+            "short": {
+              "n_sources": 1,
+              "full_history_sources": 0,
+              "mean_residual_error_power": 0.10366162997741,
+              "mean_residual_power_ratio": 0.4808243967724189
+            },
+            "long": {
+              "n_sources": 1,
+              "full_history_sources": 1,
+              "mean_residual_error_power": 0.10419628117924742,
+              "mean_residual_power_ratio": 0.47946350019496764
+            }
+          }
+        }
+      },
+      "paced20": {
+        "traced": true,
+        "graph_max_error": 0.0,
+        "variant": "poc4-multiscale",
+        "checkpoint": "04d7094267f585e7dc4772a3c00b63b7dd96cf882ebf33f192240aa8749f788a",
+        "ticks": 2000,
+        "emitted": 1992,
+        "delay_ms": 20,
+        "discarded_tail_per_epoch": 4,
+        "peak_input_queue": 3,
+        "dropped_inputs": 693,
+        "output_overflow": 0,
+        "stale_or_invalid": 403,
+        "fallback": 1992,
+        "worker_ms": {
+          "median": 7.607080500065422,
+          "p95": 12.950611499854846,
+          "p99": 16.6888152298543,
+          "max": 39.4285120000859
+        },
+        "wake_ms": {
+          "median": 0.13754700012214016,
+          "p95": 0.40773435030132527,
+          "p99": 1.5737056903753903,
+          "max": 15.651358000013715
+        }
+      },
+      "private_paced_receipt_sha256": "3754aa39266b6a46a1929c7dda8a5cf19356722d78a21d7676be8ee6cd306ba3"
+    }
+  }
+}

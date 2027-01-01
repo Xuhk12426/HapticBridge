@@ -230,3 +230,29 @@ raw evidence remains private. Next targeted diagnosis: frozen N1 history/gain
 counterfactual on exact score crops, then a bounded isolated N1 correction
 only if the evidence justifies it; reacquire the remaining eligible existing
 source bank via authorized private transfer rather than repeating acquisition.
+
+### Aligned context/gain and paced deadline results
+
+The first history comparison was rejected: 4,800 and 19,200 sample context
+lengths differ mod 128 and changed the STFT analysis phase. Corrected long
+history is 19,136 samples (~399ms), exactly 112 analysis hops longer than
+short history. Both use identical real score crop/gain and valid 640-sample
+suffix. The short bark has only 13,888 available past samples and is explicitly
+not counted as full history. On all 39 baseline paired source/gain comparisons,
+short-to-long error difference is exactly zero; multiscale native DX residual
+error .289564→.289199, FX residual error .173885→.178664. Matched level at
+RMS .00121 (~−58.3 dBFS) is an intentionally extreme level probe, not a
+representative normal listening level. Under native/matched/matched−6dB,
+baseline DX residual leakage .1797/.3002/.3314 and FX residual power ratio
+.5993/.5022/.4770; no broad longer-history advantage in this frozen trial.
+Independent source and numeric audit reproduced results. This motivates a
+bounded N1 isolated gain-diversity experiment, with strata derived from
+training-only amplitude support and native replay, not a new width sweep.
+
+A standalone real-paced 2,000-tick, 20ms-delay replay of each traced trained
+checkpoint (no renderer) completed with exact graph parity; baseline
+429/1992 fallback, 47 dropped inputs, worker P95 7.258ms; multiscale
+1992/1992 fallback, 693 dropped, P95 12.951ms. Do not mistake prior simulated
+replay for sustained real-time readiness. Both models fail this scope.
+See `research/prototype/POC4_DOT_CONTEXT_PACED_RECEIPT.json` for aggregate;
+raw receipts private. No training, final test, production or POC GO.
