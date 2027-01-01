@@ -1,0 +1,563 @@
+{
+  "scope": "clean train sources only; native mono duplicated, native stereo retained. No artificial gain, no clipping, no model updates, no sealed material. 250ms correlation and relative band distribution; no physical-controller or strict timing claim. Printer nominal common start with 100ms sensitivity and gaps >4ms excluded; OFFIS first-channel normalized generated target duration matched, no absolute intensity ground truth. Left output compared with source-specific target. No learned state. No heldout data.",
+  "renderer": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+  "core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+  "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672",
+  "rows": [
+    {
+      "kind": "printer",
+      "file": "retraction_test_a1mini-record_1.mp3",
+      "start_s": 30,
+      "seconds": 6.0,
+      "channels": 1,
+      "native_peak": 0.3596460223197937,
+      "native_rms": 0.07234115153551102,
+      "input_sha256": "ea7f1e46a432672d6b1029e1e4210f68b114e9306b3781c8b5a264f6cf7cde55",
+      "output_sha256": "3716f665ef6808c57b4a7cd5a5f330658d4925ab31813f1b7aa1d970245bd56a",
+      "active_hops": 1174,
+      "total_hops": 1200,
+      "metrics": {
+        "-0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.5056416818592098,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": -0.552790551615128,
+          "audio_target_envelope_corr": -0.3017770019072556
+        },
+        "0": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.5500339346166443,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": -0.4843374208206242,
+          "audio_target_envelope_corr": -0.2705746751274289
+        },
+        "0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.5159211662949623,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.1979130456952013,
+          "audio_target_envelope_corr": -0.02944148116292891
+        }
+      }
+    },
+    {
+      "kind": "printer",
+      "file": "retraction_test_a1mini-record_1.mp3",
+      "start_s": 120,
+      "seconds": 6.0,
+      "channels": 1,
+      "native_peak": 0.5135131478309631,
+      "native_rms": 0.10068085044622421,
+      "input_sha256": "1bc5d8dedf233b117bb28b123939a35722856f60b3c4b072ac41fd34248d8de5",
+      "output_sha256": "3ae8e500e108e9dc01312f9e22bf6c983ff1d5200bfc5a39daf014a9c986f572",
+      "active_hops": 1197,
+      "total_hops": 1200,
+      "metrics": {
+        "-0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.2466052328503314,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.4682403712528055,
+          "audio_target_envelope_corr": 0.41456035551634185
+        },
+        "0": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.242417173440552,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.5260654771047392,
+          "audio_target_envelope_corr": 0.5809510297530507
+        },
+        "0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.2290039515181674,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.2956668051611721,
+          "audio_target_envelope_corr": 0.44970002694455535
+        }
+      }
+    },
+    {
+      "kind": "printer",
+      "file": "retraction_test_a1mini-record_1.mp3",
+      "start_s": 240,
+      "seconds": 6.0,
+      "channels": 1,
+      "native_peak": 0.769620954990387,
+      "native_rms": 0.11007018387317657,
+      "input_sha256": "be37c9876e4bb0ca09405563e702dbb692cf3126f0af8ddafb9bc3aaca32edeb",
+      "output_sha256": "62bcff1b6396269529b35f1d525c2372c7e05ede8f67c4dad7aea5c5eced7111",
+      "active_hops": 1174,
+      "total_hops": 1200,
+      "metrics": {
+        "-0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.3515433819311837,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.30008641592506313,
+          "audio_target_envelope_corr": 0.4352116772375204
+        },
+        "0": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.4101815071886366,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.6705159243620203,
+          "audio_target_envelope_corr": 0.8590193755542895
+        },
+        "0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.3196590919170976,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.5615054268958531,
+          "audio_target_envelope_corr": 0.7236178231476647
+        }
+      }
+    },
+    {
+      "kind": "printer",
+      "file": "retraction_test_a1mini-record_2.mp3",
+      "start_s": 30,
+      "seconds": 6.0,
+      "channels": 1,
+      "native_peak": 0.34367138147354126,
+      "native_rms": 0.07865864038467407,
+      "input_sha256": "d5de556b0f5b4e864fc2bcab966f82b8f52a3f3c67d305744ecbf8913d669359",
+      "output_sha256": "e3338c11c39a4e5f682b556a0a5b2339f62e5130f88f8f4ee6aece8c64d26d8c",
+      "active_hops": 1159,
+      "total_hops": 1200,
+      "metrics": {
+        "-0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.2434288172615344,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": -0.044935219692841255,
+          "audio_target_envelope_corr": -0.20183794471354455
+        },
+        "0": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.2041242133172834,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.16972557643535582,
+          "audio_target_envelope_corr": 0.10965625286166102
+        },
+        "0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.2705851346475603,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": -0.1631451134459558,
+          "audio_target_envelope_corr": -0.15515054235146455
+        }
+      }
+    },
+    {
+      "kind": "printer",
+      "file": "retraction_test_a1mini-record_2.mp3",
+      "start_s": 120,
+      "seconds": 6.0,
+      "channels": 1,
+      "native_peak": 0.6500817537307739,
+      "native_rms": 0.10752606391906738,
+      "input_sha256": "560794a56d7586f2276c07121f9fb3c0abdda9ec403dcf544bce5e7a69343df5",
+      "output_sha256": "9e96d625e6ff83666be785387c8cf9e3335490110050e30cccbe2b2f8f0124fa",
+      "active_hops": 1181,
+      "total_hops": 1200,
+      "metrics": {
+        "-0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.4897392225368098,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.34388872217153477,
+          "audio_target_envelope_corr": 0.4082401781485722
+        },
+        "0": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.4162401686126478,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.5533389031264647,
+          "audio_target_envelope_corr": 0.8008438391670272
+        },
+        "0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.4403121526738403,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.4958320301892238,
+          "audio_target_envelope_corr": 0.7307347022567046
+        }
+      }
+    },
+    {
+      "kind": "printer",
+      "file": "retraction_test_a1mini-record_2.mp3",
+      "start_s": 240,
+      "seconds": 6.0,
+      "channels": 1,
+      "native_peak": 0.6850605010986328,
+      "native_rms": 0.11173165589570999,
+      "input_sha256": "923cb8ba72d74c1c4596ec13a3657dd2b020c436fcf4789c0c4296e278929320",
+      "output_sha256": "560f8ff443d49811b08d145d3d9d412a093e757570a05241210d94c27afc1b67",
+      "active_hops": 1186,
+      "total_hops": 1200,
+      "metrics": {
+        "-0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.3728167428617928,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.4096031104165442,
+          "audio_target_envelope_corr": 0.5340364055865929
+        },
+        "0": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.3713129012197502,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.7485792402040666,
+          "audio_target_envelope_corr": 0.8704460472497267
+        },
+        "0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.3706326195523506,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.566060312236301,
+          "audio_target_envelope_corr": 0.6773727029199601
+        }
+      }
+    },
+    {
+      "kind": "printer",
+      "file": "retraction_test_a1mini-record_3.mp3",
+      "start_s": 30,
+      "seconds": 6.0,
+      "channels": 1,
+      "native_peak": 0.41144895553588867,
+      "native_rms": 0.07941307872533798,
+      "input_sha256": "c8a38075f070a69f1b1dfeaeae4d5ca402e9e2c31e63c05960477f00dc7d32b3",
+      "output_sha256": "06a81f4ff7fa6c2968b7082359fb4f97dce0899a69102060c67db5cbac68fb65",
+      "active_hops": 1184,
+      "total_hops": 1200,
+      "metrics": {
+        "-0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.4316949915858175,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.369322502351288,
+          "audio_target_envelope_corr": 0.4742084919033354
+        },
+        "0": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.4208711694522733,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.4550349057104265,
+          "audio_target_envelope_corr": 0.43645232906710213
+        },
+        "0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.4484239018911247,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.4054111533943555,
+          "audio_target_envelope_corr": 0.29878465634703877
+        }
+      }
+    },
+    {
+      "kind": "printer",
+      "file": "retraction_test_a1mini-record_3.mp3",
+      "start_s": 120,
+      "seconds": 6.0,
+      "channels": 1,
+      "native_peak": 0.3730122745037079,
+      "native_rms": 0.08032383024692535,
+      "input_sha256": "436d39f62db071de542abaac07d0571cce4ede161b4cb938d5b10a0018728630",
+      "output_sha256": "51c0eca165e1ccca88132320a8baf5b11049428439d10e86c99319ff56933beb",
+      "active_hops": 1155,
+      "total_hops": 1200,
+      "metrics": {
+        "-0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.4471714521285886,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.22223061835852242,
+          "audio_target_envelope_corr": 0.25464900513249344
+        },
+        "0": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.4635148636305335,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.3527198959219572,
+          "audio_target_envelope_corr": 0.40993331127615373
+        },
+        "0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.4455609068876327,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.35363962845901425,
+          "audio_target_envelope_corr": 0.36354511644258225
+        }
+      }
+    },
+    {
+      "kind": "printer",
+      "file": "retraction_test_a1mini-record_3.mp3",
+      "start_s": 240,
+      "seconds": 6.0,
+      "channels": 1,
+      "native_peak": 0.4065439701080322,
+      "native_rms": 0.09804444760084152,
+      "input_sha256": "8e3a2eeb7c5d88a18bf86ddb520dbc4b13f2f79f502079d227dbca53caa0097d",
+      "output_sha256": "ec604d0cc9699bfd831bcee37e3b93177b12d3f420134e591b5c1b53f06b7756",
+      "active_hops": 1192,
+      "total_hops": 1200,
+      "metrics": {
+        "-0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 0.6815423322976555,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.11452760340683966,
+          "audio_target_envelope_corr": 0.3058653437496641
+        },
+        "0": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 0.7967761882259007,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.18198878767321508,
+          "audio_target_envelope_corr": 0.006741662392933447
+        },
+        "0.1": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 0.7048585631623508,
+          "active_shape_windows": 24,
+          "digital_target_envelope_corr": 0.2781295131014525,
+          "audio_target_envelope_corr": 0.025491998867723076
+        }
+      }
+    },
+    {
+      "kind": "offis",
+      "file": "Real_Recording_Ceramic.wav",
+      "seconds": 6.6,
+      "target_seconds": 6.6005,
+      "channels": 2,
+      "native_peak": 0.891387939453125,
+      "native_rms": 0.14753128588199615,
+      "input_sha256": "e7ea3c81cf9cbf03c10e38ad1b3f118175f0d82290c847b6115fa14690ee70ec",
+      "output_sha256": "ea00975c1e82be0e26d91dfe4d9549106b4bedd8167c6890b118c99c4ff348c7",
+      "active_hops": 1320,
+      "total_hops": 1320,
+      "metrics": {
+        "0": {
+          "total_windows": 26,
+          "usable_target_windows": 26,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.023624007241809,
+          "active_shape_windows": 26,
+          "digital_target_envelope_corr": 0.8395777690479562,
+          "audio_target_envelope_corr": 0.9999983751761743
+        }
+      }
+    },
+    {
+      "kind": "offis",
+      "file": "Real_Recording_Denim.wav",
+      "seconds": 7.035,
+      "target_seconds": 7.0357,
+      "channels": 2,
+      "native_peak": 0.02389604225754738,
+      "native_rms": 0.00496796565130353,
+      "input_sha256": "acddc46979cc5db0d7323d708d0c75ef6a66023967695fdfe99cce0e6e051289",
+      "output_sha256": "5fa985089bdcaee53f7f773a0e4b3c401c1eb2b8051a4aed0c1ebd87a0c0262f",
+      "active_hops": 0,
+      "total_hops": 1407,
+      "metrics": {
+        "0": {
+          "total_windows": 28,
+          "usable_target_windows": 28,
+          "missing_output_windows": 28,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": null,
+          "active_shape_windows": 0,
+          "digital_target_envelope_corr": null,
+          "audio_target_envelope_corr": 0.9983498807681209
+        }
+      }
+    },
+    {
+      "kind": "offis",
+      "file": "Real_Recording_Glass.wav",
+      "seconds": 4.735,
+      "target_seconds": 4.7369,
+      "channels": 2,
+      "native_peak": 0.542572021484375,
+      "native_rms": 0.11054453253746033,
+      "input_sha256": "5dfc889c54efa06c2338fbb2af5aafccfea8e86af2e41e2b1ca004f6ffd05ace",
+      "output_sha256": "846f3dd7d510f45406878ae7f747aafa86bf8c4f3ca0df8e2d461609d3f815c4",
+      "active_hops": 947,
+      "total_hops": 947,
+      "metrics": {
+        "0": {
+          "total_windows": 18,
+          "usable_target_windows": 18,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 1.0254129148968572,
+          "active_shape_windows": 18,
+          "digital_target_envelope_corr": 0.6305515483504956,
+          "audio_target_envelope_corr": 0.9999996789760797
+        }
+      }
+    },
+    {
+      "kind": "offis",
+      "file": "Real_Recording_Leather.wav",
+      "seconds": 11.385,
+      "target_seconds": 11.386,
+      "channels": 2,
+      "native_peak": 0.15134774148464203,
+      "native_rms": 0.028040677309036255,
+      "input_sha256": "be0f4c305c6c939e469881a1cfbae45fd6bb04ccbd640ecb79aebcf4682da216",
+      "output_sha256": "4e91f1eb85148bb7bd57962054b02d00a789b1d41afc4cebc5f41576dfb6d552",
+      "active_hops": 1808,
+      "total_hops": 2277,
+      "metrics": {
+        "0": {
+          "total_windows": 45,
+          "usable_target_windows": 45,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 0.6192725515981176,
+          "active_shape_windows": 45,
+          "digital_target_envelope_corr": 0.7096424208738392,
+          "audio_target_envelope_corr": 0.9999069686177188
+        }
+      }
+    },
+    {
+      "kind": "offis",
+      "file": "Real_Recording_Metal.wav",
+      "seconds": 7.775,
+      "target_seconds": 7.7787,
+      "channels": 2,
+      "native_peak": 0.891265869140625,
+      "native_rms": 0.15789835155010223,
+      "input_sha256": "581ea78b6b8305704bbdd39953c1481ad2dd34cf329c1ead557d17098750287f",
+      "output_sha256": "cdf0503d9d75ba6c2ecee220c4efb90671c44aa6ae73eb8b884ad723b71cbfe9",
+      "active_hops": 1544,
+      "total_hops": 1555,
+      "metrics": {
+        "0": {
+          "total_windows": 31,
+          "usable_target_windows": 31,
+          "missing_output_windows": 0,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 0.8129508323299418,
+          "active_shape_windows": 31,
+          "digital_target_envelope_corr": 0.8847526541564625,
+          "audio_target_envelope_corr": 0.9645366536268457
+        }
+      }
+    },
+    {
+      "kind": "offis",
+      "file": "Real_Recording_Plastic.wav",
+      "seconds": 6.0,
+      "target_seconds": 6.0024,
+      "channels": 2,
+      "native_peak": 0.04454011470079422,
+      "native_rms": 0.005952981300652027,
+      "input_sha256": "ea3c142302da4d1258e04ebc3e07a95d631b3261330adc450abc8ad50d73492b",
+      "output_sha256": "2df824db94bb5b884cebabec31330f7fcd3e0387336ca93b73d771a4da31faa7",
+      "active_hops": 72,
+      "total_hops": 1200,
+      "metrics": {
+        "0": {
+          "total_windows": 24,
+          "usable_target_windows": 24,
+          "missing_output_windows": 19,
+          "unavailable_target_windows": 0,
+          "active_shape_l1_mean": 0.6156345960979099,
+          "active_shape_windows": 5,
+          "digital_target_envelope_corr": 0.69862819246956,
+          "audio_target_envelope_corr": 0.9842787784476542
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "doi": "10.5281/zenodo.13329934",
+  "license": "CC-BY-4.0",
+  "url": "https://zenodo.org/records/13329934/files/12_retraction_test.zip?download=1",
+  "archive_md5": "e5624763528a20804481219a1ea61a56",
+  "archive_sha256": "087c53be00d9eb61a0422ae56bf81d5a682a6c074b6b5a706d2d74b5be2043b0",
+  "rows": [
+    {
+      "path": "train/7.11.2024_1/retraction_test_a1mini-record_1.mp3",
+      "sha256": "0fd9ea7e67b75bf27bceeb5e0577ccb029b43339b9b6ea33c547e415d91a89ed",
+      "bytes": 8131961,
+      "split": "train",
+      "sample_rate": "44100",
+      "channels": 1,
+      "duration": "143.281633"
+    },
+    {
+      "path": "train/7.11.2024_1/retraction_test_a1mini-vibrations_1.csv",
+      "sha256": "3f351d85fd9577e0ed6cf696bb3977d647991fd21b31e8f69c5c9ac7b246a15d",
+      "bytes": 6025450,
+      "split": "train",
+      "columns": [
+        "TimeStamp",
+        "X",
+        "Y",
+        "Z"
+      ],
+      "samples": 254514,
+      "first_timestamp": "27",
+      "last_timestamp": "509353"
+    },
+    {
+      "path": "train/7.11.2024_2/retraction_test_a1mini-record_2.mp3",
+      "sha256": "70a37f61f8ecaacad528219f3fa6db3d91e847a690f5e6604bc91408568d68d2",
+      "bytes": 7311722,
+      "split": "train",
+      "sample_rate": "44100",
+      "channels": 1,
+      "duration": "128.835918"
+    },
+    {
+      "path": "train/7.11.2024_2/retraction_test_a1mini-vibrations_2.csv",
+      "sha256": "cc9c7cf93893d5e2602c82757b374d42b0103d60f170cab709fcccf35ce21e08",
+      "bytes": 5341055,
+      "split": "train",
+      "columns": [
+        "TimeStamp",
+        "X",
+        "Y",
+        "Z"
+      ],
+      "samples": 228224,
+      "first_timestamp": "32",
+      "last_timestamp": "459236"
+    },
+    {
+      "path": "train/8.2.2024_1/retraction_test_a1mini-record_3.mp3",
+      "sha256": "aeaa309d36a207b5233b0755f2929e267603aaa39e659f95733110efdfbf199b",
+      "bytes": 10699013,
+      "split": "train",
+      "sample_rate": "44100",
+      "channels": 1,
+      "duration": "188.525714"
+    },
+    {
+      "path": "train/8.2.2024_1/retraction_test_a1mini-vibrations_3.csv",
+      "sha256": "a3c7aee476860661a826779a551e71dc28a8cdf58e22bbb2880e409312d56777",
+      "bytes": 8030874,
+      "split": "train",
+      "columns": [
+        "TimeStamp",
+        "X",
+        "Y",
+        "Z"
+      ],
+      "samples": 334893,
+      "first_timestamp": "21",
+      "last_timestamp": "670153"
+    },
+    {
+      "path": "sealed-test/7.24.2024_1/retraction_test_p1p-record_1.mp3",
+      "sha256": "386ebd2c9b6f141456b2b3c36c74f8d1fde2cf5a5f6f65dd9cfc498f8d1f85b0",
+      "bytes": 7310054,
+      "split": "sealed-test"
+    },
+    {
+      "path": "sealed-test/7.24.2024_1/retraction_test_p1p-vibrations_1.csv",
+      "sha256": "d9b0b0785af7375724846508eea796a2552adeee280d3b4bc803b86ed0b56e4a",
+      "bytes": 5232870,
+      "split": "sealed-test"
+    },
+    {
+      "path": "sealed-test/7.24.2024_2/retraction_test_p1p-record_2.mp3",
+      "sha256": "f40a2ed3a3eea31e0f0812d03d8e0e975de16549897c5da8bb862fe11f9e0a2a",
+      "bytes": 7262516,
+      "split": "sealed-test"
+    },
+    {
+      "path": "sealed-test/7.24.2024_2/retraction_test_p1p-vibrations_2.csv",
+      "sha256": "819a0d8f770b0e5c809e72e2e691c1542bbbf45f47e63c6e01cdde5d37e59714",
+      "bytes": 5203601,
+      "split": "sealed-test"
+    },
+    {
+      "path": "sealed-test/8.1.2024/retraction_test_p1p-record_3.mp3",
+      "sha256": "be2b3702a0d80daf7d44ad290ff5822092444162f771c11072197ad79f2337e9",
+      "bytes": 7428065,
+      "split": "sealed-test"
+    },
+    {
+      "path": "sealed-test/8.1.2024/retraction_test_p1p-vibrations_3.csv",
+      "sha256": "334e21fff82e2adbf8a9673f69df85fc69e7866a30930fb1a8a406928b85acb9",
+      "bytes": 5322455,
+      "split": "sealed-test"
+    }
+  ],
+  "limitation": "start/stop nominal sync, Teensy 500Hz acceleration m/s\u00b2, no shared-clock or controller calibration evidence; single mechanism; A1mini train / P1P sealed independent printer"
+}

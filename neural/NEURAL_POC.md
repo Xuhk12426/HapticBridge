@@ -223,3 +223,30 @@ Private train and sealed validation/test artifacts are separate to prevent
 accidental reuse. No waveform inspection or optimizer update in this
 recovery. This is the remaining material DnR authorization/data dependency,
 not missing metadata or inability to resume infrastructure.
+
+### Data-driven continuation: actual source and N3 checkpoints (2027-01-01)
+
+The revised maintainer execution order is in progress. The existing
+architectural, representative DnR and production gates are unchanged.
+An actual 7.605h first training bank was frozen and used in new ordinary
+Adam isolated training on the existing signed causal stereo U-Net heads.
+Training population is not equivalent to the recordings already seen at
+each update, and optimizer loss is not generalization. Independent
+actual renderer baseline and subsequent fixed checkpoints measure
+physical/quiet retention, dialogue/music suppression and timing.
+Additional source-bank acquisition is ongoing separately; no change to
+the original first development panel or frozen official mixture gate.
+
+See [actual expansion census](research/prototype/EXPANDED_PHASE1_FIRST_CENSUS.json),
+[expanded physical bank receipt](research/prototype/expanded_data/effects/EFFECTS_EXPANSION_RECEIPT.json),
+and [speech sources](research/prototype/expanded_data/speech/SPEECH_BANK_RECEIPT.md).
+N3 expanded to legitimate distinct paired physical sources rather than
+repeated PMA experiments: calibrated ZeMA data, printer vibration/audio
+and OFFIS authored material signals. Actual 96 optimizer updates improved
+relative proxy on two held-out material families, but resulted in
+**identical rendered output across all 17 comparisons**. A separate
+actual renderer route Jacobian found one modest safe ceramic result
+and no safe cross-source target. This is not N3 enhancement proof.
+See [reproducible N3 scope and full receipts](research/prototype/n3_cross_source/RESEARCH_SUMMARY.md).
+Continue investigating independent device-relevant supervision, not
+same-panel proxy tuning or removing the existing renderer thresholds.

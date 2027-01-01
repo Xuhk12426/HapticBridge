@@ -1,0 +1,1050 @@
+{
+  "renderer": {
+    "renderer": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+    "n3": "3f25585431246f220b4e47ed884df33ab8aabedc7f4787fe32d8bc4b9026e4ec",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672",
+    "renderer_core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+    "n3_core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb"
+  },
+  "script_sha": "d77162f4b73454ab8df158a7cd42f70d1c6eafbafd9b42ef01e18035731721ff",
+  "train_rows": [
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_1",
+      "name": "retraction_test_a1mini-record_1.mp3@30",
+      "frames": 1200,
+      "windows": 1,
+      "all_windows": 1,
+      "pcm_sha256": "ea7f1e46a432672d6b1029e1e4210f68b114e9306b3781c8b5a264f6cf7cde55",
+      "evidence_sha256": "2c21885600b1a5399510dfdb0c1d40d17c82988df16028ead006f52c4473d899",
+      "reference_sha256": "3716f665ef6808c57b4a7cd5a5f330658d4925ab31813f1b7aa1d970245bd56a",
+      "active_hops": 1174
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_1",
+      "name": "retraction_test_a1mini-record_1.mp3@120",
+      "frames": 1200,
+      "windows": 1,
+      "all_windows": 1,
+      "pcm_sha256": "1bc5d8dedf233b117bb28b123939a35722856f60b3c4b072ac41fd34248d8de5",
+      "evidence_sha256": "0edb45f0e2ccebf3d50f8f4d2ca9ec7b62194f85ba2d9c2ebebc507b72af7540",
+      "reference_sha256": "3ae8e500e108e9dc01312f9e22bf6c983ff1d5200bfc5a39daf014a9c986f572",
+      "active_hops": 1197
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_1",
+      "name": "retraction_test_a1mini-record_1.mp3@240",
+      "frames": 1200,
+      "windows": 1,
+      "all_windows": 1,
+      "pcm_sha256": "be37c9876e4bb0ca09405563e702dbb692cf3126f0af8ddafb9bc3aaca32edeb",
+      "evidence_sha256": "1c436e279784911e02b3dd8c1d6e88de923e85123b7ea9c9ea15f47319e698b2",
+      "reference_sha256": "62bcff1b6396269529b35f1d525c2372c7e05ede8f67c4dad7aea5c5eced7111",
+      "active_hops": 1174
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_2",
+      "name": "retraction_test_a1mini-record_2.mp3@30",
+      "frames": 1200,
+      "windows": 1,
+      "all_windows": 1,
+      "pcm_sha256": "d5de556b0f5b4e864fc2bcab966f82b8f52a3f3c67d305744ecbf8913d669359",
+      "evidence_sha256": "b2aaefc2b80fb6d433ddc1ee35de730927a8a468648ccc3fa856722edf6875bc",
+      "reference_sha256": "e3338c11c39a4e5f682b556a0a5b2339f62e5130f88f8f4ee6aece8c64d26d8c",
+      "active_hops": 1159
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_2",
+      "name": "retraction_test_a1mini-record_2.mp3@120",
+      "frames": 1200,
+      "windows": 1,
+      "all_windows": 1,
+      "pcm_sha256": "560794a56d7586f2276c07121f9fb3c0abdda9ec403dcf544bce5e7a69343df5",
+      "evidence_sha256": "13846e6066210419ee053fee3c289361ce9d8a5ceb3124d3a00d6d148d807907",
+      "reference_sha256": "9e96d625e6ff83666be785387c8cf9e3335490110050e30cccbe2b2f8f0124fa",
+      "active_hops": 1181
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_2",
+      "name": "retraction_test_a1mini-record_2.mp3@240",
+      "frames": 1200,
+      "windows": 1,
+      "all_windows": 1,
+      "pcm_sha256": "923cb8ba72d74c1c4596ec13a3657dd2b020c436fcf4789c0c4296e278929320",
+      "evidence_sha256": "0a05edba2179741aa28e5c34b8570d815f81a5f4af02ecc24820f9713ff343a5",
+      "reference_sha256": "560f8ff443d49811b08d145d3d9d412a093e757570a05241210d94c27afc1b67",
+      "active_hops": 1186
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_3",
+      "name": "retraction_test_a1mini-record_3.mp3@30",
+      "frames": 1200,
+      "windows": 1,
+      "all_windows": 1,
+      "pcm_sha256": "c8a38075f070a69f1b1dfeaeae4d5ca402e9e2c31e63c05960477f00dc7d32b3",
+      "evidence_sha256": "947202fcb2fac63d5f4d1da30e20345297eddb7236a52368553abee9fc65898a",
+      "reference_sha256": "06a81f4ff7fa6c2968b7082359fb4f97dce0899a69102060c67db5cbac68fb65",
+      "active_hops": 1184
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_3",
+      "name": "retraction_test_a1mini-record_3.mp3@120",
+      "frames": 1200,
+      "windows": 1,
+      "all_windows": 1,
+      "pcm_sha256": "436d39f62db071de542abaac07d0571cce4ede161b4cb938d5b10a0018728630",
+      "evidence_sha256": "6143595affe5336db60a37d9d28afb5f739792b09ffa32800954a0948aecd980",
+      "reference_sha256": "51c0eca165e1ccca88132320a8baf5b11049428439d10e86c99319ff56933beb",
+      "active_hops": 1155
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_3",
+      "name": "retraction_test_a1mini-record_3.mp3@240",
+      "frames": 1200,
+      "windows": 1,
+      "all_windows": 1,
+      "pcm_sha256": "8e3a2eeb7c5d88a18bf86ddb520dbc4b13f2f79f502079d227dbca53caa0097d",
+      "evidence_sha256": "65ca4b0eee938e7a191e1f0c1f5b6f5b33d019eea5424390e2f32d37db1334d5",
+      "reference_sha256": "ec604d0cc9699bfd831bcee37e3b93177b12d3f420134e591b5c1b53f06b7756",
+      "active_hops": 1192
+    },
+    {
+      "domain": "offis",
+      "family": "Real_Recording_Ceramic",
+      "name": "Real_Recording_Ceramic.wav",
+      "frames": 1320,
+      "windows": 23,
+      "all_windows": 23,
+      "pcm_sha256": "e7ea3c81cf9cbf03c10e38ad1b3f118175f0d82290c847b6115fa14690ee70ec",
+      "evidence_sha256": "2ab4a28efb867d421ff10e4bca43b67b5484cde0db887f3375be4a25174c0992",
+      "reference_sha256": "ea00975c1e82be0e26d91dfe4d9549106b4bedd8167c6890b118c99c4ff348c7",
+      "active_hops": 1320
+    },
+    {
+      "domain": "offis",
+      "family": "Real_Recording_Denim",
+      "name": "Real_Recording_Denim.wav",
+      "frames": 1407,
+      "windows": 0,
+      "all_windows": 25,
+      "pcm_sha256": "acddc46979cc5db0d7323d708d0c75ef6a66023967695fdfe99cce0e6e051289",
+      "evidence_sha256": "8e6b95caa9d6f64142ae02ec9e09589e3db2c7999aa230439230b7584a73bb35",
+      "reference_sha256": "5fa985089bdcaee53f7f773a0e4b3c401c1eb2b8051a4aed0c1ebd87a0c0262f",
+      "active_hops": 0
+    },
+    {
+      "domain": "offis",
+      "family": "Real_Recording_Glass",
+      "name": "Real_Recording_Glass.wav",
+      "frames": 947,
+      "windows": 15,
+      "all_windows": 15,
+      "pcm_sha256": "5dfc889c54efa06c2338fbb2af5aafccfea8e86af2e41e2b1ca004f6ffd05ace",
+      "evidence_sha256": "b6cb17131353cb187a9bc4f60f9007ccd5290da643d6e3afb205d1af2b0815c0",
+      "reference_sha256": "846f3dd7d510f45406878ae7f747aafa86bf8c4f3ca0df8e2d461609d3f815c4",
+      "active_hops": 947
+    },
+    {
+      "domain": "offis",
+      "family": "Real_Recording_Leather",
+      "name": "Real_Recording_Leather.wav",
+      "frames": 2277,
+      "windows": 42,
+      "all_windows": 42,
+      "pcm_sha256": "be0f4c305c6c939e469881a1cfbae45fd6bb04ccbd640ecb79aebcf4682da216",
+      "evidence_sha256": "82007c1ddbadd8174a3c47bf57bc9467540d9ffa317641e412078d1e6a88be9f",
+      "reference_sha256": "4e91f1eb85148bb7bd57962054b02d00a789b1d41afc4cebc5f41576dfb6d552",
+      "active_hops": 1808
+    },
+    {
+      "domain": "offis",
+      "family": "Real_Recording_Metal",
+      "name": "Real_Recording_Metal.wav",
+      "frames": 1555,
+      "windows": 28,
+      "all_windows": 28,
+      "pcm_sha256": "581ea78b6b8305704bbdd39953c1481ad2dd34cf329c1ead557d17098750287f",
+      "evidence_sha256": "8642cf24761b0af2f4d3a852d1b2ef2ec98d0031b6a09d37c5d3a61431e148ac",
+      "reference_sha256": "cdf0503d9d75ba6c2ecee220c4efb90671c44aa6ae73eb8b884ad723b71cbfe9",
+      "active_hops": 1544
+    },
+    {
+      "domain": "offis",
+      "family": "Real_Recording_Plastic",
+      "name": "Real_Recording_Plastic.wav",
+      "frames": 1200,
+      "windows": 5,
+      "all_windows": 21,
+      "pcm_sha256": "ea3c142302da4d1258e04ebc3e07a95d631b3261330adc450abc8ad50d73492b",
+      "evidence_sha256": "f2628ce63ade7f803f18d4318d3fdaedc9dbcfc0e1eab01bb8ab8ec9a9b1d57a",
+      "reference_sha256": "2df824db94bb5b884cebabec31330f7fcd3e0387336ca93b73d771a4da31faa7",
+      "active_hops": 72
+    }
+  ],
+  "geometry": [
+    [
+      "printer",
+      "retraction_test_a1mini-record_1",
+      0.11863185788934895,
+      0.06057485572730793,
+      1.0275360704783614
+    ],
+    [
+      "printer",
+      "retraction_test_a1mini-record_1",
+      0.2072379714897249,
+      0.15395358715056692,
+      1.0363636363636364
+    ],
+    [
+      "printer",
+      "retraction_test_a1mini-record_1",
+      0.22581682726489008,
+      0.1702852004895835,
+      1.0363636363636364
+    ],
+    [
+      "printer",
+      "retraction_test_a1mini-record_2",
+      0.28487378245208256,
+      0.24556360533595306,
+      1.0274901648666297
+    ],
+    [
+      "printer",
+      "retraction_test_a1mini-record_2",
+      0.1356147534279384,
+      0.09833169704617427,
+      1.0066171285784737
+    ],
+    [
+      "printer",
+      "retraction_test_a1mini-record_2",
+      0.1346089804692049,
+      0.09637414710757304,
+      0.9937604920682953
+    ],
+    [
+      "printer",
+      "retraction_test_a1mini-record_3",
+      0.09443003085474407,
+      0.05015225541699266,
+      1.0323882672058375
+    ],
+    [
+      "printer",
+      "retraction_test_a1mini-record_3",
+      0.07582315406759514,
+      0.04994660720152998,
+      1.0096723285769438
+    ],
+    [
+      "printer",
+      "retraction_test_a1mini-record_3",
+      0.30292588174710544,
+      0.28185942855031243,
+      1.0339361014956447
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.05512800484988123,
+      0.04199690861601666,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.020471017171776188,
+      0.014067057358224671,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.17417410231086405,
+      0.15514110377022522,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.07663731206986275,
+      0.07080356565038273,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.03256167776808918,
+      0.03207576634115689,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.17966306067644802,
+      0.17145392153009523,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.03203212898800794,
+      0.022182400535395344,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.04082707812130231,
+      0.03997120258732207,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.015204564354787639,
+      0.010297610022415943,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.053478109428772985,
+      0.048864313164707136,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.030724003715232696,
+      0.026842234710665328,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.10455884869156189,
+      0.0976259285011893,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.04616859713820767,
+      0.04211778777646891,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.22753296163002837,
+      0.1964090746886414,
+      0.9964898088819147
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.05371812971524945,
+      0.04924026141257438,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.04267426036939969,
+      0.03483846021597592,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.03102685572806853,
+      0.021340554341988862,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.04929815394902202,
+      0.04079897556137518,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.10629080815010272,
+      0.09682126412359922,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.02954663439776321,
+      0.02427282321415733,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.19025795665870027,
+      0.1816104132927553,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.1888852388340121,
+      0.17972059026289056,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Ceramic",
+      0.01850375315531372,
+      0.01265486451071939,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.016881199673476108,
+      0.011539847263577,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.1643809939841696,
+      0.1543941458117898,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.03602349340911826,
+      0.024951869169497726,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.05564901575077965,
+      0.04923498425417119,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.06804061301119667,
+      0.0631511946749871,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.056002145894680555,
+      0.04339029943279393,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.04556934874682481,
+      0.03168554913584298,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.053976929239840356,
+      0.048620951176375604,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.10732459040362419,
+      0.09656141185200033,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.07779680066180157,
+      0.07689420224440745,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.22726205808701008,
+      0.21820461350304363,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.14645264022452012,
+      0.13933783128798147,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.022290990147146816,
+      0.015294327301861857,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.03527902854262654,
+      0.028023206082877422,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Glass",
+      0.16436573412033192,
+      0.1555382189837843,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.03977589766520279,
+      0.031164889507321176,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.03910839071412669,
+      0.0331811483472107,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.06522294363522609,
+      0.06166224828768315,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.01918004321395357,
+      0.010669234610219847,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.09121120359564135,
+      0.08688437921089702,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.04830128969206343,
+      0.03803609177233046,
+      1.018290635959038
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.026221681482993794,
+      0.015480548994397538,
+      0.9727272727272728
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.026505185977011375,
+      0.015215180682467284,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.0311413631013044,
+      0.019623493670869307,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.03231595427345406,
+      0.023504713363916425,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.04030920576293728,
+      0.026585539875589412,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.06394498240517858,
+      0.03768206885646943,
+      0.9947277472971158
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.020307101382451558,
+      0.014254962244100354,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.042029307001128814,
+      0.027159218792629235,
+      0.9864984333566943
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.04327502122552331,
+      0.028231058700668565,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.026778744692842773,
+      0.010949308098286455,
+      1.0199601083347891
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.02896140864019126,
+      0.023032283946148025,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.02215031403238023,
+      0.02148880387653353,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.031438744315225586,
+      0.020182641679122874,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.024916593066637256,
+      0.015394423727285026,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.018178712733111137,
+      0.012697850538801984,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.030698873219570832,
+      0.023043297968378895,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.06499062417509889,
+      0.047842855653245614,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.06432343329782067,
+      0.04185451661116063,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.015238587771445383,
+      0.007310410811153044,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.01811944723967458,
+      0.01323894515563502,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.06522767369323677,
+      0.06246015407614142,
+      1.0282666484863663
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.031442974191613245,
+      0.021050251767653155,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.01856872572227648,
+      0.012303586731393132,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.04327479647403535,
+      0.034081033942070425,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.02297985070318387,
+      0.016219959780015693,
+      1.020549748604023
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.02386220939446945,
+      0.020309698929999995,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.011676942372881235,
+      0.011461208130417892,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.06692842992815286,
+      0.06654616471988045,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.030145593848748486,
+      0.029852825168347846,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.03176672328914745,
+      0.025219251465432718,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.05307398612551442,
+      0.051370378947605704,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.13941193626279255,
+      0.10796136968470789,
+      0.980101439384795
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.047909351433833534,
+      0.04542705983309619,
+      1.0350921738001544
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.036605445278306524,
+      0.029060486407039284,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.047712572538768074,
+      0.03544229350015619,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Leather",
+      0.032266736696475534,
+      0.021759025186806596,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.17257778207522598,
+      0.16305995525054992,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.05265342786804395,
+      0.04739407868616898,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.11721593173195118,
+      0.10744685386841613,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.09317284161209831,
+      0.06642600153813309,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.14226996171630163,
+      0.13398938268892738,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.06462175051308855,
+      0.06000794356553208,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.05271031722036324,
+      0.04799899923192505,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.04576665933439395,
+      0.032555201764986434,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.10646417329216111,
+      0.09656412866367897,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.13087754141562083,
+      0.1250845289605503,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.052053330709766095,
+      0.04649104858328703,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.07271578348906381,
+      0.05122488236103843,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.09524940897957286,
+      0.07674593630577604,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.17066913426430666,
+      0.1499758564288514,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.13915798187887538,
+      0.1297173490713511,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.28379931436711364,
+      0.27041334937286576,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.18927909340399518,
+      0.16670838755654474,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.2092147710241462,
+      0.18872880856118843,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.06924262394231707,
+      0.051154063721403964,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.10611243928197726,
+      0.08124548006744269,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.1769632687254156,
+      0.15173895637980195,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.13454860208989916,
+      0.1127271928618941,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.07318106596791328,
+      0.06343253271955585,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.08803146147569972,
+      0.08231552499841721,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.08040199919514794,
+      0.06756483897553703,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.08067591599205977,
+      0.057055860284957405,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.06675712275982322,
+      0.055803993389007676,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Metal",
+      0.08812727178462348,
+      0.07589933512375004,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Plastic",
+      0.08681791620724026,
+      0.04450156391089722,
+      1.02725170335764
+    ],
+    [
+      "offis",
+      "Real_Recording_Plastic",
+      0.08458655853188539,
+      0.052264415284506684,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Plastic",
+      0.23371057667908213,
+      0.17300695198819593,
+      0.9727272727272728
+    ],
+    [
+      "offis",
+      "Real_Recording_Plastic",
+      0.14195763565338151,
+      0.09543492285724157,
+      1.0363636363636364
+    ],
+    [
+      "offis",
+      "Real_Recording_Plastic",
+      0.14331389008351406,
+      0.12685382242614354,
+      1.0363636363636364
+    ]
+  ],
+  "scope": "Train-only source-specific proxy geometry; no heldout access",
+  "bound": 0.09531017980432493
+}

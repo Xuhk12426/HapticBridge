@@ -1,0 +1,284 @@
+{
+  "license": "Apache-2.0",
+  "rev": "894600ffac70c55ee45402f56fe0cbdbc1c6dba2",
+  "repo": "https://github.com/offis/FBS-Ability_Haptic-Dataset",
+  "material_split": {
+    "Ceramic": "train",
+    "Denim": "train",
+    "Glass": "train",
+    "Leather": "train",
+    "Metal": "train",
+    "Plastic": "train",
+    "Felt": "dev",
+    "Stone": "dev",
+    "Water": "sealed-test",
+    "Wood": "sealed-test"
+  },
+  "rows": [
+    {
+      "path": "sealed-ratings/study_rankings.csv",
+      "source_path": "Data_Analysis/01_Violin_Plots/study_rankings.csv",
+      "git_blob": "072ee5c65115c8b2a039c6f7c8e7f3f6f7a5a842",
+      "sha256": "48164e98ea0696a1c477d2c3d05ca08af948feb8c4e5eaa14e696c09c35a5a90",
+      "bytes": 10739,
+      "split": "sealed-ratings"
+    },
+    {
+      "path": "train/Real_Recording_Ceramic.wav",
+      "source_path": "Dataset/02_Complete_Scheme/Ceramic/audio/Real_Recording_Ceramic.wav",
+      "git_blob": "0c147b98465121a4f5fa6bfa25884de12df9723d",
+      "sha256": "77cda4bfc3240373d2e73575fd7d3a95a1597c20ad1bf454cb02333326afb652",
+      "bytes": 1267328,
+      "split": "train",
+      "rate": "48000",
+      "channels": 2,
+      "duration": "6.600437"
+    },
+    {
+      "path": "train/Real_Recording_Ceramic_LP300Hz.npy",
+      "source_path": "Dataset/02_Complete_Scheme/Ceramic/patterns/Real_Recording_Ceramic_LP300Hz.npy",
+      "git_blob": "aaebf3e081735c1e880000e0d16ce8c6bcec360c",
+      "sha256": "861e3629dd51255beb21f3d71a528c36375aa113285ede216489e92a925c2a09",
+      "bytes": 528168,
+      "split": "train",
+      "shape": [
+        66005
+      ],
+      "dtype": "float64",
+      "seconds_at_10kHz": 6.6005,
+      "peak": 5.0
+    },
+    {
+      "path": "train/Real_Recording_Denim.wav",
+      "source_path": "Dataset/02_Complete_Scheme/Denim/audio/Real_Recording_Denim.wav",
+      "git_blob": "33666f5192f748577939b24432fe89c3ce9610cc",
+      "sha256": "d39845eb0d3fef3ad0a32591740b970a2cf2ca98eeb43db7c81b7aa7b65dd1ea",
+      "bytes": 1241132,
+      "split": "train",
+      "rate": "44100",
+      "channels": 2,
+      "duration": "7.035646"
+    },
+    {
+      "path": "train/Real_Recording_Denim_LP300Hz.npy",
+      "source_path": "Dataset/02_Complete_Scheme/Denim/patterns/Real_Recording_Denim_LP300Hz.npy",
+      "git_blob": "ca848fdc4ad19ab3a5a7f04531d5d30789f13dab",
+      "sha256": "9014d09884170fe005b78f70b22ca24301a122a277699de267f1d5a6d6cbd64a",
+      "bytes": 562984,
+      "split": "train",
+      "shape": [
+        70357
+      ],
+      "dtype": "float64",
+      "seconds_at_10kHz": 7.0357,
+      "peak": 5.0
+    },
+    {
+      "path": "dev/Real_Recording_Felt.wav",
+      "source_path": "Dataset/02_Complete_Scheme/Felt/audio/Real_Recording_Felt.wav",
+      "git_blob": "7aeb6ca8d9dd2f0ab07f8ab791c815b7918694f5",
+      "sha256": "f5b7528ee9a9a60a3f33240dcb1b8887626a203e65ec4592a6053c56a9435d1c",
+      "bytes": 1987408,
+      "split": "dev",
+      "rate": "44100",
+      "channels": 2,
+      "duration": "11.266236"
+    },
+    {
+      "path": "dev/Real_Recording_Felt_LP300Hz.npy",
+      "source_path": "Dataset/02_Complete_Scheme/Felt/patterns/Real_Recording_Felt_LP300Hz.npy",
+      "git_blob": "0c3d9d80e3dd55af209c4a4a169123cebc283000",
+      "sha256": "b5d7c3d29dbbbfc97a14b9152b61ed0519dc9b7f6c90ad83a9fdc5d605d2f616",
+      "bytes": 901432,
+      "split": "dev",
+      "shape": [
+        112663
+      ],
+      "dtype": "float64",
+      "seconds_at_10kHz": 11.2663,
+      "peak": 5.0
+    },
+    {
+      "path": "train/Real_Recording_Glass.wav",
+      "source_path": "Dataset/02_Complete_Scheme/Glass/audio/Real_Recording_Glass.wav",
+      "git_blob": "e53b2c504226ea24106362a892578505f0ab3d30",
+      "sha256": "e0af82b0bf808f4cde25c8522b80773ea02427060b2b089e833fab34372d5dd5",
+      "bytes": 909524,
+      "split": "train",
+      "rate": "48000",
+      "channels": 2,
+      "duration": "4.736875"
+    },
+    {
+      "path": "train/Real_Recording_Glass_LP300Hz.npy",
+      "source_path": "Dataset/02_Complete_Scheme/Glass/patterns/Real_Recording_Glass_LP300Hz.npy",
+      "git_blob": "744fbf3bba3ba3b748e444f1f0f354155aae541e",
+      "sha256": "75696ac101666ccba58aebaa5fe482df4eb79f5844e36f7ce9b93b12d29d8f6b",
+      "bytes": 379080,
+      "split": "train",
+      "shape": [
+        47369
+      ],
+      "dtype": "float64",
+      "seconds_at_10kHz": 4.7369,
+      "peak": 5.0
+    },
+    {
+      "path": "train/Real_Recording_Leather.wav",
+      "source_path": "Dataset/02_Complete_Scheme/Leather/audio/Real_Recording_Leather.wav",
+      "git_blob": "6de3b20cc6e505d48711df392a5de138803b2992",
+      "sha256": "634811fa1c1382044e3b4f4cff12f911bdc8fec49244bbdc31bcfbd48b6b87bd",
+      "bytes": 2008524,
+      "split": "train",
+      "rate": "44100",
+      "channels": 2,
+      "duration": "11.385941"
+    },
+    {
+      "path": "train/Real_Recording_Leather_LP300Hz.npy",
+      "source_path": "Dataset/02_Complete_Scheme/Leather/patterns/Real_Recording_Leather_LP300Hz.npy",
+      "git_blob": "e17f8910ff32d2eb2fef7869716b9c6428dd7994",
+      "sha256": "28f79377fc433a140efaa255919f22eef2e4d66dd882f1be46dc1e63c9ffd388",
+      "bytes": 911008,
+      "split": "train",
+      "shape": [
+        113860
+      ],
+      "dtype": "float64",
+      "seconds_at_10kHz": 11.386,
+      "peak": 5.0
+    },
+    {
+      "path": "train/Real_Recording_Metal.wav",
+      "source_path": "Dataset/02_Complete_Scheme/Metal/audio/Real_Recording_Metal.wav",
+      "git_blob": "1f1c023800f8cade03d145174c6a442e8381cb78",
+      "sha256": "200fb5321a27c100e98a77f7c0383c052766fda0dddb23e670a22c4d612543f5",
+      "bytes": 1493552,
+      "split": "train",
+      "rate": "48000",
+      "channels": 2,
+      "duration": "7.778687"
+    },
+    {
+      "path": "train/Real_Recording_Metal_LP300Hz.npy",
+      "source_path": "Dataset/02_Complete_Scheme/Metal/patterns/Real_Recording_Metal_LP300Hz.npy",
+      "git_blob": "b7945d6f6896c07ffe24cf9b513da12b781082c9",
+      "sha256": "c2b155d11e13eccd84d15f1a400864ff5c31e5ef26ed200c00b2117de95c2825",
+      "bytes": 622424,
+      "split": "train",
+      "shape": [
+        77787
+      ],
+      "dtype": "float64",
+      "seconds_at_10kHz": 7.7787,
+      "peak": 5.0
+    },
+    {
+      "path": "train/Real_Recording_Plastic.wav",
+      "source_path": "Dataset/02_Complete_Scheme/Plastic/audio/Real_Recording_Plastic.wav",
+      "git_blob": "a38ed23823a91d98daa82bef581a0a4834232ced",
+      "sha256": "9dfdf148fc06ff7e57fa1968cd5e1ce9616223b4e83846b266b65767a69e26c1",
+      "bytes": 1058860,
+      "split": "train",
+      "rate": "44100",
+      "channels": 2,
+      "duration": "6.002358"
+    },
+    {
+      "path": "train/Real_Recording_Plastic_LP300Hz.npy",
+      "source_path": "Dataset/02_Complete_Scheme/Plastic/patterns/Real_Recording_Plastic_LP300Hz.npy",
+      "git_blob": "8060b133f7874a152332e421168a5cf92648faf2",
+      "sha256": "c31bf0678692fcd3f28afed0916252581ea63d515bf8c2d422f73bafe1c1a612",
+      "bytes": 480320,
+      "split": "train",
+      "shape": [
+        60024
+      ],
+      "dtype": "float64",
+      "seconds_at_10kHz": 6.0024,
+      "peak": 5.0
+    },
+    {
+      "path": "dev/Real_Recording_Stone.wav",
+      "source_path": "Dataset/02_Complete_Scheme/Stone/audio/Real_Recording_Stone.wav",
+      "git_blob": "4a5e1e49d8db1807ebc5853e8534810f86f368e9",
+      "sha256": "2d08e332037227cc1b337de74bf9cbb1a3b7f7a7c2c41789b3e649f59bf840e9",
+      "bytes": 2294376,
+      "split": "dev",
+      "rate": "48000",
+      "channels": 2,
+      "duration": "11.949646"
+    },
+    {
+      "path": "dev/Real_Recording_Stone_LP300Hz.npy",
+      "source_path": "Dataset/02_Complete_Scheme/Stone/patterns/Real_Recording_Stone_LP300Hz.npy",
+      "git_blob": "50b127a86c21dc193f2cb23689aadfb260fde1ac",
+      "sha256": "ea69618a4d24b4512994d4809e6e7306a1c1e3a4273926595256151356c524e0",
+      "bytes": 956104,
+      "split": "dev",
+      "shape": [
+        119497
+      ],
+      "dtype": "float64",
+      "seconds_at_10kHz": 11.9497,
+      "peak": 5.0
+    },
+    {
+      "path": "sealed-test/Real_Recording_Water.wav",
+      "source_path": "Dataset/02_Complete_Scheme/Water/audio/Real_Recording_Water.wav",
+      "git_blob": "c59661fa2dc49020398dda862bc85c49fd2af99f",
+      "sha256": "d89c2fc189d0d193a2e2192022ee0d1593e2127b5543fbbe13039038494b3b93",
+      "bytes": 1268936,
+      "split": "sealed-test"
+    },
+    {
+      "path": "sealed-test/Real_Recording_Water_LP300Hz.npy",
+      "source_path": "Dataset/02_Complete_Scheme/Water/patterns/Real_Recording_Water_LP300Hz.npy",
+      "git_blob": "c6e0dc4768acf5ad10c013da4474d100439a98e2",
+      "sha256": "7cdd8787ce072a40dffee0425ee44295c8016ec7c3928f9453bd10a35d431bc8",
+      "bytes": 575592,
+      "split": "sealed-test"
+    },
+    {
+      "path": "sealed-test/Real_Recording_Wood.wav",
+      "source_path": "Dataset/02_Complete_Scheme/Wood/audio/Real_Recording_Wood.wav",
+      "git_blob": "9ce7bd72bf9073e6b23d2ea8d8ad741ba23b38d3",
+      "sha256": "8e70a4c3319b495313a9fcd49f7025e0e0c9a717569ec2b8cc0fe1bf0c666939",
+      "bytes": 1222188,
+      "split": "sealed-test"
+    },
+    {
+      "path": "sealed-test/Real_Recording_Wood_LP300Hz.npy",
+      "source_path": "Dataset/02_Complete_Scheme/Wood/patterns/Real_Recording_Wood_LP300Hz.npy",
+      "git_blob": "f9eac093fd7a9b298ba99d0f328ef5b2ef85c9cd",
+      "sha256": "0b0b8e15586085b1e4c462bbbff76e4a5233f505674b352a3f96baf2f810c8ae",
+      "bytes": 509360,
+      "split": "sealed-test"
+    },
+    {
+      "path": "provenance/LICENSE.txt",
+      "source_path": "LICENSE.txt",
+      "git_blob": "b8052055f12154e1f9d43959a54b3f2b1a68af4f",
+      "sha256": "2e80c1fe5f97530554e421df51bff66f06244626ce0d9070fbdea9e31244272c",
+      "bytes": 11357,
+      "split": "provenance"
+    },
+    {
+      "path": "provenance/Overview of the Audio-to-Haptic-Conversion Process.pdf",
+      "source_path": "Prompts_and_Implementation/Overview of the Audio-to-Haptic-Conversion Process.pdf",
+      "git_blob": "2b89bbcbbb15998fbe26e3f0f586501917dfa337",
+      "sha256": "a86aa175b5fa2e470da9bdb134e1defdf0cebde95ec1c9383f442473da592583",
+      "bytes": 302443,
+      "split": "provenance"
+    },
+    {
+      "path": "provenance/README.md",
+      "source_path": "README.md",
+      "git_blob": "ba7fc2c30ae27c579c612dc513b3a1474de9332c",
+      "sha256": "b77564a4c1104b1fca8ea2df9b6c1ef5f7a06ef54d6ac068fa5978839b6d6bba",
+      "bytes": 3160,
+      "split": "provenance"
+    }
+  ],
+  "limitations": "Authors\u2019 real finger interaction audio; generated first-channel crop, 10 kHz resample, 300Hz LP, peak normalization, nonlinear compression; no physical acceleration target. 8 participants ratings are repeated within subjects, sealed as a whole until independent review. No AI-generated or literature-derived data fetched."
+}

@@ -1,0 +1,41 @@
+{
+  "doi": "10.5281/zenodo.3929385",
+  "license": "CC-BY-4.0",
+  "url": "https://zenodo.org/records/3929385/files/axis7_2kHz.h5?download=1",
+  "full_publisher_md5_unverified": "5bee3964038ff31b86955cea5f8b93dd",
+  "full_size": 1008833400,
+  "header_sha256": "7b37907e6f4503c48689454b42c6a3ba00a3c488901332416db173ffe76f2fb2",
+  "range": [
+    1400,
+    366849399
+  ],
+  "raw_sha256": "8f6d95aed11bee438a99110b9af8d02bdd512ee9672d88dd78d1892ce9630bab",
+  "raw_bytes": 366848000,
+  "shape": [
+    4,
+    2000,
+    5732
+  ],
+  "dtype": "<f8",
+  "sample_rate": 2000,
+  "split": "sealed-test",
+  "calibration_document_md5": "a7b654478e41e4dfc707d2fb0732231f",
+  "calibration_scales": [
+    1.34e-06,
+    5.25816e-08,
+    5.25816e-07,
+    5.25816e-07
+  ],
+  "unit": [
+    "Pa",
+    "m/s2",
+    "m/s2",
+    "m/s2"
+  ],
+  "channels": [
+    "microphone",
+    "plain-bearing acceleration",
+    "piston-rod acceleration",
+    "ball-bearing acceleration"
+  ]
+}

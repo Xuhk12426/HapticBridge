@@ -1,0 +1,8 @@
+{
+  "scope": "Actual train recordings decoded to mono PCM at 44100 Hz. Container duration estimates were misleading. Nominal synchronized start/stop is not shared-clock precision. No time shifting or sealed data access.",
+  "rows": [
+    {"file":"retraction_test_a1mini-record_1.mp3","decoded_pcm_samples":22463471,"decoded_seconds_44100":509.3757596371882,"acceleration_span_seconds":509.326,"rate_hz":499.7054931419169,"first_timestamp_seconds":0.027,"last_timestamp_seconds":509.353,"max_timestamp_gap_seconds":0.128,"pcm_peak":1.0,"pcm_rms":0.10802649706602097,"acceleration_channel_rms":5.9283028724872},
+    {"file":"retraction_test_a1mini-record_2.mp3","decoded_pcm_samples":20197487,"decoded_seconds_44100":457.9929024943311,"acceleration_span_seconds":459.204,"rate_hz":496.99697737824584,"first_timestamp_seconds":0.032,"last_timestamp_seconds":459.236,"max_timestamp_gap_seconds":0.07,"pcm_peak":1.0,"pcm_rms":0.11177194863557816,"acceleration_channel_rms":5.940951787747291},
+    {"file":"retraction_test_a1mini-record_3.mp3","decoded_pcm_samples":29555183,"decoded_seconds_44100":670.1855555555555,"acceleration_span_seconds":670.132,"rate_hz":499.7403496624545,"first_timestamp_seconds":0.021,"last_timestamp_seconds":670.153,"max_timestamp_gap_seconds":0.11,"pcm_peak":1.0,"pcm_rms":0.11322340369224548,"acceleration_channel_rms":5.889878770140671}
+  ]
+}

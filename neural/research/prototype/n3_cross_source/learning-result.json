@@ -1,0 +1,2151 @@
+{
+  "scope": "Exploratory source-specific shape learning only; no calibrated haptic, spatial qualification or 5ms timing claim; test sealed. Printer only train; OFFIS dev family independent but prior metadata exposure.",
+  "updates": 96,
+  "losses": [
+    {
+      "step": 1,
+      "tcn": 0.014690712094306946,
+      "fixed": 0.014690712094306946,
+      "grad": 0.005466043017804623,
+      "domain_losses": [
+        0.016823427751660347,
+        0.01255799736827612
+      ]
+    },
+    {
+      "step": 2,
+      "tcn": 0.06541498750448227,
+      "fixed": 0.06547551602125168,
+      "grad": 0.013199472799897194,
+      "domain_losses": [
+        0.1175338551402092,
+        0.01329612173140049
+      ]
+    },
+    {
+      "step": 3,
+      "tcn": 0.006438909098505974,
+      "fixed": 0.0064035383984446526,
+      "grad": 0.005257819313555956,
+      "domain_losses": [
+        0.010247837752103806,
+        0.0026299802120774984
+      ]
+    },
+    {
+      "step": 4,
+      "tcn": 0.03441756218671799,
+      "fixed": 0.03437334671616554,
+      "grad": 0.015084448270499706,
+      "domain_losses": [
+        0.0502823144197464,
+        0.018552811816334724
+      ]
+    },
+    {
+      "step": 5,
+      "tcn": 0.02575746178627014,
+      "fixed": 0.025786878541111946,
+      "grad": 0.014605020172894001,
+      "domain_losses": [
+        0.025084808468818665,
+        0.02643011324107647
+      ]
+    },
+    {
+      "step": 6,
+      "tcn": 0.010252365842461586,
+      "fixed": 0.010241266340017319,
+      "grad": 0.00390982162207365,
+      "domain_losses": [
+        0.007902541197836399,
+        0.012602191418409348
+      ]
+    },
+    {
+      "step": 7,
+      "tcn": 0.03693779185414314,
+      "fixed": 0.036851219832897186,
+      "grad": 0.015673255547881126,
+      "domain_losses": [
+        0.06049178168177605,
+        0.013383799232542515
+      ]
+    },
+    {
+      "step": 8,
+      "tcn": 0.012999633327126503,
+      "fixed": 0.013098679482936859,
+      "grad": 0.007634295150637627,
+      "domain_losses": [
+        0.023380355909466743,
+        0.0026189100462943316
+      ]
+    },
+    {
+      "step": 9,
+      "tcn": 0.06706734746694565,
+      "fixed": 0.06738696992397308,
+      "grad": 0.01888156309723854,
+      "domain_losses": [
+        0.11570519953966141,
+        0.01842949539422989
+      ]
+    },
+    {
+      "step": 10,
+      "tcn": 0.021426333114504814,
+      "fixed": 0.02160550281405449,
+      "grad": 0.007842723280191422,
+      "domain_losses": [
+        0.01668461412191391,
+        0.02616805210709572
+      ]
+    },
+    {
+      "step": 11,
+      "tcn": 0.06473426520824432,
+      "fixed": 0.0650722086429596,
+      "grad": 0.016673646867275238,
+      "domain_losses": [
+        0.11687517166137695,
+        0.012593354098498821
+      ]
+    },
+    {
+      "step": 12,
+      "tcn": 0.01171267218887806,
+      "fixed": 0.011720049194991589,
+      "grad": 0.007088089361786842,
+      "domain_losses": [
+        0.009986726567149162,
+        0.013438616879284382
+      ]
+    },
+    {
+      "step": 13,
+      "tcn": 0.02596716396510601,
+      "fixed": 0.026328368112444878,
+      "grad": 0.014803892001509666,
+      "domain_losses": [
+        0.04933815822005272,
+        0.002596170175820589
+      ]
+    },
+    {
+      "step": 14,
+      "tcn": 0.0211873110383749,
+      "fixed": 0.0217779241502285,
+      "grad": 0.014568302780389786,
+      "domain_losses": [
+        0.02422705478966236,
+        0.01814756728708744
+      ]
+    },
+    {
+      "step": 15,
+      "tcn": 0.016574440523982048,
+      "fixed": 0.017126010730862617,
+      "grad": 0.012943907640874386,
+      "domain_losses": [
+        0.007529467344284058,
+        0.02561941370368004
+      ]
+    },
+    {
+      "step": 16,
+      "tcn": 0.0358876958489418,
+      "fixed": 0.03642687946557999,
+      "grad": 0.022055083885788918,
+      "domain_losses": [
+        0.059157636016607285,
+        0.012617752887308598
+      ]
+    },
+    {
+      "step": 17,
+      "tcn": 0.017844093963503838,
+      "fixed": 0.018391769379377365,
+      "grad": 0.010666066780686378,
+      "domain_losses": [
+        0.02209397405385971,
+        0.013594213873147964
+      ]
+    },
+    {
+      "step": 18,
+      "tcn": 0.05752241238951683,
+      "fixed": 0.059314828366041183,
+      "grad": 0.02767210826277733,
+      "domain_losses": [
+        0.11250141263008118,
+        0.002543412847444415
+      ]
+    },
+    {
+      "step": 19,
+      "tcn": 0.017217829823493958,
+      "fixed": 0.017663873732089996,
+      "grad": 0.01405331026762724,
+      "domain_losses": [
+        0.01684563234448433,
+        0.017590029165148735
+      ]
+    },
+    {
+      "step": 20,
+      "tcn": 0.06982987374067307,
+      "fixed": 0.07192549854516983,
+      "grad": 0.037234749644994736,
+      "domain_losses": [
+        0.11517734080553055,
+        0.02448240853846073
+      ]
+    },
+    {
+      "step": 21,
+      "tcn": 0.010818719863891602,
+      "fixed": 0.011333070695400238,
+      "grad": 0.011255498044192791,
+      "domain_losses": [
+        0.008992494083940983,
+        0.012644944712519646
+      ]
+    },
+    {
+      "step": 22,
+      "tcn": 0.02994653768837452,
+      "fixed": 0.031603701412677765,
+      "grad": 0.027190756052732468,
+      "domain_losses": [
+        0.04600929096341133,
+        0.013883784413337708
+      ]
+    },
+    {
+      "step": 23,
+      "tcn": 0.011897379532456398,
+      "fixed": 0.013763213530182838,
+      "grad": 0.018935279920697212,
+      "domain_losses": [
+        0.021333815529942513,
+        0.002460942603647709
+      ]
+    },
+    {
+      "step": 24,
+      "tcn": 0.011538403108716011,
+      "fixed": 0.013163800351321697,
+      "grad": 0.014120959676802158,
+      "domain_losses": [
+        0.006330317817628384,
+        0.016746489331126213
+      ]
+    },
+    {
+      "step": 25,
+      "tcn": 0.03885204717516899,
+      "fixed": 0.0432158000767231,
+      "grad": 0.04872969537973404,
+      "domain_losses": [
+        0.05491301417350769,
+        0.022791078314185143
+      ]
+    },
+    {
+      "step": 26,
+      "tcn": 0.015649836510419846,
+      "fixed": 0.017977889627218246,
+      "grad": 0.017514750361442566,
+      "domain_losses": [
+        0.018589813262224197,
+        0.012709859758615494
+      ]
+    },
+    {
+      "step": 27,
+      "tcn": 0.05918999761343002,
+      "fixed": 0.06456203758716583,
+      "grad": 0.03943033888936043,
+      "domain_losses": [
+        0.10412296652793884,
+        0.014257030561566353
+      ]
+    },
+    {
+      "step": 28,
+      "tcn": 0.00995759665966034,
+      "fixed": 0.00972223374992609,
+      "grad": 0.020858939737081528,
+      "domain_losses": [
+        0.017580347135663033,
+        0.002334846882149577
+      ]
+    },
+    {
+      "step": 29,
+      "tcn": 0.06383779644966125,
+      "fixed": 0.06796959787607193,
+      "grad": 0.05894330143928528,
+      "domain_losses": [
+        0.1119709238409996,
+        0.015704676508903503
+      ]
+    },
+    {
+      "step": 30,
+      "tcn": 0.013791687786579132,
+      "fixed": 0.018143726512789726,
+      "grad": 0.025727983564138412,
+      "domain_losses": [
+        0.006943290587514639,
+        0.020640084519982338
+      ]
+    },
+    {
+      "step": 31,
+      "tcn": 0.02616039849817753,
+      "fixed": 0.031163927167654037,
+      "grad": 0.033953044563531876,
+      "domain_losses": [
+        0.039504267275333405,
+        0.012816530652344227
+      ]
+    },
+    {
+      "step": 32,
+      "tcn": 0.015588143840432167,
+      "fixed": 0.019064947962760925,
+      "grad": 0.020267941057682037,
+      "domain_losses": [
+        0.016415247693657875,
+        0.014761040918529034
+      ]
+    },
+    {
+      "step": 33,
+      "tcn": 0.003365609096363187,
+      "fixed": 0.005202266853302717,
+      "grad": 0.007534416392445564,
+      "domain_losses": [
+        0.004505846183747053,
+        0.0022253720089793205
+      ]
+    },
+    {
+      "step": 34,
+      "tcn": 0.031687479466199875,
+      "fixed": 0.03922495245933533,
+      "grad": 0.04407640919089317,
+      "domain_losses": [
+        0.04855745658278465,
+        0.014817505143582821
+      ]
+    },
+    {
+      "step": 35,
+      "tcn": 0.01657174713909626,
+      "fixed": 0.024743732064962387,
+      "grad": 0.023860804736614227,
+      "domain_losses": [
+        0.014301487244665623,
+        0.018842007964849472
+      ]
+    },
+    {
+      "step": 36,
+      "tcn": 0.05352518707513809,
+      "fixed": 0.06408809125423431,
+      "grad": 0.029522689059376717,
+      "domain_losses": [
+        0.09424220770597458,
+        0.012808169238269329
+      ]
+    },
+    {
+      "step": 37,
+      "tcn": 0.016801536083221436,
+      "fixed": 0.015090765431523323,
+      "grad": 0.019949553534388542,
+      "domain_losses": [
+        0.018749812617897987,
+        0.014853258617222309
+      ]
+    },
+    {
+      "step": 38,
+      "tcn": 0.05581240728497505,
+      "fixed": 0.06001318246126175,
+      "grad": 0.07359437644481659,
+      "domain_losses": [
+        0.10948214679956436,
+        0.002142671262845397
+      ]
+    },
+    {
+      "step": 39,
+      "tcn": 0.00978526659309864,
+      "fixed": 0.014208660461008549,
+      "grad": 0.010970712639391422,
+      "domain_losses": [
+        0.005325934384018183,
+        0.014244599267840385
+      ]
+    },
+    {
+      "step": 40,
+      "tcn": 0.02625238336622715,
+      "fixed": 0.03788501024246216,
+      "grad": 0.026259301230311394,
+      "domain_losses": [
+        0.034714601933956146,
+        0.017790164798498154
+      ]
+    },
+    {
+      "step": 41,
+      "tcn": 0.013121124356985092,
+      "fixed": 0.018636658787727356,
+      "grad": 0.009911402128636837,
+      "domain_losses": [
+        0.013488441705703735,
+        0.012753807939589024
+      ]
+    },
+    {
+      "step": 42,
+      "tcn": 0.00923666451126337,
+      "fixed": 0.010545939207077026,
+      "grad": 0.015174636617302895,
+      "domain_losses": [
+        0.0035637959372252226,
+        0.014909532852470875
+      ]
+    },
+    {
+      "step": 43,
+      "tcn": 0.023653628304600716,
+      "fixed": 0.03123652935028076,
+      "grad": 0.039712823927402496,
+      "domain_losses": [
+        0.045200470834970474,
+        0.0021067874040454626
+      ]
+    },
+    {
+      "step": 44,
+      "tcn": 0.013233626261353493,
+      "fixed": 0.020796451717615128,
+      "grad": 0.010382421314716339,
+      "domain_losses": [
+        0.012519776821136475,
+        0.013947476632893085
+      ]
+    },
+    {
+      "step": 45,
+      "tcn": 0.05385999381542206,
+      "fixed": 0.07075633108615875,
+      "grad": 0.01751231588423252,
+      "domain_losses": [
+        0.09035447239875793,
+        0.01736551523208618
+      ]
+    },
+    {
+      "step": 46,
+      "tcn": 0.015879467129707336,
+      "fixed": 0.014721724204719067,
+      "grad": 0.027817821130156517,
+      "domain_losses": [
+        0.01916579157114029,
+        0.012593140825629234
+      ]
+    },
+    {
+      "step": 47,
+      "tcn": 0.06143603101372719,
+      "fixed": 0.06535523384809494,
+      "grad": 0.07492212951183319,
+      "domain_losses": [
+        0.10819746553897858,
+        0.014674593694508076
+      ]
+    },
+    {
+      "step": 48,
+      "tcn": 0.003531627357006073,
+      "fixed": 0.006275487132370472,
+      "grad": 0.010018903762102127,
+      "domain_losses": [
+        0.0049627311527729034,
+        0.0021005235612392426
+      ]
+    },
+    {
+      "step": 49,
+      "tcn": 0.02366539090871811,
+      "fixed": 0.03392687439918518,
+      "grad": 0.016842732205986977,
+      "domain_losses": [
+        0.03355676680803299,
+        0.013774015940725803
+      ]
+    },
+    {
+      "step": 50,
+      "tcn": 0.015002083033323288,
+      "fixed": 0.02533181756734848,
+      "grad": 0.004531241953372955,
+      "domain_losses": [
+        0.012802442535758018,
+        0.017201723530888557
+      ]
+    },
+    {
+      "step": 51,
+      "tcn": 0.00795132014900446,
+      "fixed": 0.010142973624169827,
+      "grad": 0.0066037410870194435,
+      "domain_losses": [
+        0.0033697595354169607,
+        0.012532880529761314
+      ]
+    },
+    {
+      "step": 52,
+      "tcn": 0.029712917283177376,
+      "fixed": 0.03654267266392708,
+      "grad": 0.04836853966116905,
+      "domain_losses": [
+        0.044756218791007996,
+        0.014669615775346756
+      ]
+    },
+    {
+      "step": 53,
+      "tcn": 0.007084709592163563,
+      "fixed": 0.012851647101342678,
+      "grad": 0.006517342757433653,
+      "domain_losses": [
+        0.012069584801793098,
+        0.00209983391687274
+      ]
+    },
+    {
+      "step": 54,
+      "tcn": 0.05153660848736763,
+      "fixed": 0.06677859276533127,
+      "grad": 0.01372672151774168,
+      "domain_losses": [
+        0.0894017443060875,
+        0.01367147546261549
+      ]
+    },
+    {
+      "step": 55,
+      "tcn": 0.017995331436395645,
+      "fixed": 0.02145586907863617,
+      "grad": 0.029979532584547997,
+      "domain_losses": [
+        0.018836595118045807,
+        0.017154067754745483
+      ]
+    },
+    {
+      "step": 56,
+      "tcn": 0.059528425335884094,
+      "fixed": 0.06494428217411041,
+      "grad": 0.0769951194524765,
+      "domain_losses": [
+        0.10661870986223221,
+        0.01243814080953598
+      ]
+    },
+    {
+      "step": 57,
+      "tcn": 0.00981078390032053,
+      "fixed": 0.011629645712673664,
+      "grad": 0.0191030353307724,
+      "domain_losses": [
+        0.005050786305218935,
+        0.014570781961083412
+      ]
+    },
+    {
+      "step": 58,
+      "tcn": 0.017826836556196213,
+      "fixed": 0.025971341878175735,
+      "grad": 0.016158323734998703,
+      "domain_losses": [
+        0.033552490174770355,
+        0.0021011820062994957
+      ]
+    },
+    {
+      "step": 59,
+      "tcn": 0.013119040057063103,
+      "fixed": 0.021412348374724388,
+      "grad": 0.003432401455938816,
+      "domain_losses": [
+        0.012653124518692493,
+        0.013584955595433712
+      ]
+    },
+    {
+      "step": 60,
+      "tcn": 0.01023874618113041,
+      "fixed": 0.01682540960609913,
+      "grad": 0.0018009551567956805,
+      "domain_losses": [
+        0.0033523431047797203,
+        0.017125148326158524
+      ]
+    },
+    {
+      "step": 61,
+      "tcn": 0.02874690666794777,
+      "fixed": 0.036085911095142365,
+      "grad": 0.035644251853227615,
+      "domain_losses": [
+        0.0450785867869854,
+        0.012415225617587566
+      ]
+    },
+    {
+      "step": 62,
+      "tcn": 0.01322285644710064,
+      "fixed": 0.01818850263953209,
+      "grad": 0.006032004486769438,
+      "domain_losses": [
+        0.01189073733985424,
+        0.014554976485669613
+      ]
+    },
+    {
+      "step": 63,
+      "tcn": 0.045572586357593536,
+      "fixed": 0.05880226567387581,
+      "grad": 0.00927698239684105,
+      "domain_losses": [
+        0.08904018253087997,
+        0.002104988321661949
+      ]
+    },
+    {
+      "step": 64,
+      "tcn": 0.015949180349707603,
+      "fixed": 0.017608046531677246,
+      "grad": 0.026536356657743454,
+      "domain_losses": [
+        0.018363451585173607,
+        0.013534908182919025
+      ]
+    },
+    {
+      "step": 65,
+      "tcn": 0.06112220883369446,
+      "fixed": 0.07159966230392456,
+      "grad": 0.0669049322605133,
+      "domain_losses": [
+        0.10512152314186096,
+        0.017122896388173103
+      ]
+    },
+    {
+      "step": 66,
+      "tcn": 0.008790587075054646,
+      "fixed": 0.011213034391403198,
+      "grad": 0.011049711145460606,
+      "domain_losses": [
+        0.005206463858485222,
+        0.01237471029162407
+      ]
+    },
+    {
+      "step": 67,
+      "tcn": 0.024142147973179817,
+      "fixed": 0.031291645020246506,
+      "grad": 0.020815834403038025,
+      "domain_losses": [
+        0.033739395439624786,
+        0.014544900506734848
+      ]
+    },
+    {
+      "step": 68,
+      "tcn": 0.007356188725680113,
+      "fixed": 0.013494868762791157,
+      "grad": 0.0010738312266767025,
+      "domain_losses": [
+        0.01260870136320591,
+        0.002103676088154316
+      ]
+    },
+    {
+      "step": 69,
+      "tcn": 0.00842570886015892,
+      "fixed": 0.012957078404724598,
+      "grad": 0.0012691692681983113,
+      "domain_losses": [
+        0.0033696680329740047,
+        0.013481749221682549
+      ]
+    },
+    {
+      "step": 70,
+      "tcn": 0.03128980100154877,
+      "fixed": 0.042677126824855804,
+      "grad": 0.026094691827893257,
+      "domain_losses": [
+        0.04546530917286873,
+        0.017114296555519104
+      ]
+    },
+    {
+      "step": 71,
+      "tcn": 0.012075679376721382,
+      "fixed": 0.017746634781360626,
+      "grad": 0.002959966426715255,
+      "domain_losses": [
+        0.011796264909207821,
+        0.012355093844234943
+      ]
+    },
+    {
+      "step": 72,
+      "tcn": 0.05168597772717476,
+      "fixed": 0.06409596651792526,
+      "grad": 0.004002613481134176,
+      "domain_losses": [
+        0.08884750306606293,
+        0.014524453319609165
+      ]
+    },
+    {
+      "step": 73,
+      "tcn": 0.010047521442174911,
+      "fixed": 0.009761523455381393,
+      "grad": 0.019648216664791107,
+      "domain_losses": [
+        0.017987897619605064,
+        0.0021071459632366896
+      ]
+    },
+    {
+      "step": 74,
+      "tcn": 0.05873115360736847,
+      "fixed": 0.0677371472120285,
+      "grad": 0.054308220744132996,
+      "domain_losses": [
+        0.10400847345590591,
+        0.013453833758831024
+      ]
+    },
+    {
+      "step": 75,
+      "tcn": 0.011225949972867966,
+      "fixed": 0.017825376242399216,
+      "grad": 0.006901968736201525,
+      "domain_losses": [
+        0.005336621310561895,
+        0.01711527816951275
+      ]
+    },
+    {
+      "step": 76,
+      "tcn": 0.023120148107409477,
+      "fixed": 0.030824894085526466,
+      "grad": 0.012921570800244808,
+      "domain_losses": [
+        0.03390119597315788,
+        0.012339099310338497
+      ]
+    },
+    {
+      "step": 77,
+      "tcn": 0.013563152402639389,
+      "fixed": 0.018842313438653946,
+      "grad": 0.005841957405209541,
+      "domain_losses": [
+        0.012592016719281673,
+        0.014534288085997105
+      ]
+    },
+    {
+      "step": 78,
+      "tcn": 0.0027475154493004084,
+      "fixed": 0.005091269966214895,
+      "grad": 0.001168056158348918,
+      "domain_losses": [
+        0.003389710793271661,
+        0.002105320105329156
+      ]
+    },
+    {
+      "step": 79,
+      "tcn": 0.029590221121907234,
+      "fixed": 0.03878184035420418,
+      "grad": 0.019969632849097252,
+      "domain_losses": [
+        0.04575848579406738,
+        0.01342195738106966
+      ]
+    },
+    {
+      "step": 80,
+      "tcn": 0.014428455382585526,
+      "fixed": 0.024315636605024338,
+      "grad": 0.0028870210517197847,
+      "domain_losses": [
+        0.011742379516363144,
+        0.017114531248807907
+      ]
+    },
+    {
+      "step": 81,
+      "tcn": 0.05052997171878815,
+      "fixed": 0.06359560787677765,
+      "grad": 0.004185359925031662,
+      "domain_losses": [
+        0.08873683214187622,
+        0.01232310850173235
+      ]
+    },
+    {
+      "step": 82,
+      "tcn": 0.016125600785017014,
+      "fixed": 0.015173487365245819,
+      "grad": 0.011198745109140873,
+      "domain_losses": [
+        0.017735889181494713,
+        0.014515313319861889
+      ]
+    },
+    {
+      "step": 83,
+      "tcn": 0.0526878647506237,
+      "fixed": 0.05987546965479851,
+      "grad": 0.041868433356285095,
+      "domain_losses": [
+        0.10326774418354034,
+        0.0021079867146909237
+      ]
+    },
+    {
+      "step": 84,
+      "tcn": 0.009415948763489723,
+      "fixed": 0.013983875513076782,
+      "grad": 0.004817703273147345,
+      "domain_losses": [
+        0.005428404547274113,
+        0.013403492048382759
+      ]
+    },
+    {
+      "step": 85,
+      "tcn": 0.025564655661582947,
+      "fixed": 0.037350572645664215,
+      "grad": 0.008658808656036854,
+      "domain_losses": [
+        0.034014709293842316,
+        0.017114603891968727
+      ]
+    },
+    {
+      "step": 86,
+      "tcn": 0.012450134381651878,
+      "fixed": 0.01838650368154049,
+      "grad": 0.002008091891184449,
+      "domain_losses": [
+        0.012584549374878407,
+        0.012315718457102776
+      ]
+    },
+    {
+      "step": 87,
+      "tcn": 0.00896606408059597,
+      "fixed": 0.01047951728105545,
+      "grad": 0.005705053452402353,
+      "domain_losses": [
+        0.0034054082352668047,
+        0.01452672015875578
+      ]
+    },
+    {
+      "step": 88,
+      "tcn": 0.02403140626847744,
+      "fixed": 0.030889838933944702,
+      "grad": 0.01658494584262371,
+      "domain_losses": [
+        0.04595598205924034,
+        0.002106832107529044
+      ]
+    },
+    {
+      "step": 89,
+      "tcn": 0.012548492290079594,
+      "fixed": 0.02046217769384384,
+      "grad": 0.0029290448874235153,
+      "domain_losses": [
+        0.011710205115377903,
+        0.013386779464781284
+      ]
+    },
+    {
+      "step": 90,
+      "tcn": 0.052892766892910004,
+      "fixed": 0.07006942480802536,
+      "grad": 0.004373189061880112,
+      "domain_losses": [
+        0.08866953104734421,
+        0.017116006463766098
+      ]
+    },
+    {
+      "step": 91,
+      "tcn": 0.01493975892663002,
+      "fixed": 0.01477479375898838,
+      "grad": 0.011086945421993732,
+      "domain_losses": [
+        0.017575763165950775,
+        0.01230375375598669
+      ]
+    },
+    {
+      "step": 92,
+      "tcn": 0.0586492121219635,
+      "fixed": 0.06526149809360504,
+      "grad": 0.030129997059702873,
+      "domain_losses": [
+        0.10278656333684921,
+        0.01451186090707779
+      ]
+    },
+    {
+      "step": 93,
+      "tcn": 0.003799277823418379,
+      "fixed": 0.006144941784441471,
+      "grad": 0.004564068745821714,
+      "domain_losses": [
+        0.005490353796631098,
+        0.0021082020830363035
+      ]
+    },
+    {
+      "step": 94,
+      "tcn": 0.023732436820864677,
+      "fixed": 0.03348632901906967,
+      "grad": 0.006527376361191273,
+      "domain_losses": [
+        0.03409118950366974,
+        0.013373684138059616
+      ]
+    },
+    {
+      "step": 95,
+      "tcn": 0.014848170801997185,
+      "fixed": 0.024886466562747955,
+      "grad": 0.0006292411708272994,
+      "domain_losses": [
+        0.01258061546832323,
+        0.017115725204348564
+      ]
+    },
+    {
+      "step": 96,
+      "tcn": 0.007858147844672203,
+      "fixed": 0.010047931224107742,
+      "grad": 0.0024132318794727325,
+      "domain_losses": [
+        0.0034163473173975945,
+        0.012299948371946812
+      ]
+    }
+  ],
+  "results": [
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_1",
+      "name": "retraction_test_a1mini-record_1.mp3@30",
+      "split": "train",
+      "windows": 1,
+      "parity": 0.0,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 1174,
+            "output_active": 1174,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.4958092234540157
+          },
+          "evidence_shape_mae": 0.11863184741674887,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 1174,
+            "output_active": 1174,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.4958092234540157
+          },
+          "evidence_shape_mae": 0.11876282862364279,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 1174,
+            "output_active": 1174,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.4958092234540157
+          },
+          "evidence_shape_mae": 0.11257526885618686,
+          "minimum_gain": 0.9092504978179932,
+          "maximum_gain": 1.0999253988265991
+        }
+      }
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_1",
+      "name": "retraction_test_a1mini-record_1.mp3@120",
+      "split": "train",
+      "windows": 1,
+      "parity": 0.0,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 1197,
+            "output_active": 1197,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.3562058782715871
+          },
+          "evidence_shape_mae": 0.20723795729725622,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 1197,
+            "output_active": 1197,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.3562058782715871
+          },
+          "evidence_shape_mae": 0.20450006264298223,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 1197,
+            "output_active": 1197,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.3562058782715871
+          },
+          "evidence_shape_mae": 0.17310837246824368,
+          "minimum_gain": 0.9092421531677246,
+          "maximum_gain": 1.0999298095703125
+        }
+      }
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_1",
+      "name": "retraction_test_a1mini-record_1.mp3@240",
+      "split": "train",
+      "windows": 1,
+      "parity": 0.0,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 1174,
+            "output_active": 1174,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.4190297133840122
+          },
+          "evidence_shape_mae": 0.22581681919843877,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 1174,
+            "output_active": 1174,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.4190297133840122
+          },
+          "evidence_shape_mae": 0.22292453858008907,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 1174,
+            "output_active": 1174,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.4190297133840122
+          },
+          "evidence_shape_mae": 0.1886246732150607,
+          "minimum_gain": 0.909235417842865,
+          "maximum_gain": 1.099933385848999
+        }
+      }
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_2",
+      "name": "retraction_test_a1mini-record_2.mp3@30",
+      "split": "train",
+      "windows": 1,
+      "parity": 0.0,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 1159,
+            "output_active": 1159,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.24225186697933637
+          },
+          "evidence_shape_mae": 0.2848737662916674,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 1159,
+            "output_active": 1159,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.24225186697933637
+          },
+          "evidence_shape_mae": 0.2851153240487271,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 1159,
+            "output_active": 1159,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.24225186697933637
+          },
+          "evidence_shape_mae": 0.2766524628684216,
+          "minimum_gain": 0.909250795841217,
+          "maximum_gain": 1.0999252796173096
+        }
+      }
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_2",
+      "name": "retraction_test_a1mini-record_2.mp3@120",
+      "split": "train",
+      "windows": 1,
+      "parity": 0.0,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 1181,
+            "output_active": 1181,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.3658367202153795
+          },
+          "evidence_shape_mae": 0.13561476084435847,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 1181,
+            "output_active": 1181,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.3658367202153795
+          },
+          "evidence_shape_mae": 0.13281845290929975,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 1181,
+            "output_active": 1181,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.3658367202153795
+          },
+          "evidence_shape_mae": 0.09760116940873431,
+          "minimum_gain": 0.9092355370521545,
+          "maximum_gain": 1.0999332666397095
+        }
+      }
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_2",
+      "name": "retraction_test_a1mini-record_2.mp3@240",
+      "split": "train",
+      "windows": 1,
+      "parity": 0.0,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 1186,
+            "output_active": 1186,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.3558309067473082
+          },
+          "evidence_shape_mae": 0.13460896170653566,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 1186,
+            "output_active": 1186,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.3558309067473082
+          },
+          "evidence_shape_mae": 0.13198667688354185,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 1186,
+            "output_active": 1186,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.3558309067473082
+          },
+          "evidence_shape_mae": 0.09637608054463397,
+          "minimum_gain": 0.9092380404472351,
+          "maximum_gain": 1.0999319553375244
+        }
+      }
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_3",
+      "name": "retraction_test_a1mini-record_3.mp3@30",
+      "split": "train",
+      "windows": 1,
+      "parity": 0.0,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 1184,
+            "output_active": 1184,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.4773747964365786
+          },
+          "evidence_shape_mae": 0.09443003919298769,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 1184,
+            "output_active": 1184,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.4773747964365786
+          },
+          "evidence_shape_mae": 0.092229237025731,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 1184,
+            "output_active": 1184,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.4773747964365786
+          },
+          "evidence_shape_mae": 0.06936209387158672,
+          "minimum_gain": 0.9092512726783752,
+          "maximum_gain": 1.0999250411987305
+        }
+      }
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_3",
+      "name": "retraction_test_a1mini-record_3.mp3@120",
+      "split": "train",
+      "windows": 1,
+      "parity": 5.960464477539063e-08,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 1155,
+            "output_active": 1155,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.47310852446125334
+          },
+          "evidence_shape_mae": 0.07582316142607118,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 1155,
+            "output_active": 1155,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.47310852446125334
+          },
+          "evidence_shape_mae": 0.07388843273740726,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 1155,
+            "output_active": 1155,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.47310852446125334
+          },
+          "evidence_shape_mae": 0.05140704401748324,
+          "minimum_gain": 0.9092504978179932,
+          "maximum_gain": 1.0999253988265991
+        }
+      }
+    },
+    {
+      "domain": "printer",
+      "family": "retraction_test_a1mini-record_3",
+      "name": "retraction_test_a1mini-record_3.mp3@240",
+      "split": "train",
+      "windows": 1,
+      "parity": 0.0,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 1192,
+            "output_active": 1192,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.20254647305486817
+          },
+          "evidence_shape_mae": 0.30292588257399783,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 1192,
+            "output_active": 1192,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.20254647305486817
+          },
+          "evidence_shape_mae": 0.3006298669537662,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 1192,
+            "output_active": 1192,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 1,
+            "mean_abs_shape_error": 0.20254647305486817
+          },
+          "evidence_shape_mae": 0.26701973163691745,
+          "minimum_gain": 0.9092469811439514,
+          "maximum_gain": 1.099927306175232
+        }
+      }
+    },
+    {
+      "domain": "offis",
+      "family": "Real_Recording_Ceramic",
+      "name": "Real_Recording_Ceramic.wav",
+      "split": "train",
+      "windows": 23,
+      "parity": 0.0,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 1320,
+            "output_active": 1320,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 23,
+            "mean_abs_shape_error": 0.3254190621794649
+          },
+          "evidence_shape_mae": 0.07823318273360172,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 1320,
+            "output_active": 1320,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 23,
+            "mean_abs_shape_error": 0.3254190621794649
+          },
+          "evidence_shape_mae": 0.07827629438444182,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 1320,
+            "output_active": 1320,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 23,
+            "mean_abs_shape_error": 0.3254190621794649
+          },
+          "evidence_shape_mae": 0.07462346303493962,
+          "minimum_gain": 0.909229576587677,
+          "maximum_gain": 1.0999363660812378
+        }
+      }
+    },
+    {
+      "domain": "offis",
+      "family": "Real_Recording_Denim",
+      "name": "Real_Recording_Denim.wav",
+      "split": "train",
+      "windows": 0,
+      "parity": 5.960464477539063e-08,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 0,
+            "output_active": 0,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 0.0,
+            "pan_abs_mean": null,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 0,
+            "mean_abs_shape_error": null
+          },
+          "evidence_shape_mae": null,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 0,
+            "output_active": 0,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 0.0,
+            "pan_abs_mean": null,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 0,
+            "mean_abs_shape_error": null
+          },
+          "evidence_shape_mae": null,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 0,
+            "output_active": 0,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 0.0,
+            "pan_abs_mean": null,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 0,
+            "mean_abs_shape_error": null
+          },
+          "evidence_shape_mae": null,
+          "minimum_gain": 0.9092537760734558,
+          "maximum_gain": 1.0999237298965454
+        }
+      }
+    },
+    {
+      "domain": "offis",
+      "family": "Real_Recording_Glass",
+      "name": "Real_Recording_Glass.wav",
+      "split": "train",
+      "windows": 15,
+      "parity": 1.1920928955078125e-07,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 947,
+            "output_active": 947,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 15,
+            "mean_abs_shape_error": 0.34571233068153684
+          },
+          "evidence_shape_mae": 0.08515303836566158,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 947,
+            "output_active": 947,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 15,
+            "mean_abs_shape_error": 0.34571233068153684
+          },
+          "evidence_shape_mae": 0.08531954505842873,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 947,
+            "output_active": 947,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 15,
+            "mean_abs_shape_error": 0.34571233068153684
+          },
+          "evidence_shape_mae": 0.08285468468901906,
+          "minimum_gain": 0.9092414379119873,
+          "maximum_gain": 1.0999301671981812
+        }
+      }
+    },
+    {
+      "domain": "offis",
+      "family": "Real_Recording_Leather",
+      "name": "Real_Recording_Leather.wav",
+      "split": "train",
+      "windows": 42,
+      "parity": 0.0,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 1808,
+            "output_active": 1808,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 42,
+            "mean_abs_shape_error": 0.19031978494021468
+          },
+          "evidence_shape_mae": 0.039940452098754194,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 1808,
+            "output_active": 1808,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 42,
+            "mean_abs_shape_error": 0.19031978494021468
+          },
+          "evidence_shape_mae": 0.0396532016686401,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 1808,
+            "output_active": 1808,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 42,
+            "mean_abs_shape_error": 0.19031978494021468
+          },
+          "evidence_shape_mae": 0.033396727501394,
+          "minimum_gain": 0.9092496633529663,
+          "maximum_gain": 1.0999258756637573
+        }
+      }
+    },
+    {
+      "domain": "offis",
+      "family": "Real_Recording_Metal",
+      "name": "Real_Recording_Metal.wav",
+      "split": "train",
+      "windows": 28,
+      "parity": 0.0,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 1544,
+            "output_active": 1544,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 28,
+            "mean_abs_shape_error": 0.26587744936198604
+          },
+          "evidence_shape_mae": 0.11266110591718184,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 1544,
+            "output_active": 1544,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 28,
+            "mean_abs_shape_error": 0.26587744936198604
+          },
+          "evidence_shape_mae": 0.11119871886308762,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 1544,
+            "output_active": 1544,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 28,
+            "mean_abs_shape_error": 0.26587744936198604
+          },
+          "evidence_shape_mae": 0.09438531371795363,
+          "minimum_gain": 0.909222424030304,
+          "maximum_gain": 1.0999400615692139
+        }
+      }
+    },
+    {
+      "domain": "offis",
+      "family": "Real_Recording_Plastic",
+      "name": "Real_Recording_Plastic.wav",
+      "split": "train",
+      "windows": 5,
+      "parity": 0.0,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 72,
+            "output_active": 72,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 5,
+            "mean_abs_shape_error": 0.19150251605117724
+          },
+          "evidence_shape_mae": 0.13807730940592078,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 72,
+            "output_active": 72,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 5,
+            "mean_abs_shape_error": 0.19150251605117724
+          },
+          "evidence_shape_mae": 0.135733308073002,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 72,
+            "output_active": 72,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 5,
+            "mean_abs_shape_error": 0.19150251605117724
+          },
+          "evidence_shape_mae": 0.106006778525136,
+          "minimum_gain": 0.9092538356781006,
+          "maximum_gain": 1.0999236106872559
+        }
+      }
+    },
+    {
+      "domain": "offis",
+      "family": "Real_Recording_Felt",
+      "name": "Real_Recording_Felt.wav",
+      "split": "dev",
+      "windows": 32,
+      "parity": 0.0,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 645,
+            "output_active": 645,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 32,
+            "mean_abs_shape_error": 0.12842255653111667
+          },
+          "evidence_shape_mae": 0.03687953873209589,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 645,
+            "output_active": 645,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 32,
+            "mean_abs_shape_error": 0.12842255653111667
+          },
+          "evidence_shape_mae": 0.036715113813533,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 645,
+            "output_active": 645,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 32,
+            "mean_abs_shape_error": 0.12842255653111667
+          },
+          "evidence_shape_mae": 0.03476881466719056,
+          "minimum_gain": 0.9092538952827454,
+          "maximum_gain": 1.0999236106872559
+        }
+      }
+    },
+    {
+      "domain": "offis",
+      "family": "Real_Recording_Stone",
+      "name": "Real_Recording_Stone.wav",
+      "split": "dev",
+      "windows": 44,
+      "parity": 5.960464477539063e-08,
+      "outputs": {
+        "identity": {
+          "digital": {
+            "reference_active": 2380,
+            "output_active": 2380,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 44,
+            "mean_abs_shape_error": 0.17914048903499374
+          },
+          "evidence_shape_mae": 0.16248846251995894,
+          "minimum_gain": 1.0,
+          "maximum_gain": 1.0
+        },
+        "fixed": {
+          "digital": {
+            "reference_active": 2380,
+            "output_active": 2380,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 44,
+            "mean_abs_shape_error": 0.17914048903499374
+          },
+          "evidence_shape_mae": 0.16010047056917068,
+          "minimum_gain": 0.9936947226524353,
+          "maximum_gain": 1.0075477361679077
+        },
+        "tcn": {
+          "digital": {
+            "reference_active": 2380,
+            "output_active": 2380,
+            "missed": 0,
+            "new": 0,
+            "digital_energy_ratio": 1.0,
+            "pan_abs_mean": 0.0,
+            "direction_reversals": 0,
+            "pcm_difference_rms": 0.0
+          },
+          "actual_shape": {
+            "scored_windows": 44,
+            "mean_abs_shape_error": 0.17914048903499374
+          },
+          "evidence_shape_mae": 0.12927556070987575,
+          "minimum_gain": 0.9092285633087158,
+          "maximum_gain": 1.0999369621276855
+        }
+      }
+    }
+  ],
+  "params_changed": {
+    "input.weight": true,
+    "input.bias": true,
+    "blocks.0.depthwise.weight": true,
+    "blocks.0.depthwise.bias": true,
+    "blocks.0.gate.weight": true,
+    "blocks.0.gate.bias": true,
+    "blocks.1.depthwise.weight": true,
+    "blocks.1.depthwise.bias": true,
+    "blocks.1.gate.weight": true,
+    "blocks.1.gate.bias": true,
+    "blocks.2.depthwise.weight": true,
+    "blocks.2.depthwise.bias": true,
+    "blocks.2.gate.weight": true,
+    "blocks.2.gate.bias": true,
+    "blocks.3.depthwise.weight": true,
+    "blocks.3.depthwise.bias": true,
+    "blocks.3.gate.weight": true,
+    "blocks.3.gate.bias": true,
+    "blocks.4.depthwise.weight": true,
+    "blocks.4.depthwise.bias": true,
+    "blocks.4.gate.weight": true,
+    "blocks.4.gate.bias": true,
+    "blocks.5.depthwise.weight": true,
+    "blocks.5.depthwise.bias": true,
+    "blocks.5.gate.weight": true,
+    "blocks.5.gate.bias": true,
+    "fuse.weight": true,
+    "fuse.bias": true,
+    "output.weight": true,
+    "output.bias": true
+  },
+  "checkpoints": {
+    "24": "b3d1b9399c483e4460ec8ef99d9566ff5c6a8e91df715cc4609d89d1bf46ddf1",
+    "48": "502df8fdc052c1a039c7179a1f1e242971eab65dea54f2d62b078db1df48d1fa",
+    "96": "5e6fdef26122f5c23a33391f2b345ec6fad0763758ebe9e5535d1a26c34b48ae"
+  },
+  "renderer": {
+    "renderer": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+    "n3": "3f25585431246f220b4e47ed884df33ab8aabedc7f4787fe32d8bc4b9026e4ec",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672",
+    "renderer_core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+    "n3_core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb"
+  }
+}
