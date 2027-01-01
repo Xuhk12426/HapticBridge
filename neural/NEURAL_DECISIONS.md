@@ -196,3 +196,19 @@ fails. Keep all experimental paths inactive. [Evidence and limitations](research
   extending the same loss/gradient experiment. Mandatory independent DnR
   representative panel remains unqualified. See
   `research/prototype/N1_NATURAL_PROJECTION.md`.
+
+## N-025 — 2027-01-01: test actual mixture-conditioned learning
+
+- Fresh ChatGPT consultation and independent internal review challenged
+  the isolated-only curriculum assumption. Keep architecture/signed complex
+  mask; use true aligned dialogue/FX stem targets on controlled actual
+  overlap, no extra consistency term or gradient surgery yet. User wants
+  full POC, production approval separate.
+- Exact corrected preflight and clean actual renderer oracles confirm
+  geometry/operator fidelity and scoped digital reference denominator.
+  Original thresholds remain; no -30 dB digital quiet eligibility on this
+  panel. One matched bounded learning comparison is justified, not proof.
+- Independently acquired official nonmusic DnR speech stems and new ESC-10
+  effects, LibriSpeech speech, with source-family and exact hash provenance.
+  Keep separate new datasets from fixed current trial; freeze external dev
+  before scoring. DnR official representative gate not replaced by them.

@@ -1,0 +1,754 @@
+{
+  "scope": "verified supplementary nonmusic acquisitions; does not replace official representative DnR; no raw data in repo",
+  "dnr_speech": {
+    "source_receipt_sha256": "ad5bf1c61c165a19e9a591c3d5bfa7fdd134359b2da37a5683bc3ff8b82a134d",
+    "crop_receipt_sha256": "b0283012bc32c9b747fc84fa4089d0d64a8339c230ed786dc92d7990377d4378",
+    "files": [
+      {
+        "scene": "000602",
+        "stem": "speech",
+        "publisher_sha256": "b534048ba6571cc3b79a9cc7d96318e970422d27a96daf5a4df71a62f180cd8a",
+        "publisher_bytes": 4078954,
+        "exclusive_samples_48k": [
+          93017,
+          674649
+        ],
+        "upstream_license": "CC BY-SA 4.0",
+        "upstream_corpus": "https://www.openslr.org/70/",
+        "crop_sha256": "b9050b82bc68d2c28c730be652d8d2c4112f30df696eb198990bbd7c24d66e72",
+        "decoded_s32le_sha256": "ca3653a2b8ec89c8d652c3975c1487941f507c8c5e7b7970653be68c369f2837",
+        "sample_count": 581632
+      },
+      {
+        "scene": "005062",
+        "stem": "speech",
+        "publisher_sha256": "dd694d18d4b994c26edfff7e14e4a626f4ea7e4911b2211f77646708e2f482c3",
+        "publisher_bytes": 4473909,
+        "exclusive_samples_48k": [
+          1272449,
+          1829390
+        ],
+        "upstream_license": "CC BY-SA 4.0",
+        "upstream_corpus": "https://www.openslr.org/44/",
+        "crop_sha256": "3ce41555c28a10594501a0d18c7a0975aa33ddb0329023f03e30d001d6236380",
+        "decoded_s32le_sha256": "17915e56d61580a955c8b05b248ded4cd13a33697f2d588772d6b4cc19f99b7d",
+        "sample_count": 556941
+      },
+      {
+        "scene": "002659",
+        "stem": "speech",
+        "publisher_sha256": "8789d78bbee9ef52bf36ddf7adf13bd235e831b36bb5372c335054658f3a8a6b",
+        "publisher_bytes": 4021033,
+        "exclusive_samples_48k": [
+          1204156,
+          1741283
+        ],
+        "upstream_license": "CC BY-SA 4.0",
+        "upstream_corpus": "https://www.openslr.org/42/",
+        "crop_sha256": "25040ecd09fed5b113c8361deab3c44d2664096789f08ad14f6950bcc648ab98",
+        "decoded_s32le_sha256": "5746add5d549fcf65ca07983d1f921c04abe611b8b66b425ab01e857f437b048",
+        "sample_count": 537127
+      },
+      {
+        "scene": "003261",
+        "stem": "speech",
+        "publisher_sha256": "6fc206e64d898e4e4d419e345d18319d4caafb2bd3ddcae82d03652e3598230f",
+        "publisher_bytes": 4007476,
+        "exclusive_samples_48k": [
+          776625,
+          1234916
+        ],
+        "upstream_license": "CC BY-SA 4.0",
+        "upstream_corpus": "https://www.openslr.org/80/",
+        "crop_sha256": "9c8dc945418951b4b40451608a0623fcc86aa858d5e176d24989718682def6fe",
+        "decoded_s32le_sha256": "92fcf104feeece7ee55c86749c6538d13bbda10fbcfe8d8cda186f8dcb654366",
+        "sample_count": 458291
+      },
+      {
+        "scene": "003360",
+        "stem": "speech",
+        "publisher_sha256": "eb0062661987c032b5a558ee6fcebda1ad8be9b71479a4b1f6eec6413285a189",
+        "publisher_bytes": 3731812,
+        "exclusive_samples_48k": [
+          1538408,
+          1984418
+        ],
+        "upstream_license": "CC BY-SA 4.0",
+        "upstream_corpus": "https://www.openslr.org/86/",
+        "crop_sha256": "5a2b3409f03e58c7e211a5087b6a0710b566f31b4607e74ddf2c2711964c8ee8",
+        "decoded_s32le_sha256": "8b4032f740099697362b1daa9ba3975daf5d978ec694fea6d3bd50d75de8098b",
+        "sample_count": 446010
+      },
+      {
+        "scene": "005888",
+        "stem": "speech",
+        "publisher_sha256": "efb35dcda12224c04d1d02a8290c7bcb2c3949d8b7217336217bb39d88cbfd67",
+        "publisher_bytes": 3946281,
+        "exclusive_samples_48k": [
+          1482345,
+          1894429
+        ],
+        "upstream_license": "CC BY-SA 4.0",
+        "upstream_corpus": "https://www.openslr.org/77/",
+        "crop_sha256": "da462ea7854435949642346fb493c50866de8ffa4853eba593275c575af167fa",
+        "decoded_s32le_sha256": "2dd6799f584c92cb0f909db59017221143dd3624a920aa9584b34c87c4da0330",
+        "sample_count": 412084
+      }
+    ]
+  },
+  "esc10": {
+    "train": {
+      "receipt_sha256": "6fcff0bf9538eafb189699ebfc405dca70c6846175360bb5d1ba941569d062d5",
+      "revision": "33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6",
+      "files": [
+        {
+          "name": "1-7057-A-12.wav",
+          "git_blob_sha1": "0b011429a98ecf0c4f3f033e0359bd0544664c2f",
+          "sha256": "f92e52f9ab78d700dc10bcbc36020082613e669db245961b3205e8394c075da6",
+          "original_freesound_id": "7057",
+          "original_license": "CC-BY",
+          "attribution": "mystiscool",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-7057-A-12.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "1-21934-A-38.wav",
+          "git_blob_sha1": "85eeede5793009005c5259afa68ff1ec1900ab10",
+          "sha256": "8d26e40e0e382b0d2d7f6dafcb132cfe703ee3f7f32780e878fdb5a1aaffcc28",
+          "original_freesound_id": "21934",
+          "original_license": "CC-BY",
+          "attribution": "dobroide",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-21934-A-38.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "1-26806-A-1.wav",
+          "git_blob_sha1": "f90668192a6fcde4008ce79ac8c5c9e4f4f3169d",
+          "sha256": "9021db2a8218814e1f90957a179589c7f3167fd1f235f58019890064e23ee5be",
+          "original_freesound_id": "26806",
+          "original_license": "CC-BY",
+          "attribution": "jimblodget",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-26806-A-1.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "1-28135-A-11.wav",
+          "git_blob_sha1": "c101c4f8dd0c0510e4accf2a0e9e2eb859bdd205",
+          "sha256": "4d04b84d490c4d9ab28a52c4c96d1b14c2f8b132fc4be38166197ae814920742",
+          "original_freesound_id": "28135",
+          "original_license": "CC-BY",
+          "attribution": "HerbertBoland",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-28135-A-11.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "1-30226-A-0.wav",
+          "git_blob_sha1": "0e2a902d8fcc349e88162730514b77aa333bb4ac",
+          "sha256": "ca2626d2b49c7c20a3e0f9f8d7aa56f4497643c6bc264ff37764392be2b15753",
+          "original_freesound_id": "30226",
+          "original_license": "CC0",
+          "attribution": "Heigh-hoo",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-30226-A-0.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "2-37806-A-40.wav",
+          "git_blob_sha1": "3bd119bdea7045560ddf0ddad3415b1fba3739ab",
+          "sha256": "df941887d080de8487f8018f09091c040e82eae7a3a0cb7d532fb64ba64e04ef",
+          "original_freesound_id": "37806",
+          "original_license": "CC0",
+          "attribution": "mw_1984",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-37806-A-40.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "2-50667-A-41.wav",
+          "git_blob_sha1": "a15bf5fbc5a4be99f25192bb8ef42f0d0948859a",
+          "sha256": "b099e90db935a98b053d2a13db180ed783d35c89d600c07fa4f3aa8261cbf1ef",
+          "original_freesound_id": "50667",
+          "original_license": "CC-BY",
+          "attribution": "BoilingSand",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-50667-A-41.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "1-17808-A-12.wav",
+          "git_blob_sha1": "8f0a8c62333c503a81f37fa49de2cf377a406d6d",
+          "sha256": "e6a90f134fe2f2eaa759b2b01ec831d6f86e300522fb0a5d19e050df16c606af",
+          "original_freesound_id": "17808",
+          "original_license": "CC0",
+          "attribution": "Everard",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-17808-A-12.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "1-27724-A-1.wav",
+          "git_blob_sha1": "e0b73778a9eb2f0b136ab2ac24a0c362a572c0cf",
+          "sha256": "3bb615f722d94caa848f64bf4da365fde52dc93a732b0d017d38fe9e1474649f",
+          "original_freesound_id": "27724",
+          "original_license": "CC0",
+          "attribution": "philippe b",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-27724-A-1.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "1-29561-A-10.wav",
+          "git_blob_sha1": "e6deb5219c3c5e3fb734dbc58e08a74d27f49647",
+          "sha256": "4dc600962b53709664b27073f46ef2ad7d766ddad39c3ff04fcaf98442aae65b",
+          "original_freesound_id": "29561",
+          "original_license": "CC0",
+          "attribution": "palem",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-29561-A-10.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "1-30344-A-0.wav",
+          "git_blob_sha1": "b48c8bb1bce5bd118d279df2715c55934d1f2181",
+          "sha256": "52a876cff473fe9b6deb4feea9545a2b976e63e03744921afc72f9800758ce30",
+          "original_freesound_id": "30344",
+          "original_license": "CC-BY",
+          "attribution": "ronfont",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-30344-A-0.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "1-48413-A-38.wav",
+          "git_blob_sha1": "11ecf7f4250bf37f3428eba89291e96ff7032601",
+          "sha256": "e8aebc842de3e00fb0ba00f085e482fa8e9e43a4398d646341434e6c0f501bc3",
+          "original_freesound_id": "48413",
+          "original_license": "CC0",
+          "attribution": "cynical",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-48413-A-38.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "1-61252-A-11.wav",
+          "git_blob_sha1": "80eb54e7eb84a220a9f5764d6d314d8d1d13e594",
+          "sha256": "fb76a05332ed37fa76ef09b878d28831d5c433554d317893a9911384bd84082b",
+          "original_freesound_id": "61252",
+          "original_license": "CC-BY",
+          "attribution": "Corsica_S",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-61252-A-11.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "3-68630-A-40.wav",
+          "git_blob_sha1": "6b74acf79f823fcd2c43fd1f7a754394b807158e",
+          "sha256": "f085e649b44c0ff59ce93228fd367da81c68f53e5f932fb3c2dbbcc66c997a66",
+          "original_freesound_id": "68630",
+          "original_license": "CC0",
+          "attribution": "bwav",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-68630-A-40.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "2-18766-A-12.wav",
+          "git_blob_sha1": "f733048823a7ad9032da75269d7f49845b20800f",
+          "sha256": "10a98a61a73baee8028c19b9de330261f2dae87f57b2792457d81e46a544697a",
+          "original_freesound_id": "18766",
+          "original_license": "CC-BY",
+          "attribution": "reinsamba",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-18766-A-12.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "1-32318-A-0.wav",
+          "git_blob_sha1": "e1a5bb9563bd24f54ad124ee33a432ea1b03274a",
+          "sha256": "0e96f0bab8bbba81c98a8d7741cf258c8381c6481bac36961b8603a600a6c321",
+          "original_freesound_id": "32318",
+          "original_license": "CC0",
+          "attribution": "Bobby Beck",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-32318-A-0.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "1-39923-A-1.wav",
+          "git_blob_sha1": "fb7297796b97e912d5968d7882169d9bc6caf340",
+          "sha256": "62379ace4cf58d0625a09fa8cf943ce8ab5a99602c20c6f96bacd522e6903e06",
+          "original_freesound_id": "39923",
+          "original_license": "CC-BY",
+          "attribution": "dobroide",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-39923-A-1.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "1-50060-A-10.wav",
+          "git_blob_sha1": "fa97131072e1897acd7f94259cabc4fcf404ffed",
+          "sha256": "cc8119be878eafdc69f7408dad614493a238174372eebf75e4c8314d1bb9807d",
+          "original_freesound_id": "50060",
+          "original_license": "CC0",
+          "attribution": "vibe_crc",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-50060-A-10.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        }
+      ]
+    },
+    "sealed": {
+      "receipt_sha256": "46ae8541c4225af2a91ed47bbf584d1b40cbda3f40e3c8b7e30defda7cd50d39",
+      "revision": "33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6",
+      "files": [
+        {
+          "name": "5-9032-A-0.wav",
+          "git_blob_sha1": "12bade49a211c2d73dc0913750ea66761bddc797",
+          "sha256": "e49492e3cd7be48c3e5f82a121e71f23687ecb047609085231e06a0cccb2b12d",
+          "original_freesound_id": "9032",
+          "original_license": "CC0",
+          "attribution": "MisterTood",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-9032-A-0.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "4-125929-A-40.wav",
+          "git_blob_sha1": "b52d76efca994da600c4cce57a18c04ff44af981",
+          "sha256": "adfb82d86a3b2a7ac8fcf85c98f6b222ef5b0e47991cf6c0047e3d99e2f11443",
+          "original_freesound_id": "125929",
+          "original_license": "CC0",
+          "attribution": "alienistcog",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-125929-A-40.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "4-149294-A-41.wav",
+          "git_blob_sha1": "3a34164d44a9b58554c9278c6a821cdcc7b3e312",
+          "sha256": "6f17cda330dc854816ff6fa810a4535882077f1db34f7da8f6a046661164b958",
+          "original_freesound_id": "149294",
+          "original_license": "CC0",
+          "attribution": "Vocalphobic",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-149294-A-41.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "4-161127-A-10.wav",
+          "git_blob_sha1": "1b3bc376feb3daee8bcc51968cb200db831a1381",
+          "sha256": "3ea9076dd2ee68b67bd0707652a0c0ca77811b0664426e10e6860c187401af89",
+          "original_freesound_id": "161127",
+          "original_license": "CC0",
+          "attribution": "reelworldstudio",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-161127-A-10.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "4-164021-A-1.wav",
+          "git_blob_sha1": "b6e3721373f1b88e587f49c09394b02ad2760f60",
+          "sha256": "95b7f782e42027588c92db9665f009b042c59436dcee563a01d6d71af6e1f0e8",
+          "original_freesound_id": "164021",
+          "original_license": "CC-BY",
+          "attribution": "kangaroovindaloo",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-164021-A-1.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "4-164661-A-12.wav",
+          "git_blob_sha1": "e34562c51fd01da6433faa64d3f4ce7aeaec5eaf",
+          "sha256": "5dba3d3689ad470168a93c321674fb1d0e152a939bc034dcfe88c7a055e6d5f5",
+          "original_freesound_id": "164661",
+          "original_license": "CC0",
+          "attribution": "Adam_N",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-164661-A-12.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "4-167063-A-11.wav",
+          "git_blob_sha1": "a1f39376d7db5108da179ee59e28b0ce27abd9ea",
+          "sha256": "3cfc8edd94c4efc892a80151ed83aff7febcab1219d5c1e41abe5e4bf6c7d8ad",
+          "original_freesound_id": "167063",
+          "original_license": "CC-BY",
+          "attribution": "slag777",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-167063-A-11.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "4-175945-A-38.wav",
+          "git_blob_sha1": "c48c517b475243d24c3c367a10180a0f2bb3eaa6",
+          "sha256": "e21894f4cd41eeb1423fe7d6eadda4dfd32cbd686c639bbadbf3ab3bbb90bc28",
+          "original_freesound_id": "175945",
+          "original_license": "CC0",
+          "attribution": "Ovaltine Vortex",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-175945-A-38.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        },
+        {
+          "name": "4-157611-A-41.wav",
+          "git_blob_sha1": "17f808c7fdee59a8419aed0e45c16f23152ed8b4",
+          "sha256": "9a71c693e78177287023ad26d3192535104f8a5fa45290150a3f4db647ae5226",
+          "original_freesound_id": "157611",
+          "original_license": "CC0",
+          "attribution": "DJillcom",
+          "dataset_license": "ESC-10 CC BY 3.0",
+          "source_url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-157611-A-41.wav",
+          "metadata": {
+            "channels": 1,
+            "rate": 44100,
+            "frames": 220500,
+            "sample_width": 2
+          }
+        }
+      ]
+    }
+  },
+  "librispeech": {
+    "archive_sha256": "12661c48e8c3fe1de2c1caa4c3e135193bfb1811584f11f569dd12645aa84365",
+    "selected_receipt_sha256": "9cb55075aaf5a490da68003c9336690be125962341526449e5fdce11c7d5daff",
+    "train_decoded_receipt_sha256": "d1820ca3e34e8f6f354b162eeeb9442b115bcf519221dad74ba42294aa336cd7",
+    "selected_train": 16,
+    "selected_sealed": 8,
+    "speaker_overlap_full_dnr": 0,
+    "speaker_overlap_prior": 0,
+    "archive_speakers": 33,
+    "archive_flacs": 2864,
+    "archive_chapter_families": 91
+  },
+  "active_train_candidate_decode": {
+    "receipt_sha256": "e38ee3a71930bdacd1fa0d6038fb582d43ab399d76135de2c75d1fcf02c52f09",
+    "candidate_sources": 24,
+    "exact_duplicate": 0,
+    "actual_active": 24
+  },
+  "external_panel": {
+    "metadata_sha256": "b27a94ae5576a2d47d3f0473448db25272b9ebe045984b7171f50e4a9814401e",
+    "selection_rule_sha256": "baa410de19bc9ff7de693d612f0f834c4739ce74ff990d8a5cad581803526da0",
+    "sealed_speech": 8,
+    "sealed_fx": 9,
+    "paired_families": 8,
+    "planned_ratio_trials": 32,
+    "sealed_waveform_decoded": 0
+  },
+  "restored_complete_train": {
+    "scope": "Only exact train002919/004453 previously reviewed unprotected music and permitted speech/FX scenes from DNR_SELECTIVE_ACQUISITION_CHECKPOINT; no val/test or other music",
+    "revision": "24b089134ed926a364e4d165c47938cc76afbbd1",
+    "receipt_sha256": "d2429f612327c70139f6cc5ba69550d549745db5c6e58a4a7dd5f1bb4a757e91",
+    "files": [
+      {
+        "scene": "002919",
+        "stem": "mixture",
+        "bytes": 5349628,
+        "sha256": "bf2f3796838c30677b73ffd8bec3c37a1b2ea6f1d02ee0392c968dbdd2dd9296",
+        "pcm_sha256": "cd62ceb38b9cd165a19f8d01c88a4ecbb8dd017a6eb4a80dfe58ce0868896db0",
+        "frames": 2880000,
+        "status": "verified exact previously reviewed object; decoded alignment verification pending"
+      },
+      {
+        "scene": "002919",
+        "stem": "music",
+        "bytes": 867333,
+        "sha256": "b057a03fb63dac9afdb6f9e63d994d490f12ca16cbbe7e6ceffeefe29c209ee7",
+        "pcm_sha256": "4f8518f87f1b31f05bcb639d8393ed326d47612f2441466ce2941b286a74f54a",
+        "frames": 2880000,
+        "status": "verified exact previously reviewed object; decoded alignment verification pending"
+      },
+      {
+        "scene": "002919",
+        "stem": "sfx",
+        "bytes": 5008758,
+        "sha256": "94b18e1138cc3bbe59a4e5baaf8bdd05baa120d810fbac9000e219c38a62140d",
+        "pcm_sha256": "bfeba0d8faf6d190196fee8860c51958be0cc86a3c494282f04e710a8d4e4cd2",
+        "frames": 2880000,
+        "status": "verified exact previously reviewed object; decoded alignment verification pending"
+      },
+      {
+        "scene": "002919",
+        "stem": "sfx_bg",
+        "bytes": 3923939,
+        "sha256": "bd39522076b157f143cc05053219646ecfeb38f9fe859db1ae683a6b35379255",
+        "pcm_sha256": "97093d2eab2a164b3845654a35dfc9528a53b360d0b2ac1e4b91d3ccde965699",
+        "frames": 2880000,
+        "status": "verified exact previously reviewed object; decoded alignment verification pending"
+      },
+      {
+        "scene": "002919",
+        "stem": "sfx_fg",
+        "bytes": 4298740,
+        "sha256": "08a93a0fda974e394daf5d201c9dcac12139bdb849a0befb08e2923ddf1092d6",
+        "pcm_sha256": "3a53b5a690332204d3fc46e7a6378349d7dcc4a5f3a3502d3b5bb5687de1f920",
+        "frames": 2880000,
+        "status": "verified exact previously reviewed object; decoded alignment verification pending"
+      },
+      {
+        "scene": "002919",
+        "stem": "speech",
+        "bytes": 3700709,
+        "sha256": "353b8e9ff59262eab9347167b167cad3156f1b912e53d3f9cb1c4499a4b96325",
+        "pcm_sha256": "b3d5759ee478c98f70b37305121037b3e6f7f569b9b08ff66358c70581e7ce42",
+        "frames": 2880000,
+        "status": "verified exact previously reviewed object; decoded alignment verification pending"
+      },
+      {
+        "scene": "004453",
+        "stem": "mixture",
+        "bytes": 5320321,
+        "sha256": "5298ab4aaf92d103cd2e91c0c8e03932d75559980323c16fd33bb45620ea0581",
+        "pcm_sha256": "ad8afbd1bfab49cd6b28b15662964472bda04cf8e1f05690f33f8cb633184a26",
+        "frames": 2880000,
+        "status": "verified exact previously reviewed object; decoded alignment verification pending"
+      },
+      {
+        "scene": "004453",
+        "stem": "music",
+        "bytes": 3612539,
+        "sha256": "e9f377959f85157d1f829c59e2594de1715176c5b0fc02142e80f1fb30804af6",
+        "pcm_sha256": "2427c0c3f572dd44a7dd426a4263db79c6f3e19f3c904f96c58c7b98e0e74147",
+        "frames": 2880000,
+        "status": "verified exact previously reviewed object; decoded alignment verification pending"
+      },
+      {
+        "scene": "004453",
+        "stem": "sfx",
+        "bytes": 4695263,
+        "sha256": "896f07920485fe1cd40f2f0ee21801c592f3f118512593b30131ad16cbbdab43",
+        "pcm_sha256": "310f336944c6673cabdcb863c700ba83cc22e2a92337b5dd66ccdb9f42d81fd5",
+        "frames": 2880000,
+        "status": "verified exact previously reviewed object; decoded alignment verification pending"
+      },
+      {
+        "scene": "004453",
+        "stem": "sfx_bg",
+        "bytes": 4197300,
+        "sha256": "db61d0845deb9c17e75f14c83f951ec11c7431a86546aed6f04e0f2f344bcc90",
+        "pcm_sha256": "49fa5274b20f079eb7a8895f01b124f485416584181d6762c1f8292dd0c580ab",
+        "frames": 2880000,
+        "status": "verified exact previously reviewed object; decoded alignment verification pending"
+      },
+      {
+        "scene": "004453",
+        "stem": "sfx_fg",
+        "bytes": 3527195,
+        "sha256": "a204bb030ccb1e9bacc0b732fc0715271827daa87a5a453ae0b68719d3dffaa6",
+        "pcm_sha256": "60a9277c9e4da05ba78c89ce70a3cfbc9bc08acd0f0cb82afc4df299bb93add0",
+        "frames": 2880000,
+        "status": "verified exact previously reviewed object; decoded alignment verification pending"
+      },
+      {
+        "scene": "004453",
+        "stem": "speech",
+        "bytes": 3996665,
+        "sha256": "51e25148e08aa283bb74afb1a939ede13f40b16d8b5ac07b6240951e56096ac8",
+        "pcm_sha256": "69e2dcd27f74704e1b397228f8c5aadc55b6d1b6ae8abc15c22c23833189e63a",
+        "frames": 2880000,
+        "status": "verified exact previously reviewed object; decoded alignment verification pending"
+      }
+    ],
+    "private_archive_sha256": "88a0eac34cad2353ae114e183491c425bc4eec3eb8c9bcf3c32e26d155137b66"
+  },
+  "dnr_fx_candidate": {
+    "scene": "004306",
+    "split": "train",
+    "role": "sfx_fg",
+    "revision": "24b089134ed926a364e4d165c47938cc76afbbd1",
+    "publisher_sha256": "26a8beaf60b8c41c4a5bb58dfc05e66b4a56f2f2c77f7c0072b0b37414c0d2a5",
+    "publisher_bytes": 4771213,
+    "source": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/004306/sfx_fg.flac",
+    "dataset_license": "CC BY-SA4",
+    "format": "60s 48kHz mono PCM24 FLAC",
+    "scope": "reviewed entire foreground source metadata describes nonmusic physical sources; candidate exclusive physical crops only",
+    "events": [
+      {
+        "fsd_id": 273111,
+        "title": "footsteps/running paving slabs",
+        "original_license": "CC0",
+        "author": "sturmankin",
+        "exclusive_samples_48k": [
+          60684,
+          600742
+        ],
+        "plan": "train candidate"
+      },
+      {
+        "fsd_id": 274307,
+        "title": "fire match lighting",
+        "original_license": "CC BY 3.0",
+        "author": "SophronsineSoundDesign",
+        "exclusive_samples_48k": null,
+        "plan": "exclude: no sufficiently long exclusive interval"
+      },
+      {
+        "fsd_id": 339682,
+        "title": "auto rickshaw start",
+        "original_license": "CC0",
+        "author": "azdipu",
+        "exclusive_samples_48k": [
+          1819366,
+          2765894
+        ],
+        "plan": "train candidate"
+      },
+      {
+        "fsd_id": 38288,
+        "title": "ferry engine drone",
+        "original_license": "CC BY 3.0",
+        "author": "TwistedLemon",
+        "exclusive_samples_48k": [
+          709647,
+          1813502
+        ],
+        "plan": "exclude from crop bank pending incidental ambience characterization"
+      },
+      {
+        "fsd_id": 386360,
+        "title": "power hammer suction vent cycle",
+        "original_license": "CC0",
+        "author": "ldezem",
+        "exclusive_samples_48k": [
+          2834168,
+          2860218
+        ],
+        "plan": "train candidate"
+      }
+    ]
+  }
+}

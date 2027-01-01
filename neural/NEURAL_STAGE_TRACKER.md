@@ -473,3 +473,23 @@ absent, no true stereo/hardware or DnR mixed GO. Preserve ordinary/projected
 720 immutable states. Seek fresh reasoning on semantic/context/data
 bottleneck before another trial, not arbitrary loss/step extension. Details
 `research/prototype/N1_NATURAL_PROJECTION.md` and receipt.
+
+### Direct overlapping stem supervision — actual clean oracle passed
+
+Independent ChatGPT research consultation (exact model picker unavailable)
+and internal assumption review identified isolated-source-only training as a
+potential separation learning bottleneck. Exact ordinary720 held, no further
+projection/width/gain sweep. Fixed 320 updates per arm, 220 mixed treatment
+updates across 0/-10/-20/-30, same primary stems/frames as isolated control,
+880 additional donor spans explicit, true dialogue/FX stem S+W+PCM direct
+supervision, no additional consistency loss. Actual preflight initially
+failed due measured post-attenuation activity-floor bug; corrected to native
+pre-gain eligibility and recorded actual absolute shared levels. All880
+mixtures passed, one donor fallback, no primary alternate. Actual 24 clean
+renderer subtraction oracles passed, strict157/157, quiet44/44, onset17/17;
+-30dB digital quiet denominator zero (N/A, not pass). Finite gradients,
+-30 raw294.59 clipped at unchanged clip5. Independent reviewers GO bounded
+corrective run. Actual training launched; results pending. External
+independent custom panel newly acquired and frozen metadata-only, do not
+open before final checkpoints, not representative DnR. See
+`research/prototype/N1_DIRECT_MIXTURE_PREFLIGHT.md` and `research/DATA_EXPANSION_20270101.md`.
