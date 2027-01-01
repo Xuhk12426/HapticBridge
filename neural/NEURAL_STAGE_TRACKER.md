@@ -256,3 +256,45 @@ checkpoint (no renderer) completed with exact graph parity; baseline
 replay for sustained real-time readiness. Both models fail this scope.
 See `research/prototype/POC4_DOT_CONTEXT_PACED_RECEIPT.json` for aggregate;
 raw receipts private. No training, final test, production or POC GO.
+
+Native CPU allocation sample, trained POC4 heads, after eight warm-up
+240-sample blocks and over 16 profiled blocks per arm: baseline eager/traced
+positive self CPU allocated-byte sums 4.827/3.337 MB per input block;
+multiscale 16.769/14.665 MB. Profiler event positive net self-memory deltas are an allocation-churn proxy,
+not true total allocation bytes, live size, memory bandwidth, or deployment latency;
+pre-warmup allocations and their releases need not be captured, RSS includes
+profiler overhead and process lifetime high water (traced follows eager). The multiscale cache concatenation/history cloning is a
+concrete contributor. No rewrite or production decision is justified until
+learned quality and measured latency jointly warrant it. Receipt in
+`research/prototype/POC4_DOT_ALLOCATION_RECEIPT.json`.
+
+Actual historical Adam/RNG recovery was also tested without any new update:
+strict-loaded both archived checkpoints, restored and restored-back both RNG
+state types, loaded each optimizer into its matching head, verified all
+parameter-shaped moment tensors finite and all per-parameter Adam steps 200
+(14 state entries per baseline head, 40 per multiscale head). No training or
+checkpoint mutation. Preserve these states for historical reproducibility;
+new eligible-data experiments start fresh to exclude questionable past inputs.
+
+### Bounded fresh isolated N1 gain experiment
+
+Independent source review approved this *diagnostic only*, not POC GO. The
+original metadata manifest has 322 rows (216 train, 46 val, 60 exploratory).
+Five concrete training-source provenance issues and one spoken announcement
+mislabeled FX are quarantined; 210 train rows are provisionally eligible if
+all assets are transferred, hashed and independently reviewed. Current private
+transfer contains the 41-row POC4 panel only; use explicit exact selection of
+23 train (12 DX/10 FX/1 original MX), original 13 val (6/6/1), zero test audio.
+Parent manifest SHA d1903947… and reviewed private selection SHA 23e69da9…;
+deterministic plan SHA 86aae712… uses seed17021, 120 updates each arm, 240 DX,
+225 FX and 15 MX draws per arm; 60 matched intervention updates. Class-balanced
+microbatch2, central 71 fully supported STFT frames, baseline width48 fresh
+initialization rather than past checkpoint contaminated by questioned inputs.
+Same architecture, objective, plan and initialization; only alternate matched
+attenuation changes. Match absolute RMS to shared train batch reference and
+retain native replay; independent validation reports level strata and
+family-level effects, not pooled accuracy. Do not claim longer context or
+representative mixed separation. Source-only tests gradient and exact resume
+plus selection/scheduling/aggregation 7/7 passed, independently reviewed.
+Actual pilot execution began on Dot Cloud; result pending. Broader vetted
+bank transfer underway in Luna, no duplicated training there.

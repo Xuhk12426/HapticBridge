@@ -1,0 +1,220 @@
+{
+  "baseline-alloc": {
+    "scope": "native Torch CPU allocator events on numerical fixture; sum of positive self allocations across events is allocation churn, not live bytes or throughput; profiler overhead invalidates timing",
+    "variant": "poc4-baseline",
+    "checkpoint_sha256": "5d5a113d643f207fc07573d7f4332dc8d29c78b31f7685fc36810db99e91ae0e",
+    "arms": [
+      {
+        "traced": false,
+        "graph_max_error": null,
+        "blocks": 16,
+        "positive_self_cpu_allocation_bytes_sum": 77226352,
+        "negative_self_cpu_allocation_bytes_sum": -77110640,
+        "events_with_positive_self_allocation": 4078,
+        "top_positive_self_allocation_ops": [
+          [
+            "aten::empty",
+            34070880
+          ],
+          [
+            "aten::cat",
+            13697920
+          ],
+          [
+            "aten::silu",
+            10321920
+          ],
+          [
+            "aten::resize_",
+            7741440
+          ],
+          [
+            "aten::upsample_nearest2d",
+            4145760
+          ],
+          [
+            "aten::empty_strided",
+            3129408
+          ],
+          [
+            "aten::mul",
+            1359360
+          ],
+          [
+            "aten::add",
+            1290240
+          ],
+          [
+            "aten::sub",
+            246720
+          ],
+          [
+            "aten::asinh",
+            245760
+          ]
+        ],
+        "process_peak_rss_mib_including_profiler": 407.58203125
+      },
+      {
+        "traced": true,
+        "graph_max_error": 0.0,
+        "blocks": 16,
+        "positive_self_cpu_allocation_bytes_sum": 53385232,
+        "negative_self_cpu_allocation_bytes_sum": -53269520,
+        "events_with_positive_self_allocation": 2908,
+        "top_positive_self_allocation_ops": [
+          [
+            "aten::empty",
+            34070880
+          ],
+          [
+            "aten::resize_",
+            7741440
+          ],
+          [
+            "aten::cat",
+            4236160
+          ],
+          [
+            "aten::empty_strided",
+            3129888
+          ],
+          [
+            "aten::upsample_nearest2d",
+            1933920
+          ],
+          [
+            "aten::mul",
+            744240
+          ],
+          [
+            "aten::add",
+            430080
+          ],
+          [
+            "aten::asinh",
+            245760
+          ],
+          [
+            "aten::complex",
+            245760
+          ],
+          [
+            "aten::sub",
+            123360
+          ]
+        ],
+        "process_peak_rss_mib_including_profiler": 484.0
+      }
+    ]
+  },
+  "multiscale-alloc": {
+    "scope": "native Torch CPU allocator events on numerical fixture; sum of positive self allocations across events is allocation churn, not live bytes or throughput; profiler overhead invalidates timing",
+    "variant": "poc4-multiscale",
+    "checkpoint_sha256": "04d7094267f585e7dc4772a3c00b63b7dd96cf882ebf33f192240aa8749f788a",
+    "arms": [
+      {
+        "traced": false,
+        "graph_max_error": null,
+        "blocks": 16,
+        "positive_self_cpu_allocation_bytes_sum": 268304752,
+        "negative_self_cpu_allocation_bytes_sum": -265624944,
+        "events_with_positive_self_allocation": 7258,
+        "top_positive_self_allocation_ops": [
+          [
+            "aten::cat",
+            94552960
+          ],
+          [
+            "aten::empty_strided",
+            80052288
+          ],
+          [
+            "aten::empty",
+            44761440
+          ],
+          [
+            "aten::resize_",
+            16957440
+          ],
+          [
+            "aten::silu",
+            9216000
+          ],
+          [
+            "aten::add",
+            5468160
+          ],
+          [
+            "aten::mul",
+            5045760
+          ],
+          [
+            "aten::tanh",
+            3932160
+          ],
+          [
+            "aten::sigmoid",
+            3809280
+          ],
+          [
+            "aten::upsample_nearest2d",
+            3408480
+          ]
+        ],
+        "process_peak_rss_mib_including_profiler": 510.5703125
+      },
+      {
+        "traced": true,
+        "graph_max_error": 0.0,
+        "blocks": 16,
+        "positive_self_cpu_allocation_bytes_sum": 234633232,
+        "negative_self_cpu_allocation_bytes_sum": -231953424,
+        "events_with_positive_self_allocation": 4888,
+        "top_positive_self_allocation_ops": [
+          [
+            "aten::cat",
+            85336960
+          ],
+          [
+            "aten::empty_strided",
+            80052768
+          ],
+          [
+            "aten::empty",
+            44761440
+          ],
+          [
+            "aten::resize_",
+            16957440
+          ],
+          [
+            "aten::tanh",
+            3809280
+          ],
+          [
+            "aten::upsample_nearest2d",
+            1565280
+          ],
+          [
+            "aten::mul",
+            744240
+          ],
+          [
+            "aten::add",
+            430080
+          ],
+          [
+            "aten::asinh",
+            245760
+          ],
+          [
+            "aten::complex",
+            245760
+          ]
+        ],
+        "process_peak_rss_mib_including_profiler": 622.5859375
+      }
+    ]
+  }
+}
