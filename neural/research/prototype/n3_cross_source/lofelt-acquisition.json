@@ -1,0 +1,272 @@
+{
+  "repo": "https://github.com/Lofelt/NiceVibrations",
+  "revision": "5e5866386ffd51a938200299cd5d0a4851dbaa0c",
+  "repo_license": "MIT",
+  "license_note": "HapticPackCClicense.txt lists modified Freesound sources, broad header mentions NC/BY3; selected category attribution unique and exact original publisher page confirms CC0. No claim all packs are eligible. Final commercial model training requires independent review of exact mapping. All source recordings are nonmusic.",
+  "rows": [
+    {
+      "family": "wood-saw",
+      "name": "Objects/Woodsaw1",
+      "scope": "train-only diagnostic exposure; no held-out claim",
+      "candidate_source_creator": "Pingel",
+      "candidate_source_title": "WoodSaw1.wav",
+      "candidate_original_id": "9886",
+      "source_url": "https://freesound.org/people/Pingel/sounds/9886/",
+      "source_license": "CC0",
+      "mapping_limit": "Pack attribution unique source category, Lofelt metadata only edited working-file basename, exact original\u2192modified waveform mapping not published",
+      "rows": [
+        {
+          "path": "Objects_Woodsaw1/clip.haptic",
+          "repo_path": "interfaces/unity/NiceVibrations/Assets/NiceVibrations/HapticSamples/Objects/Woodsaw1.haptic",
+          "git_blob": "94b50d983322e24429f98939dc06eacf0c9d2895",
+          "bytes": 2740,
+          "sha256": "d6078617584f3cc47b267dba7d4ec7fda35c4de53d86c94387052684dd90cca7",
+          "version": {
+            "major": 1,
+            "minor": 0,
+            "patch": 0
+          },
+          "project": "Woodsaw 1",
+          "authoring_source_basename": "Woodsaw 1.wav",
+          "amplitude_points": 21,
+          "frequency_points": 29,
+          "duration_seconds": 1,
+          "amplitude_min": 0.00019374937,
+          "amplitude_max": 0.89766529605042,
+          "has_emphasis": true
+        },
+        {
+          "path": "Objects_Woodsaw1/clip.wav",
+          "repo_path": "interfaces/unity/NiceVibrations/Assets/NiceVibrations/HapticSamples/Objects/Woodsaw1.wav",
+          "git_blob": "6a40223fc7d9a838706bf75b23eb12bddcb739f0",
+          "bytes": 88936,
+          "sha256": "7786a45388b012416854dfedd63e97965dfa47d53120ee0aaaa532aadf895287",
+          "rate": "44100",
+          "channels": 1,
+          "duration_seconds": 1.0,
+          "codec": "pcm_s16le"
+        }
+      ]
+    },
+    {
+      "family": "hammer",
+      "name": "Objects/Hammer1",
+      "scope": "train-only diagnostic exposure; no held-out claim",
+      "candidate_source_creator": "Dvideoguy",
+      "candidate_source_title": "Hammering.wav",
+      "candidate_original_id": "207782",
+      "source_url": "https://freesound.org/people/Dvideoguy/sounds/207782/",
+      "source_license": "CC0",
+      "mapping_limit": "Pack attribution unique source category, Lofelt metadata only edited working-file basename, exact original\u2192modified waveform mapping not published",
+      "rows": [
+        {
+          "path": "Objects_Hammer1/clip.haptic",
+          "repo_path": "interfaces/unity/NiceVibrations/Assets/NiceVibrations/HapticSamples/Objects/Hammer1.haptic",
+          "git_blob": "fc7448e9cd12bc6c7ae5c53765d5b6f848f426fe",
+          "bytes": 2307,
+          "sha256": "a3e37c45ef4c696ef8f10bca95a0bb805fdea46067f2e704992e13bc4f6201e8",
+          "version": {
+            "major": 1,
+            "minor": 0,
+            "patch": 0
+          },
+          "project": "Hammer 1",
+          "authoring_source_basename": "Hammer 1.wav",
+          "amplitude_points": 25,
+          "frequency_points": 19,
+          "duration_seconds": 1.01,
+          "amplitude_min": 0,
+          "amplitude_max": 0.27700019311663476,
+          "has_emphasis": true
+        },
+        {
+          "path": "Objects_Hammer1/clip.wav",
+          "repo_path": "interfaces/unity/NiceVibrations/Assets/NiceVibrations/HapticSamples/Objects/Hammer1.wav",
+          "git_blob": "ad7944b6645e58286d1a95b7fc6da5b36a3b58ee",
+          "bytes": 88936,
+          "sha256": "80217873fd8e422de82282fb6f610b17a701aa33d8f6be3928348743fa74793a",
+          "rate": "44100",
+          "channels": 1,
+          "duration_seconds": 1.0,
+          "codec": "pcm_s16le"
+        }
+      ]
+    },
+    {
+      "family": "biological-purr",
+      "name": "Nature/CatPurr1",
+      "scope": "train-only diagnostic exposure; no held-out claim",
+      "candidate_source_creator": "the_semen_incident",
+      "candidate_source_title": "loud_cat_purring.wav",
+      "candidate_original_id": "155651",
+      "source_url": "https://freesound.org/people/the_semen_incident/sounds/155651/",
+      "source_license": "CC0",
+      "mapping_limit": "Pack attribution unique source category, Lofelt metadata only edited working-file basename, exact original\u2192modified waveform mapping not published",
+      "rows": [
+        {
+          "path": "Nature_CatPurr1/clip.haptic",
+          "repo_path": "interfaces/unity/NiceVibrations/Assets/NiceVibrations/HapticSamples/Nature/CatPurr1.haptic",
+          "git_blob": "a387815344273f530f697620d5b4909af45415ca",
+          "bytes": 25784,
+          "sha256": "6a10714aed6f5db066d785196be2f09469448c4a4724ec697780f6f1d4e2581f",
+          "version": {
+            "major": 1,
+            "minor": 0,
+            "patch": 0
+          },
+          "project": "Cat Purr 1",
+          "authoring_source_basename": "Cat Purr 1.wav",
+          "amplitude_points": 323,
+          "frequency_points": 239,
+          "duration_seconds": 7.9189343,
+          "amplitude_min": 0.0005004453,
+          "amplitude_max": 0.75583357,
+          "has_emphasis": false
+        },
+        {
+          "path": "Nature_CatPurr1/clip.wav",
+          "repo_path": "interfaces/unity/NiceVibrations/Assets/NiceVibrations/HapticSamples/Nature/CatPurr1.wav",
+          "git_blob": "b5cb67c07b41f95a64a539b9bce094d99c7b9f54",
+          "bytes": 1396992,
+          "sha256": "520d2277b054b92ffd873de7b581624ff1aacd253cb2a7cee0fa1a8067f3fea3",
+          "rate": "44100",
+          "channels": 2,
+          "duration_seconds": 7.918934,
+          "codec": "pcm_s16le"
+        }
+      ]
+    },
+    {
+      "family": "rain-contact",
+      "name": "Nature/RainonUmbrella1",
+      "scope": "train-only diagnostic exposure; no held-out claim",
+      "candidate_source_creator": "ivolipa",
+      "candidate_source_title": "Rain_Falling_On_Umbrella.wav",
+      "candidate_original_id": "329112",
+      "source_url": "https://freesound.org/people/ivolipa/sounds/329112/",
+      "source_license": "CC0",
+      "mapping_limit": "Pack attribution unique source category, Lofelt metadata only edited working-file basename, exact original\u2192modified waveform mapping not published",
+      "rows": [
+        {
+          "path": "Nature_RainonUmbrella1/clip.haptic",
+          "repo_path": "interfaces/unity/NiceVibrations/Assets/NiceVibrations/HapticSamples/Nature/RainonUmbrella1.haptic",
+          "git_blob": "23550be5b4b7f4fb76be65dfcf7007fa29f02195",
+          "bytes": 20779,
+          "sha256": "7862156b9c545d1c49db8e1d0b7792b332e3fb2938f0185b32beaae8167c38ec",
+          "version": {
+            "major": 1,
+            "minor": 0,
+            "patch": 0
+          },
+          "project": "Rain on Umbrella 1",
+          "authoring_source_basename": "Rain on Umbrella 1.wav",
+          "amplitude_points": 198,
+          "frequency_points": 149,
+          "duration_seconds": 4.937778,
+          "amplitude_min": 0.011033468,
+          "amplitude_max": 0.27229850400000005,
+          "has_emphasis": true
+        },
+        {
+          "path": "Nature_RainonUmbrella1/clip.wav",
+          "repo_path": "interfaces/unity/NiceVibrations/Assets/NiceVibrations/HapticSamples/Nature/RainonUmbrella1.wav",
+          "git_blob": "5f7bf6d1c297530d8866841b9f25d02a3783de98",
+          "bytes": 435654,
+          "sha256": "c990ddc3876c7a576390111bb2bee65c38defc47292307d9f5f8a006dcbe2dcc",
+          "rate": "44100",
+          "channels": 1,
+          "duration_seconds": 4.937778,
+          "codec": "pcm_s16le"
+        }
+      ]
+    },
+    {
+      "family": "rain-contact",
+      "name": "Nature/RaininCar1",
+      "scope": "train-only diagnostic exposure; no held-out claim",
+      "candidate_source_creator": "jakobhandersen",
+      "candidate_source_title": "Rain on car roof.wav",
+      "candidate_original_id": "73260",
+      "source_url": "https://freesound.org/people/jakobhandersen/sounds/73260/",
+      "source_license": "CC0",
+      "mapping_limit": "Pack attribution unique source category, Lofelt metadata only edited working-file basename, exact original\u2192modified waveform mapping not published",
+      "rows": [
+        {
+          "path": "Nature_RaininCar1/clip.haptic",
+          "repo_path": "interfaces/unity/NiceVibrations/Assets/NiceVibrations/HapticSamples/Nature/RaininCar1.haptic",
+          "git_blob": "9299776196d5a7bbf677d382cba94af18f264a11",
+          "bytes": 45580,
+          "sha256": "f8d8d2fe696fa6f4cd6b0ec2e2414b6d6b4731127aa0b6d7987e20a7708edcbe",
+          "version": {
+            "major": 1,
+            "minor": 0,
+            "patch": 0
+          },
+          "project": "Rain in Car 1",
+          "authoring_source_basename": "Rain in Car 1.wav",
+          "amplitude_points": 323,
+          "frequency_points": 240,
+          "duration_seconds": 8.0001357,
+          "amplitude_min": 0.00019677555,
+          "amplitude_max": 0.13818112000000002,
+          "has_emphasis": true
+        },
+        {
+          "path": "Nature_RaininCar1/clip.wav",
+          "repo_path": "interfaces/unity/NiceVibrations/Assets/NiceVibrations/HapticSamples/Nature/RaininCar1.wav",
+          "git_blob": "ca0ec868322545b10d4989fdf7de2450af73d0d0",
+          "bytes": 1409068,
+          "sha256": "b20a1058b2636994477f946f8cc764617dbf9d9f1bca0d46f02d973eeee87e64",
+          "rate": "44100",
+          "channels": 2,
+          "duration_seconds": 7.987664,
+          "codec": "pcm_s16le"
+        }
+      ]
+    },
+    {
+      "family": "switch-click",
+      "name": "Objects/Flashlight1",
+      "scope": "train-only diagnostic exposure; no held-out claim",
+      "candidate_source_creator": "Marissrar",
+      "candidate_source_title": "Flashlight clicking.wav",
+      "candidate_original_id": "366897",
+      "source_url": "https://freesound.org/people/Marissrar/sounds/366897/",
+      "source_license": "CC0",
+      "mapping_limit": "Pack attribution unique source category, Lofelt metadata only edited working-file basename, exact original\u2192modified waveform mapping not published",
+      "rows": [
+        {
+          "path": "Objects_Flashlight1/clip.haptic",
+          "repo_path": "interfaces/unity/NiceVibrations/Assets/NiceVibrations/HapticSamples/Objects/Flashlight1.haptic",
+          "git_blob": "124dd9b9798d7683817c7134371256bdaa53f649",
+          "bytes": 1566,
+          "sha256": "fa6bbe92bbd654711ced97103673be00e7fb40491af8d527ac6f167b20665748",
+          "version": {
+            "major": 1,
+            "minor": 0,
+            "patch": 0
+          },
+          "project": "Flashlight 1",
+          "authoring_source_basename": "Flashlight 1.wav",
+          "amplitude_points": 15,
+          "frequency_points": 13,
+          "duration_seconds": 1.01,
+          "amplitude_min": 0,
+          "amplitude_max": 0.3897692390057359,
+          "has_emphasis": true
+        },
+        {
+          "path": "Objects_Flashlight1/clip.wav",
+          "repo_path": "interfaces/unity/NiceVibrations/Assets/NiceVibrations/HapticSamples/Objects/Flashlight1.wav",
+          "git_blob": "26e46f86030031eccc67e007a75dade1b02a2d7c",
+          "bytes": 88936,
+          "sha256": "30ee64cac7455e42e8d60459c0d1cf97b4defab6e06c7da098fa079a98c89fd8",
+          "rate": "44100",
+          "channels": 1,
+          "duration_seconds": 1.0,
+          "codec": "pcm_s16le"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "scope": "actual train-only chained archive reconstruction into independent fresh scratch destination",
+  "passed": true,
+  "restored_train_records": [
+    440,
+    626,
+    834
+  ],
+  "final_original_snapshot_sha256": "fbf9bf4e25a5ed4c5cdecb97252037ceeaf291694aad1d837f91db5906dfc55a",
+  "verified_each_restored_wav_sha_and_header": true,
+  "source_archive_sha_and_sizes_verified": true,
+  "development_remained_sealed": true,
+  "duplicate_restore_scratch_removed_after_verification": true,
+  "model_training_or_audio_modification": false
+}

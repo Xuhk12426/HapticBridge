@@ -1,0 +1,486 @@
+{
+  "dnr_reserved_names_sha256": "f13af297e4a99216b05ce949b4a2fcb49c9f6c62f5b5a5a6b5af47dca0e1b882",
+  "metadata_sha256": "b20d4e92b1f45f310d758074969ae7c19b28d3fdf7f2ffbd7700316b408a1a62",
+  "old_index_sha256": "019ac5e8dafea611f7f4973025f127c2d1afe7171cabe282bb4fbd444fd6cc17",
+  "publisher_manifest_sha256": "5475b332b3208e2447b65ce672a8fedecde30366185457645e03123c68d4a813",
+  "records": [
+    {
+      "families": [
+        "matrix:B-6089 (Matrix ID)",
+        "person:chapman chris",
+        "person:johnson chas l"
+      ],
+      "family": "composer:johnson chas l",
+      "id": "jukebox-126270",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "contributors": [
+          {
+            "Name": "Chapman, Chris",
+            "Role": "Instrumentalist -- Xylophone"
+          },
+          {
+            "Name": "Johnson, Chas. L.",
+            "Role": "Composer"
+          }
+        ],
+        "date": "1908-07-15",
+        "matrix": "B-6089 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-126270/",
+        "publisher_bytes": 1267690,
+        "publisher_md5": "043cb6f4e1248044efac8ef9d6bc6f09",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://imslp.org/wiki/Dill_Pickles_(Johnson,_Charles_Leslie)",
+        "score_publication_year": 1906,
+        "title": "Dill pickles rag"
+      },
+      "rights": "US public domain pre-1923 authored composition and released historical recording; exact original published score curatorial evidence; official LOC National Jukebox dataset PD determination.",
+      "role": "music",
+      "split": "train",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-126270_1.mp3"
+    },
+    {
+      "families": [
+        "matrix:B-9877 (Matrix ID)",
+        "person:eno paul",
+        "person:van eps fred"
+      ],
+      "family": "composer:eno paul",
+      "id": "jukebox-129854",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "contributors": [
+          {
+            "Name": "Van Eps, Fred",
+            "Role": "Instrumentalist -- Banjo"
+          },
+          {
+            "Name": "Eno, Paul",
+            "Role": "Composer"
+          }
+        ],
+        "date": "1911-01-31",
+        "matrix": "B-9877 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-129854/",
+        "publisher_bytes": 2688359,
+        "publisher_md5": "674d823f2a256d46bf65c67663730151",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://imslp.org/wiki/A_Rag_Time_Episode_(Eno,_Paul)",
+        "score_publication_year": 1899,
+        "title": "A rag-time episode"
+      },
+      "rights": "US public domain pre-1923 authored composition and released historical recording; exact original published score curatorial evidence; official LOC National Jukebox dataset PD determination.",
+      "role": "music",
+      "split": "train",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-129854_1.mp3"
+    },
+    {
+      "families": [
+        "matrix:C-14433  (Matrix ID)",
+        "person:europe james reese",
+        "person:europe s society orchestra"
+      ],
+      "family": "composer:europe james reese",
+      "id": "jukebox-134538",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "contributors": [
+          {
+            "Name": "Europe's Society Orchestra",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Europe, James Reese",
+            "Role": "Conductor"
+          },
+          {
+            "Name": "Europe, James Reese",
+            "Role": "Composer"
+          }
+        ],
+        "date": "1914-02-10",
+        "matrix": "C-14433  (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-134538/",
+        "publisher_bytes": 3523029,
+        "publisher_md5": "7e9ea0bb44e45d5fcfdb9341655c69d3",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://guides.loc.gov/james-reese-europe/published-music",
+        "score_publication_year": 1914,
+        "title": "The Castles in Europe"
+      },
+      "rights": "US public domain pre-1923 authored composition and released historical recording; exact original published score curatorial evidence; official LOC National Jukebox dataset PD determination.",
+      "role": "music",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-134538_1.mp3"
+    },
+    {
+      "families": [
+        "matrix:B-16142 (Matrix ID)",
+        "person:brown alec",
+        "person:brown fred",
+        "person:brown tom",
+        "person:brown vern",
+        "person:brown william",
+        "person:fink harry",
+        "person:six brown brothers",
+        "person:sweatman wilbur c s"
+      ],
+      "family": "composer:sweatman wilbur c s",
+      "id": "jukebox-13725",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "contributors": [
+          {
+            "Name": "Brown, Tom",
+            "Role": "Instrumentalist -- Alto Saxophone"
+          },
+          {
+            "Name": "Six Brown Brothers",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Brown, Fred",
+            "Role": "Instrumentalist -- Alto Saxophone"
+          },
+          {
+            "Name": "Sweatman, Wilbur C. S.",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Brown, William",
+            "Role": "Instrumentalist -- Tenor Saxophone"
+          },
+          {
+            "Name": "Brown, Vern",
+            "Role": "Instrumentalist -- Bass Saxophone"
+          },
+          {
+            "Name": "Fink, Harry",
+            "Role": "Instrumentalist -- Baritone Saxophone"
+          },
+          {
+            "Name": "Brown, Alec",
+            "Role": "Instrumentalist -- Baritone Saxophone"
+          }
+        ],
+        "date": "1915-07-08",
+        "matrix": "B-16142 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-13725/",
+        "publisher_bytes": 2581780,
+        "publisher_md5": "8a44122930797d9f3797131ef641211e",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://scholarsjunction.msstate.edu/cht-sheet-music/4100/",
+        "score_publication_year": 1911,
+        "title": "Down home rag"
+      },
+      "rights": "US public domain pre-1923 authored composition and released historical recording; exact original published score curatorial evidence; official LOC National Jukebox dataset PD determination.",
+      "role": "music",
+      "split": "train",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-13725_1.mp3"
+    },
+    {
+      "families": [
+        "matrix:B-16599 (Matrix ID)",
+        "person:dabney ford t",
+        "person:signor grinderino"
+      ],
+      "family": "composer:dabney ford t",
+      "id": "jukebox-15047",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "contributors": [
+          {
+            "Name": "Signor \"Grinderino\"",
+            "Role": "Instrumentalist -- Barrel Piano"
+          },
+          {
+            "Name": "Dabney, Ford T.",
+            "Role": "Composer"
+          }
+        ],
+        "date": "1915-10-11",
+        "matrix": "B-16599 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-15047/",
+        "publisher_bytes": 2760671,
+        "publisher_md5": "d9715132ddcc7e62457307adcf17a8c2",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://imslp.org/wiki/Georgia_Grind_(Dabney,_Ford_T.)",
+        "score_publication_year": 1915,
+        "title": "The Georgia grind"
+      },
+      "rights": "US public domain pre-1923 authored composition and released historical recording; exact original published score curatorial evidence; official LOC National Jukebox dataset PD determination.",
+      "role": "music",
+      "split": "train",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-15047_1.mp3"
+    },
+    {
+      "families": [
+        "matrix:B-17399 (Matrix ID)",
+        "person:arndt felix"
+      ],
+      "family": "composer:arndt felix",
+      "id": "jukebox-17088",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "contributors": [
+          {
+            "Name": "Arndt, Felix",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Arndt, Felix",
+            "Role": "Instrumentalist -- Piano"
+          }
+        ],
+        "date": "1916-03-30",
+        "matrix": "B-17399 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-17088/",
+        "publisher_bytes": 5344287,
+        "publisher_md5": "433398e9ba41cbf4db9f7d0b2dfb143a",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://blogs.loc.gov/nls-music-notes/2018/08/new-bard-additions-august-2018/",
+        "score_publication_year": 1915,
+        "title": "Nola"
+      },
+      "rights": "US public domain pre-1923 authored composition and released historical recording; exact original published score curatorial evidence; official LOC National Jukebox dataset PD determination.",
+      "role": "music",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-17088_1.mp3"
+    },
+    {
+      "families": [
+        "matrix:[Pre-matrix B-]1291 (Matrix ID)",
+        "person:lampe j b",
+        "person:ossman vess l"
+      ],
+      "family": "composer:lampe j b",
+      "id": "jukebox-213411",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "contributors": [
+          {
+            "Name": "Lampe, J. B.",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Ossman, Vess L.",
+            "Role": "Instrumentalist -- Banjo"
+          }
+        ],
+        "date": "1902-10-07",
+        "matrix": "[Pre-matrix B-]1291 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-213411/",
+        "publisher_bytes": 1202276,
+        "publisher_md5": "54176f22c723c0d036e936a92873b2f9",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://www.loc.gov/item/2023864282/",
+        "score_publication_year": 1900,
+        "title": "Creole belles"
+      },
+      "rights": "US public domain pre-1923 authored composition and released historical recording; exact original published score curatorial evidence; official LOC National Jukebox dataset PD determination.",
+      "role": "music",
+      "split": "train",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-213411_1.mp3"
+    },
+    {
+      "families": [
+        "matrix:B-21701 (Matrix ID)",
+        "person:edwards eddie",
+        "person:larocca nick",
+        "person:original dixieland jazz band",
+        "person:ragas henry",
+        "person:sbarbaro tony",
+        "person:shields larry"
+      ],
+      "family": "composer:larocca nick",
+      "id": "jukebox-28588",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "contributors": [
+          {
+            "Name": "Shields, Larry",
+            "Role": "Instrumentalist -- Clarinet"
+          },
+          {
+            "Name": "Original Dixieland Jazz Band",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "LaRocca, Nick",
+            "Role": "Instrumentalist -- Cornet"
+          },
+          {
+            "Name": "Ragas, Henry",
+            "Role": "Instrumentalist -- Piano"
+          },
+          {
+            "Name": "Sbarbaro, Tony",
+            "Role": "Instrumentalist -- Traps"
+          },
+          {
+            "Name": "Edwards, Eddie",
+            "Role": "Instrumentalist -- Trombone"
+          },
+          {
+            "Name": "LaRocca, Nick",
+            "Role": "Composer"
+          }
+        ],
+        "date": "1918-03-25",
+        "matrix": "B-21701 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-28588/",
+        "publisher_bytes": 1531005,
+        "publisher_md5": "e32fd99621e5a06d3f5854302d32a8f1",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://www.loc.gov/resource/music.musihas-100010151/?st=pdf",
+        "score_publication_year": 1917,
+        "title": "Tiger rag"
+      },
+      "rights": "US public domain pre-1923 authored composition and released historical recording; exact original published score curatorial evidence; official LOC National Jukebox dataset PD determination.",
+      "role": "music",
+      "split": "train",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-28588_1.mp3"
+    },
+    {
+      "families": [
+        "matrix:B-23282 (Matrix ID)",
+        "person:handy w c",
+        "person:joseph c smith s orchestra",
+        "person:raderman harry",
+        "person:smith joseph c"
+      ],
+      "family": "composer:handy w c",
+      "id": "jukebox-34022",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "contributors": [
+          {
+            "Name": "Smith, Joseph C.",
+            "Role": "Leader"
+          },
+          {
+            "Name": "Joseph C. Smith's Orchestra",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Handy, W. C.",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Raderman, Harry",
+            "Role": "Instrumentalist -- Trombone"
+          }
+        ],
+        "date": "1919-10-01",
+        "matrix": "B-23282 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-34022/",
+        "publisher_bytes": 1584092,
+        "publisher_md5": "ffaec8f4f7c041fb4f1672ce2f13f274",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://scholarsjunction.msstate.edu/cht-sheet-music/6526/",
+        "score_publication_year": 1919,
+        "title": "Yellow dog blues"
+      },
+      "rights": "US public domain pre-1923 authored composition and released historical recording; exact original published score curatorial evidence; official LOC National Jukebox dataset PD determination.",
+      "role": "music",
+      "split": "train",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-34022_1.mp3"
+    },
+    {
+      "families": [
+        "matrix:B-23392 (Matrix ID)",
+        "person:biese paul",
+        "person:fairman george",
+        "person:paul bieses novelty orchestra"
+      ],
+      "family": "composer:fairman george",
+      "id": "jukebox-34364",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "contributors": [
+          {
+            "Name": "Biese, Paul",
+            "Role": "Leader"
+          },
+          {
+            "Name": "Paul Biese’s Novelty Orchestra",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Fairman, George",
+            "Role": "Composer"
+          }
+        ],
+        "date": "1919-12-20",
+        "matrix": "B-23392 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-34364/",
+        "publisher_bytes": 2351912,
+        "publisher_md5": "045e81f3da1b21a21703aa785696d752",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://imslp.org/wiki/Bo-La-Bo_(Fairman,_George)",
+        "score_publication_year": 1919,
+        "title": "Bo-la-bo"
+      },
+      "rights": "US public domain pre-1923 authored composition and released historical recording; exact original published score curatorial evidence; official LOC National Jukebox dataset PD determination.",
+      "role": "music",
+      "split": "dev",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-34364_1.mp3"
+    },
+    {
+      "families": [
+        "matrix:B-24516 (Matrix ID)",
+        "person:all star trio",
+        "person:arden victor",
+        "person:bowman euday l",
+        "person:green george hamilton",
+        "person:kortlander max",
+        "person:wadsworth wheeler"
+      ],
+      "family": "composer:bowman euday l",
+      "id": "jukebox-38191",
+      "provenance": {
+        "collection": "LOC National Jukebox Data Package",
+        "contributors": [
+          {
+            "Name": "Bowman, Euday L.",
+            "Role": "Composer"
+          },
+          {
+            "Name": "Arden, Victor",
+            "Role": "Instrumentalist -- Piano"
+          },
+          {
+            "Name": "All Star Trio",
+            "Role": "Musical Group"
+          },
+          {
+            "Name": "Green, George Hamilton",
+            "Role": "Instrumentalist -- Xylophone"
+          },
+          {
+            "Name": "Kortlander, Max",
+            "Role": "Instrumentalist -- Piano"
+          },
+          {
+            "Name": "Wadsworth, Wheeler",
+            "Role": "Instrumentalist -- Saxophone"
+          }
+        ],
+        "date": "1920-10-05",
+        "matrix": "B-24516 (Matrix ID)",
+        "page": "https://www.loc.gov/item/jukebox-38191/",
+        "publisher_bytes": 3028165,
+        "publisher_md5": "cdf8402f90861099180b8113e3b2f768",
+        "rights_policy": "https://data.labs.loc.gov/jukebox/",
+        "score_publication_source": "https://www.si.edu/object/sheet-music-12th-street-rag%3Anmah_694470",
+        "score_publication_year": 1914,
+        "title": "12th Street rag"
+      },
+      "rights": "US public domain pre-1923 authored composition and released historical recording; exact original published score curatorial evidence; official LOC National Jukebox dataset PD determination.",
+      "role": "music",
+      "split": "train",
+      "url": "https://data.labs.loc.gov/jukebox/audio/jukebox-38191_1.mp3"
+    }
+  ],
+  "scope": "supplementary N2 isolated and development, not official DnR; old and DnR known families excluded; historical mono encoding may have two channels"
+}

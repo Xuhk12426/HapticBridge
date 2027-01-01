@@ -1,0 +1,335 @@
+{
+  "scope": "One source/time-aware privileged guard hypothesis on previous rain family diagnostic recordings only; no independent generalization, no model training, no authored physical/controller gain calibration. Local directional projection only when observations, native stereo and identity renderer agree; ambiguous bands unconstrained. Event-local transient protection.",
+  "renderer": {
+    "renderer": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+    "n3": "3f25585431246f220b4e47ed884df33ab8aabedc7f4787fe32d8bc4b9026e4ec",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672",
+    "renderer_core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+    "n3_core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb"
+  },
+  "rows": [
+    {
+      "case": "Nature/RainonUmbrella1",
+      "family": "rain-contact",
+      "source_direction_reliable_hops": 0,
+      "source_direction_ambiguous_hops": 988,
+      "protected_hops": 390,
+      "active_modulated_hops": 564,
+      "per_control_min_gain": [
+        0.9534625892455922,
+        0.916955358639809,
+        0.9469129093085178,
+        0.9652051191635271
+      ],
+      "per_control_max_gain": [
+        1.0999879996487332,
+        1.0991812330114996,
+        1.0989900958470027,
+        1.0488088481701516
+      ],
+      "identity": {
+        "authored": {
+          "hops": 988,
+          "target_active_hops": 988,
+          "digital_active_hops": 655,
+          "target_positive_missing": 297,
+          "target_zero_digital": 0,
+          "quiet_target_hops": 535,
+          "quiet_target_retained": 302,
+          "quiet_native_input_rms_median": 0.007222859189799939,
+          "strong_target_hops": 326,
+          "strong_target_retained": 261,
+          "target_positive_reference_hops_lost": 0,
+          "target_zero_new_hops": 0,
+          "new_target_positive_hops": 0,
+          "relative_target_mae": 0.3280749684514335,
+          "relative_target_active_mae": 0.3280749684514335,
+          "source_direction_confirmed_reversals": 0,
+          "source_direction_confirmed_lost_or_weakened": 0,
+          "emphasis_event_summary": {
+            "events": 61,
+            "activity_within_one_hop": 55,
+            "median_abs_offset_ms": 1.4568000000001469,
+            "max_abs_offset_ms": 15.278000000000347
+          }
+        },
+        "digital": {
+          "reference_active": 655,
+          "output_active": 655,
+          "missed": 0,
+          "new": 0,
+          "digital_energy_ratio": 1.0,
+          "pan_abs_mean": 0.0,
+          "direction_reversals": 0,
+          "pcm_difference_rms": 0.0,
+          "per_active_hop_energy_ratio_quantiles": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "strong_transient_relative_error": 0.0,
+          "max_block_amplitude_delta": 0.0,
+          "exact_pcm_equal": true
+        }
+      },
+      "unrestricted": {
+        "authored": {
+          "hops": 988,
+          "target_active_hops": 988,
+          "digital_active_hops": 687,
+          "target_positive_missing": 264,
+          "target_zero_digital": 0,
+          "quiet_target_hops": 535,
+          "quiet_target_retained": 323,
+          "quiet_native_input_rms_median": 0.007222859189799939,
+          "strong_target_hops": 326,
+          "strong_target_retained": 272,
+          "target_positive_reference_hops_lost": 1,
+          "target_zero_new_hops": 0,
+          "new_target_positive_hops": 34,
+          "relative_target_mae": 0.32518425289234976,
+          "relative_target_active_mae": 0.32518425289234976,
+          "source_direction_confirmed_reversals": 0,
+          "source_direction_confirmed_lost_or_weakened": 0,
+          "emphasis_event_summary": {
+            "events": 61,
+            "activity_within_one_hop": 54,
+            "median_abs_offset_ms": 1.4909000000000727,
+            "max_abs_offset_ms": 13.89459999999998
+          }
+        },
+        "digital": {
+          "reference_active": 655,
+          "output_active": 687,
+          "missed": 3,
+          "new": 35,
+          "digital_energy_ratio": 1.0369570901231968,
+          "pan_abs_mean": 0.0,
+          "direction_reversals": 0,
+          "pcm_difference_rms": 2.6745066516947595,
+          "per_active_hop_energy_ratio_quantiles": [
+            0.0,
+            0.9551411879259981,
+            1.1205882352941177,
+            3.2673076923076896,
+            12331.761904761905
+          ],
+          "strong_transient_relative_error": 0.05348585463783684,
+          "max_block_amplitude_delta": 713.1955754326706,
+          "exact_pcm_equal": false
+        }
+      },
+      "guarded": {
+        "authored": {
+          "hops": 988,
+          "target_active_hops": 988,
+          "digital_active_hops": 673,
+          "target_positive_missing": 278,
+          "target_zero_digital": 0,
+          "quiet_target_hops": 535,
+          "quiet_target_retained": 315,
+          "quiet_native_input_rms_median": 0.007222859189799939,
+          "strong_target_hops": 326,
+          "strong_target_retained": 267,
+          "target_positive_reference_hops_lost": 4,
+          "target_zero_new_hops": 0,
+          "new_target_positive_hops": 23,
+          "relative_target_mae": 0.3263428800634879,
+          "relative_target_active_mae": 0.3263428800634879,
+          "source_direction_confirmed_reversals": 0,
+          "source_direction_confirmed_lost_or_weakened": 0,
+          "emphasis_event_summary": {
+            "events": 61,
+            "activity_within_one_hop": 55,
+            "median_abs_offset_ms": 1.4909000000000727,
+            "max_abs_offset_ms": 15.278000000000347
+          }
+        },
+        "digital": {
+          "reference_active": 655,
+          "output_active": 673,
+          "missed": 5,
+          "new": 23,
+          "digital_energy_ratio": 1.0227542238606135,
+          "pan_abs_mean": 0.0,
+          "direction_reversals": 0,
+          "pcm_difference_rms": 2.0281129752101887,
+          "per_active_hop_energy_ratio_quantiles": [
+            0.0,
+            0.9105769230769231,
+            1.028229255774166,
+            2.4858985314952653,
+            12319.190476190477
+          ],
+          "strong_transient_relative_error": 0.03045217937656569,
+          "max_block_amplitude_delta": 712.8286503149446,
+          "exact_pcm_equal": false
+        }
+      }
+    },
+    {
+      "case": "Nature/RaininCar1",
+      "family": "rain-contact",
+      "source_direction_reliable_hops": 205,
+      "source_direction_ambiguous_hops": 1396,
+      "protected_hops": 1153,
+      "active_modulated_hops": 392,
+      "per_control_min_gain": [
+        0.9973574276180157,
+        0.9790783409292771,
+        0.9786345610144924,
+        0.9970183344947893
+      ],
+      "per_control_max_gain": [
+        1.099897620782404,
+        1.0740994986439416,
+        1.0333032708456438,
+        1.0272485348413491
+      ],
+      "identity": {
+        "authored": {
+          "hops": 1601,
+          "target_active_hops": 1600,
+          "digital_active_hops": 1377,
+          "target_positive_missing": 128,
+          "target_zero_digital": 0,
+          "quiet_target_hops": 824,
+          "quiet_target_retained": 696,
+          "quiet_native_input_rms_median": 0.014714478395607945,
+          "strong_target_hops": 9,
+          "strong_target_retained": 9,
+          "target_positive_reference_hops_lost": 0,
+          "target_zero_new_hops": 0,
+          "new_target_positive_hops": 0,
+          "relative_target_mae": 0.15836955571456884,
+          "relative_target_active_mae": 0.15836955571456884,
+          "source_direction_confirmed_reversals": 0,
+          "source_direction_confirmed_lost_or_weakened": 0,
+          "emphasis_event_summary": {
+            "events": 318,
+            "activity_within_one_hop": 284,
+            "median_abs_offset_ms": 1.2530000000001706,
+            "max_abs_offset_ms": 66.97849999999985
+          }
+        },
+        "digital": {
+          "reference_active": 1377,
+          "output_active": 1377,
+          "missed": 0,
+          "new": 0,
+          "digital_energy_ratio": 1.0,
+          "pan_abs_mean": 0.0,
+          "direction_reversals": 0,
+          "pcm_difference_rms": 0.0,
+          "per_active_hop_energy_ratio_quantiles": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "strong_transient_relative_error": 0.0,
+          "max_block_amplitude_delta": 0.0,
+          "exact_pcm_equal": true
+        }
+      },
+      "unrestricted": {
+        "authored": {
+          "hops": 1601,
+          "target_active_hops": 1600,
+          "digital_active_hops": 1409,
+          "target_positive_missing": 110,
+          "target_zero_digital": 0,
+          "quiet_target_hops": 824,
+          "quiet_target_retained": 714,
+          "quiet_native_input_rms_median": 0.014714478395607945,
+          "strong_target_hops": 9,
+          "strong_target_retained": 9,
+          "target_positive_reference_hops_lost": 1,
+          "target_zero_new_hops": 0,
+          "new_target_positive_hops": 19,
+          "relative_target_mae": 0.15291573931872934,
+          "relative_target_active_mae": 0.15291573931872934,
+          "source_direction_confirmed_reversals": 1,
+          "source_direction_confirmed_lost_or_weakened": 10,
+          "emphasis_event_summary": {
+            "events": 318,
+            "activity_within_one_hop": 287,
+            "median_abs_offset_ms": 1.207450000000776,
+            "max_abs_offset_ms": 49.97169999999984
+          }
+        },
+        "digital": {
+          "reference_active": 1377,
+          "output_active": 1409,
+          "missed": 2,
+          "new": 34,
+          "digital_energy_ratio": 1.0580490700098046,
+          "pan_abs_mean": 0.017302125467721294,
+          "direction_reversals": 6,
+          "pcm_difference_rms": 10.041307822892744,
+          "per_active_hop_energy_ratio_quantiles": [
+            0.0,
+            0.9885205618309759,
+            1.0725930108330428,
+            2.2921382167404207,
+            8820.416666666666
+          ],
+          "strong_transient_relative_error": 0.12512746120589288,
+          "max_block_amplitude_delta": 3192.752453337279,
+          "exact_pcm_equal": false
+        }
+      },
+      "guarded": {
+        "authored": {
+          "hops": 1601,
+          "target_active_hops": 1600,
+          "digital_active_hops": 1393,
+          "target_positive_missing": 120,
+          "target_zero_digital": 0,
+          "quiet_target_hops": 824,
+          "quiet_target_retained": 704,
+          "quiet_native_input_rms_median": 0.014714478395607945,
+          "strong_target_hops": 9,
+          "strong_target_retained": 9,
+          "target_positive_reference_hops_lost": 0,
+          "target_zero_new_hops": 0,
+          "new_target_positive_hops": 8,
+          "relative_target_mae": 0.15587083647430303,
+          "relative_target_active_mae": 0.15587083647430303,
+          "source_direction_confirmed_reversals": 0,
+          "source_direction_confirmed_lost_or_weakened": 2,
+          "emphasis_event_summary": {
+            "events": 318,
+            "activity_within_one_hop": 286,
+            "median_abs_offset_ms": 1.2415000000003396,
+            "max_abs_offset_ms": 44.971699999999835
+          }
+        },
+        "digital": {
+          "reference_active": 1377,
+          "output_active": 1393,
+          "missed": 0,
+          "new": 16,
+          "digital_energy_ratio": 1.0156701484400419,
+          "pan_abs_mean": 0.006742427533427759,
+          "direction_reversals": 2,
+          "pcm_difference_rms": 2.0036743392570586,
+          "per_active_hop_energy_ratio_quantiles": [
+            0.8073394495412844,
+            0.9999379008681799,
+            1.0,
+            1.20866324011424,
+            124.73019801980197
+          ],
+          "strong_transient_relative_error": 0.009739240072000072,
+          "max_block_amplitude_delta": 583.2169407690418,
+          "exact_pcm_equal": false
+        }
+      }
+    }
+  ],
+  "receipt_scope": "Sanitized aggregate summary; exact event rows preserved privately."
+}

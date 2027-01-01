@@ -1,0 +1,58 @@
+{
+  "commons_fx_frozen_sha256": "6ebf7c514fa4718bdba1eea2b2c23e8414a5aac75db7f37bf0c2ddff0729f7e6",
+  "metadata_sha256": "5f6f154dab35957a5e10d504586fde5aae40beb50ed670a74cb92425db91670c",
+  "old_music_index_sha256": "019ac5e8dafea611f7f4973025f127c2d1afe7171cabe282bb4fbd444fd6cc17",
+  "records": [
+    {
+      "families": [
+        "creator:metzner",
+        "creator:ulrichmetzner"
+      ],
+      "family": "commons:ulrichmetzner",
+      "id": "commons:127143563",
+      "provenance": {
+        "collection": "Wikimedia Commons creator own work",
+        "creator": "Ulrich Metzner",
+        "description": "I played a small improvisation as a sound. The instrument got new strings and a new keyboard.",
+        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "page": "https://commons.wikimedia.org/wiki/File:Impro_Spinetto_Metzner.ogg",
+        "publisher_bytes": 1453408,
+        "publisher_sha1": "e904b8b79714ec9965a801e58710ace2d0552fa2",
+        "revision": 738352267,
+        "source": "Own work it is my own music on my own spinetto",
+        "title": "File:Impro Spinetto Metzner.ogg",
+        "uploader": "Metzner"
+      },
+      "rights": "CC0 creator-dedicated original work; Original instrument improvisation explicitly described as creator own music.",
+      "role": "music",
+      "split": "train",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Impro_Spinetto_Metzner.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+    },
+    {
+      "families": [
+        "creator:yuyuyunoyuusuke1"
+      ],
+      "family": "commons:yuyuyunoyuusuke1",
+      "id": "commons:152976232",
+      "provenance": {
+        "collection": "Wikimedia Commons creator own work",
+        "creator": "Yuyuyunoyuusuke1",
+        "description": "ゲーム用のフリーBGMです",
+        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "page": "https://commons.wikimedia.org/wiki/File:GameBGM.ogg",
+        "publisher_bytes": 3997545,
+        "publisher_sha1": "80c5164ae22dcff0714d9b55ae4ab259e37a4bcc",
+        "revision": 1267066398,
+        "source": "Own work",
+        "title": "File:GameBGM.ogg",
+        "uploader": "Yuyuyunoyuusuke1"
+      },
+      "rights": "CC0 creator-dedicated original work; Creator states this is game background music; own work and direct CC0 holder dedication.",
+      "role": "music",
+      "split": "train",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/0b/GameBGM.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+    }
+  ],
+  "reserved_artist_names_sha256": "f13af297e4a99216b05ce949b4a2fcb49c9f6c62f5b5a5a6b5af47dca0e1b882",
+  "scope": "supplementary original modern CC0 music, train only; no representative DnR"
+}

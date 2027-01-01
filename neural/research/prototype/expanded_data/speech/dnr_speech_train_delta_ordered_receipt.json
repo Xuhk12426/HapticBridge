@@ -1,0 +1,34 @@
+{
+  "added_sampling_family_components": 3,
+  "after_train_speech": {
+    "declared_families": 660,
+    "independent_connected_components": 85,
+    "native_stereo_records": 0,
+    "original_nonduplicated_seconds": 11160.199604166663,
+    "records": 1685,
+    "sampling_family_components": 313,
+    "unique_compressed_assets": 1420
+  },
+  "all_old_partition_census_unchanged_except_train_speech": true,
+  "before_train_speech": {
+    "declared_families": 646,
+    "independent_connected_components": 87,
+    "native_stereo_records": 0,
+    "original_nonduplicated_seconds": 10942.290083333328,
+    "records": 1651,
+    "sampling_family_components": 310,
+    "unique_compressed_assets": 1401
+  },
+  "delta_index_sha256": "97c55a91bf60a8878db1f769ed5cfa03397d2b176eabc13dc3a3e0c319410106",
+  "delta_original_interval_seconds": 217.90952083333335,
+  "delta_parent_stems": 19,
+  "delta_primary_speaker_families": 31,
+  "delta_records": 34,
+  "excluded": {
+    "existing_id": 330,
+    "not_train": 32
+  },
+  "known_old_recording_identity_check": "ID/upstream source path/raw asset interval/available decoded PCM; multiple independent utterances in existing train families allowed",
+  "scope": "train-only delta; never modify first five-index snapshot or held-out/VCTK panels",
+  "source_bank_cross_partition_closure": "PASS all five frozen indices plus delta; no overlap across train/dev/reserve/test"
+}

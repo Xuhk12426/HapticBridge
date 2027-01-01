@@ -376,3 +376,52 @@ added 18 active hops and denim was silent. No calibrated tactile
 enhancement established. Do not repeat proxy optimization; acquire
 independently authored device-relevant paired audio/tactile evidence,
 test actual target reachability and per-hop preservation first.
+
+### N1 actual +200 diagnosis: data exposure before objective changes
+
+On the frozen first development panel, 200 additional ordinary Adam
+updates materially improved physical and quiet output, but dialogue
+suppression regressed. Independent receipt analysis attributes ~98%
+of N1's remaining rendered nuisance energy to four high-level
+LibriSpeech clips, one alone ~78%; only 12/200 actual speech train
+draws came from LibriSpeech. Regression also spans gain strata and
+other families, so not simply an outlier or pooled-metric artifact.
+Train-only median post-gain scored RMS: speech -47.43 dBFS, effects
+-49.30, music -29.73. Unique native speech recording QA value
+distribution differs across corpora (Libri median -24.31 versus
+DnR -30.37 dBFS). No comparable per-record QA RMS in music/effect
+indexes; do not assume a balanced all-role level distribution based
+on incomplete metadata. Nominal mixed recording/family deck,
+unchanged -24..0 role-independent gains, materially increases actual
+opportunity for diverse Libri utterances and natural levels; no new
+architecture, artificial amplification, lower renderer thresholds,
+or new level-specific loss yet. First 800 nominal attempts do not
+cover all 719 expanded FX groups; ~1440 nominal attempts permit
+a full 720-family arm if feasible, but actual exposure and held-out
+learning curves govern continuation. Actual validation completed on
+evaluated N1+200 and exact original Adam920; no new training was
+launched by that validation. Keep ongoing original matched runs.
+
+Predeclare new VCTK and independently sourced Commons support panels
+before any model scores. VCTK ordinary baseline 34 independent
+positive groups; Commons current 23 complete files, 20 active and
+17 quiet-supported groups, additional 7 blocked by explicit rate
+limit. These are distinct out-of-corpus development challenges, not
+representative DnR. Select one checkpoint before each fresh panel
+score, do not select based on that panel then call the result held-out.
+Continuation wrappers bind exact parent/renderer/gate receipts and
+train-only data closure.
+
+N3 authored Lofelt research-only pairs (six, five physical mechanisms)
+establish limited route control, not deployment clearance for derived
+assets. Initial privileged route proof improved quiet target activation
+1734/2214 to1773/2214, only two rain clips drove improvement; timing
+and spatial errors remain. Source/time-aware gain guard on these two
+clips eliminated source-confirmed reversal in rain-car (one to zero)
+and reduced strong-transient relative error 12.51%→0.974%, while
+umbrella lost four positive reference hops. This is materially
+different from an unconditional pan constraint or flattened bands:
+frequency-specific controls remain, strong source-specific direction
+and transient intervals constrain only where supported. No safe
+cross-mechanism result, no new N3 optimizer, no weakening of existing
+renderer or production thresholds.
