@@ -569,3 +569,8 @@ source trials. Stage 0 scoped PASS unchanged.
 - All current actual scope and exact evidence links in updated
   `NEURAL_POC.md`. No product activation, production, signing, release or
   laptop work authorized.
+- PMA synchronized N3 actual reachability complete: 12 fixed attenuation
+  candidates per both voltage references, 0 feasible. No candidate
+  improves relative shape consistently without intensity/activity
+  regressions. Four final event repeats not scored, no model training.
+  Further PMA same-family learned objective not justified.

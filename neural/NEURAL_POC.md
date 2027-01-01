@@ -177,3 +177,12 @@ learned advantage established yet. Complementary UOttawa bearing metadata
 and individual raw files identified, but explicit direct 403, browser download
 timeouts and URL policy denial prevented actual retrieval. Not a reason to
 ignore PMA. See [new synchronized source and measured preflight](research/N3_SYNCHRONIZED_PMA_SOURCE.md).
+
+The actual synchronized PMA six-event train-prefix reachability oracle
+tested 12 fixed conservative settings at each of both locked voltage
+references through the actual renderer. All rejected: best nominal
+shape improvement .03890 at1V (Body .95) worsened 10V (.00315 L1 increase)
+and failed tactile preservation criteria. These data establish real
+aligned/acquired physical signal and real active rendering, not a
+credible learned enhancement target. Four reserved individual events
+not scored; no new optimizer updates.

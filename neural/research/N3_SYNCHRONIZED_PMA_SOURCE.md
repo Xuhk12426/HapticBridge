@@ -64,3 +64,51 @@ calibrated grip acceleration/direction ground truth.
 
 Exact numeric preflight: prototype/N3_PMA_SYNCHRONIZED_PREFLIGHT_RECEIPT.json;
 reproduction script: prototype/n3_pma_synchronized_preflight.py.
+
+## Actual bounded training-prefix renderer reachability
+
+Independent reviewer identified that ordinary mono uses actual broad Low/Body/
+Presence routes with fixed carriers, and actual detail only uses fine indices
+10–17; previous texture fine indices4–8 often cannot affect delivered output.
+A materially distinct limited reachability test used all continuous causal
+history in a prefix containing the first six chronological events. Exact
+acceleration-only criterion and300ms closure yield ten events; last four
+were not individually rendered/scored for this experiment. The earlier
+whole-stream descriptive aggregate was exposed, so even those four would
+only be repeated-event diagnostic evidence, not a blind independent family.
+
+At both fixed voltage references, evaluate the same predeclared uniform
+attenuation control, one-at-a-time Low, Body, Presence, Air, and actual
+detail groups, gains.95/.90. No evidence amplification, no per-event gain or
+time shifting. Actual output must retain all baseline-positive prefix hops,
+per-event exact onset, RMS and peak between90–100% of baseline, no
+new outside-event activity or increased non-acceleration windows. Every
+50ms measured acceleration-active shape window with no digital output
+is penalized L1=2 (rather than hidden). No event shape regression and a
+minimum .01 macro improvement at both scales required to justify a
+subsequent learning trial; this is a predeclared experiment decision rule,
+not a new production gate.
+
+| Actual training-prefix result | 1V | 10V |
+|---|---:|---:|
+| Baseline penalized relative shape L1, six-event macro | 1.83365 | 1.88256 |
+| Baseline active 5ms hops | 98 | 44 |
+| Acceleration target windows | 36 | 36 |
+| Largest nominal shape improvement (Body .95 at1V) | .03890 | -.00315 |
+
+All twelve candidate settings rejected at both voltage scales; no shared
+candidate selected. Body .95 improves conditional shape at1V but fails
+multiple intensity/onset/activity/individual-event criteria and degrades at
+10V. Presence/Air are identity/no actual benefit; detail often loses
+baseline activity. This demonstrates a scoped limitation of the current
+renderer/relative target and bounded one-group intervention, not that all
+N3 models are impossible. No trained enhancement, no reserved individual
+event evaluations, no arbitrary amplification, no physical direction or
+calibrated controller claim. The representative N3 supervision/actual
+benefit gate remains NO-GO; another TCN trained to this unsupported target
+would not be justified by the actual oracle.
+
+Raw numeric evidence (no audio) SHA
+994688f4c8673ca157f28d981d70a41862744cf01e7d665a99a4bdf3e61c87e8,
+`prototype/N3_PMA_RENDERER_REACHABILITY_RECEIPT.json`, exact
+`prototype/n3_pma_renderer_reachability.py`.
