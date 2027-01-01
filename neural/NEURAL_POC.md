@@ -505,3 +505,51 @@ checkpoint summary overlapped setup. Therefore these are actual
 
 [Sanitized actual benchmark receipt](research/prototype/TRAINED_CASCADE_STREAMING_ACTUAL_RECEIPT.json).
 The numerical engineering scope passes, paced latency remains NO-GO.
+
+### Second actual data-driven learning and measured N2 source QA
+
+N1 new mixed recording/family continuation has genuinely executed
+the first 50 successful additional Adam updates (global970) from
+exact selected original+200 parent. 50 previously unseen speech
+recording keys, including 21 LibriSpeech utterances, compared with
+only 12 LibriSpeech draws across all first200 original updates.
+50 physical draws cover48 new original recording keys/48 groups;
+13 music replay draws cover12 new recording keys. These are measured
+successful training exposures, not a claim of improved model quality.
+The original frozen independent panel remains the same and the next
+actual evaluation is at mixed+200. Exact recovery checkpoint
+9658bbf41c76233742bbcf8febf565f87e307b8c66804832a171d8c79b9fb76e;
+[aggregate exposure](research/prototype/N1_MIXED_ACTUAL_EXPOSURE50.json).
+
+Full actual N2 train-only source census completed, 1,023/1,023 input
+intervals, representing 951 FX original recording identities/719
+sampling components plus 69 music identities/20 connected
+components. Generated8,184 legitimate windows (7,632 FX,552 music)
+using the same variable-length geometry and role-independent gain,
+zero failures. All source bytes verified (1.115GB), elapsed262.44s
+with narrow fast native path and original compressed fallback.
+955 direct PCM attempts,72 original calls including4 exact
+first-format parity checks. No evaluation media/model read.
+
+| Natural score per recording | Effects | Music |
+|---|---:|---:|
+| Native RMS median | -34.66dBFS | -25.22dBFS |
+| Post-gain RMS median | -47.58dBFS | -37.94dBFS |
+| Native score RMS p10 | -56.86 | -30.78 |
+| Native score RMS p90 | -20.80 | -17.40 |
+| Active occupancy median | .580 | .686 |
+
+The actual imbalance is material even after broad acquisition,
+not inferred solely from previous failed examples. FX has native
+score windows below-45dBFS 2,187 vs only9 music; middle -35..-25
+FX2,095/music216, -25..-15 FX1,507/music260. Do not remove sparse
+quiet FX or amplify source audio to force common support. Revised
+separate ordinary N2 research branch will use measured natural-
+level/occupancy strata on half of draws where both roles have
+independent support, with remaining unconditional mixed family/
+recording draws retaining tails. Same gain policy, original
+architecture/loss and exact original Adam200 starting state.
+Preserve an ordinary mixed-deck matched-control experiment definition;
+do not ascribe any improvement to balancing without that comparison.
+No representative Phase3 qualification or gate change.
+[Actual census](research/prototype/N2_ACTUAL_TRAIN_SOURCE_QA_CENSUS.json).
