@@ -209,3 +209,18 @@ authored/perception supervision with legitimate training/distribution rights.
 X-Capture alone or lower proxy loss is insufficient. N3 remains separately
 unqualified; continue legitimate scoped acquisition and actual experiments
 without treating missing full supervision as a reason to stop all research.
+
+**H4/H6 prospective mechanism diagnostic (frozen 10:38 PT):** compare the
+three saved N1 heads (retention parent, mixed +200 and mixed +800) on the
+same 42 TRAIN-only original recordings, 21 disjoint conservative groups
+per role. H3 original/group overlap excluded before selection; no held-out
+or new optimization. Fixed signed projection separates scalar gain from
+orthogonal distortion, actual renderer outputs and unchanged pass/zero
+anchors remain primary; scalar-resynthesized signal is explicitly an
+analytical, noncausal comparator, not a candidate model. Input-only shared
+level/occupancy/channel strata and family-level uncertainty report missing
+support. A fresh independent reviewer verified the exact reconstructed
+source after the cloud reset and the frozen plan (SHA256
+e7a96b39737e183c9974556787ed9492f8e5417dbd926fbf924cf0e541d574f6);
+four lightweight mechanism/selection tests passed. Model inference has
+not yet run. [Protocol](research/prototype/H4H6_N1_RESIDUAL_MECHANISM_PROTOCOL.md).

@@ -755,3 +755,19 @@ not architecture change. No retune/rerun; actual beneficial information is
 modest on this diagnostic. Independent review recommends next H4/H6 actual
 frozen checkpoint decomposition and renderer mechanism question before
 proposing any supervision change. [Result](research/prototype/H3_TRAIN_HISTORY_ACTUAL_DIAGNOSTIC.json).
+
+## 10:38 Pacific — checkpoint recovery and next diagnostic
+
+A cloud execution reset interrupted the matched N2 control after the 200
+updates completed but before its renderer evaluation completed. Recovering
+the exact source indices, authorized media, renderer and optimizer/RNG
+checkpoint succeeded. The original run resumed at local 200/Adam 400 with
+its pending evaluation, not from an earlier optimizer step. N1 +800 and
+N2 balanced +450 remain separately preserved. No new quality result is
+claimed yet.
+
+The independent H4/H6 train-only mechanism protocol is implemented and
+frozen at 42 conservative source groups (21 each for DX/FX; excludes the
+previous H3 groups); no new optimization or held-out draw. The reviewer
+rechecked the reconstructed source and frozen metadata after reset.
+[Protocol](research/prototype/H4H6_N1_RESIDUAL_MECHANISM_PROTOCOL.md).
