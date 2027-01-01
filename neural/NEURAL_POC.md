@@ -298,3 +298,38 @@ native stereo evidence. New VCTK independent ordinary speech panel
 has 108 real recordings/36 speakers/35 connected groups, 34 positive
 baseline groups; no candidate scores or training use. Keep second
 corpus independent rather than retune repeatedly on it.
+
+### Phase 1 independent N2 learning at additional update 200
+
+N2 was evaluated with legitimate isolated music/effects inputs, so no
+N1 suppression or residual artifact explains this result. Exact
+original200 N2 model/Adam state plus 200 ordinary additional updates;
+200 effect draws covering 200 index records/sampling components and
+200 music draws covering 33 distinct index records/12 contributor
+components. Unique index-record interval unions 161.74s effects and
+167.30s music; not total available source duration. Exact same
+existing development effects panel as N1, separate nuisance music
+panel of 22 cases/11 conservative components.
+
+| Actual renderer observation | Parent | Additional 200 |
+|---|---:|---:|
+| Strict physical retention | 1089/2713 (40.14%) | 57/2713 (2.10%) |
+| Quiet effect recall | 688/1196 (57.53%) | 53/1196 (4.43%) |
+| Strict family macro | 60.19% | 10.32% |
+| Quiet family macro | 68.51% | 11.84% |
+| Onsets retained | 218/271 | 127/271 |
+| Music pooled attenuation | 24.25dB | 39.27dB |
+| Music positive family median attenuation | 0.106dB | 10.132dB |
+| Music unwanted output blocks | 1301 | 887 |
+| Physical unsupported active blocks | 11 | 4 |
+
+N2 learned stronger music suppression but severely regressed physical
+retention; parent also failed family-level music suppression. Both
+remain NO-GO, no stage advancement. Training loss is not a substitute
+for actual rendered output (waveform error FX .1136→.2014).
+Retain actual checkpoints and continue the remaining matched-budget
+ordinary experiment; independent source-level diagnosis and expanded
+recording exposure before a justified objective correction. No
+per-update monotonic veto or threshold change. Exact evaluated N2
+checkpoint SHA1a3ee0c0c99964ad4f01789c24e006d2452166865f677799aa0c335670a55590,
+[receipt](research/prototype/EXPANDED_PHASE1_N2_EVAL200.json).

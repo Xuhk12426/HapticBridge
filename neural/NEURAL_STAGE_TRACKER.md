@@ -641,3 +641,13 @@ source trials. Stage 0 scoped PASS unchanged.
   original-recording split closure passed. No new data retrofitted into
   running experiments. New independent VCTK actual frozen baseline
   34 positive-support speech groups, evaluation planned after selection.
+
+## 2027-01-01 08:20 Pacific — first actual expanded-data N2 evaluation
+- Independent N2+200 with no N1 input error: actual pooled music
+  suppression 24.25→39.27dB, family median .106→10.132dB, but
+  physical 1089→57/2713 and quiet 688→53/1196. **NO-GO**; avoid
+  declaring success from attenuation that removes physical effects.
+  Preserve matched experiment and independent source-level audit.
+- N1 original run continues beyond +300 updates. Evaluation and
+  next mixed-recording exposure infrastructure independently checked;
+  no new model deployed or production training.
