@@ -822,3 +822,38 @@ receipt, still not enhancement/target accuracy. [Identity proof](research/protot
 Sony primary research and N3 audio-only auxiliary hypotheses documented,
 not architecture replacement; HAVdb official file access blocked by actual
 403 despite range header. All current gates unchanged.
+
+## 11:38 Pacific — paired N1 verdict and new diagnostic
+
+Both H4 arms finished the exact matched 200-update interim. Ordinary
+control retained 153/2,713 physical and 64/1,196 quiet blocks; envelope
+candidate retained 136 and 64, respectively. Onsets 155/271 versus
+162/271. Both substantially regressed from the retention parent
+(1,602 and 522). Independent family bootstrap found no credible joint
+advantage, including nuisance attenuation and music preservation.
+The planned +400 continuation is stopped; both evaluated checkpoints
+and optimizer state are preserved. No architecture abandonment,
+production qualification, or conclusion about all tactile supervision.
+[Matched actual report](research/prototype/N1_TACTILE_MATCHED200_RESULT.md).
+
+Under the permanent workflow, fresh initially independent reviews
+reframed the isolated-role failure rather than adding another loss.
+The next bounded diagnostic asks whether a frozen model's local
+internal features contain source-role information that its actual output
+does not use. No separator update, development/test tuning, or curriculum
+advance is authorized by this diagnostic. Equal temporal support and
+corpus-confound controls must be reviewed before real execution.
+[Research reassessment](research/prototype/ISOLATED_ROLE_FAILURE_REASSESSMENT.md).
+
+N3 completed the preregistered X-Capture reciprocal spectral contrast.
+Only 14/24,000 native hops were jointly eligible; 10/24 objects changed.
+Seven versus three changed objects passed the descriptive energy and
+event preservation checks; reverse perturbation lost four quiet hops.
+Stop this fixed contrast, not N3 as a whole. Hammer excitation is not
+vibration-response or controller ground truth.
+[Actual contrast](research/prototype/n3_cross_source/XCAPTURE_CAUSAL_REACHABILITY_RESULT.md).
+A fresh independent review identified Cluster Haptic Texture Dataset as a
+potential complementary airborne-audio/acceleration source; actual
+rights, selective acquisition, alignment and native reachability remain
+to be demonstrated. N1, N2 and N3 production gates remain NO-GO; no
+held-out DnR panel files were read or added in this milestone.

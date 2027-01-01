@@ -386,3 +386,40 @@ Durable newer snapshots must be uploaded every25; local atomic save by
 itself does not survive executor loss. Prior +100 checkpoints retained
 as recovery baseline; no scientific change or claim of +125 boundary
 behavior until actually observed.
+
+**11:38 PT H4 matched200 verdict and failure-triggered research:** identical
+200 successful updates in both arms; actual independent dev strict
+153 vs 136/2713, quiet 64 vs 64/1196, onset 155 vs 162/271.
+Retention parent 1602/2713, 522/1196. Paired FX strict family delta
+−.00149 CI[−.01082,+.00849]; quiet −.00331 CI[−.01970,+.00982];
+onset +.00526 CI[−.00691,+.01716]. Positive speech family median
+15.563 vs 15.824 dB but pooled 5.164 vs 5.095; music retention also
+regresses. No joint improvement or meaningful basis for +400 in either
+arm. Both exact evaluated optimizer states preserved.
+[Matched result](research/prototype/N1_TACTILE_MATCHED200_RESULT.md).
+Two initially unanchored independent research reviews converged on
+a bounded frozen local feature role-information diagnostic before any
+further optimization. Independent primary-source reassessment distinguishes
+isolated identity from overlap, representation from output allocation,
+and scale-sensitive tactile fidelity from acoustic proxies. In particular,
+Petermann et al.'s actual activity-only auxiliary had lower average
+SI-SDR than ordinary supervision (7.0 vs 7.4), while conditioning was
+modestly better (7.8); it does not justify blindly adding semantics to
+this task. No repetition of H3 raw history, signed-mask reachability,
+or rejected per-step trust-region interventions. Prospective H5
+protocol/code independently reviewed; execution pending fixes to
+temporal support parity, cohort receipts and corpus confounding.
+[Reassessment](research/prototype/ISOLATED_ROLE_FAILURE_REASSESSMENT.md).
+
+**11:38 PT N3 actual bounded native contrast:** both reciprocal fixed
+Low/Body ±log(1.05) policies affect 14/24000 native hops (14/298 active),
+10/24 objects, no new activation. Low+/Body− passes descriptive
+preservation on 7/10 changed objects; reciprocal 3/10 and loses four
+quiet reference hops. Independent reproduction agrees. Stop this
+fixed policy; no calibrated target/hardware or broad infeasibility
+claim. [Result](research/prototype/n3_cross_source/XCAPTURE_CAUSAL_REACHABILITY_RESULT.md).
+Independent fresh research prioritizes relative paired vibration evidence
+from Cluster Haptic Texture Dataset (official author-hosted Apache-2.0
+metadata, lab sliding contact, nonspatial machine-noise reference
+channel), contingent on actual access, timing, and unchanged native
+renderer reachability; no unverified controller target or model update.
