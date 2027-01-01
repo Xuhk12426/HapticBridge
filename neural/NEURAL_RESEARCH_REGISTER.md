@@ -137,3 +137,16 @@ configuration differs exactly design/candidate geometries/selection schema.
 Control nominal800 and evaluation cadence200, compare +200/+400; do not claim
 result or new updates until measured. N1 remains active through +800 before
 conditional history-probe decision. No production, no gate changes.
+
+**10:21 PT conditional H3 diagnostic frozen before +800 renderer results.**
+Independent method and source review approved metadata-only plan freeze after
+donor-dependence correction: identical current evidence, two distinct unrelated
+donor assignments on retained dual-supported groups (descriptive, not false
+independent CI), primary paired family bootstrap; raw and exact full/scored
+mixture/target/generator metadata hashes. Fixed train-only conservative group
+census speech85, effects719; preselected64 each, 42 fit/22 probe each, no mixed
+role group. Actual plan digest 9d875e17b6a4b17648293e47c53cb6b29e8bad41e3e39126cab08a6595ba424c;
+no audio decoded or classifier fitted. Source and 4 numerical/metadata tests:
+[H3 train history protocol](research/prototype/H3_TRAIN_HISTORY_PROTOCOL.md).
+Execution only if actual +800 evidence warrants it. A positive information
+probe is not evidence of actual tactile improvement or a phase pass.
