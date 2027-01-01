@@ -720,3 +720,13 @@ Record actual source exposure/compute and retain balanced state for later
 justified resumption. No causal balanced-vs-control conclusion yet.
 See [register](NEURAL_RESEARCH_REGISTER.md), actual N1/N2 receipts and paired
 comparisons in the prototype folder. Original production gates unchanged.
+
+10:12 PT independent scientific decision executed: balanced N2 paused safely
+after local450/Adam650 exact durable checkpoint, prior local400 actual scored.
+The scheduled ordinary mixed-control C1 has launched from original Adam200
+with identical true source index bindings, QA, loss, optimizer, model,
+renderer and frozen panel; matched only sampler design. Actual preflight WOLA
+max difference0 and legal PCM. N1 continues one bounded +800 interval; only if
+tradeoff persists, first test historical context availability/semantic evidence
+with train-only families before a prospective matched causal-tap experiment.
+See [register](NEURAL_RESEARCH_REGISTER.md). No new learned control result yet.
