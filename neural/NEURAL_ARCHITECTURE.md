@@ -54,3 +54,135 @@ after the first chunk provides space for that dependency plus processing.
 [Playout](research/prototype/deadline_replay.py) simulates this delayed choice
 with an epoch and sequence index. Its cloned tensors and Python checks belong
 only in replay. No live capture, device ownership or renderer thread changed.
+
+## Maintainer-selected final architecture direction (2027-01-01)
+
+The current maintainer decision selects the production architecture below.
+This direction is no longer an open-ended hypothesis; numerical capacities
+remain starting targets that require measured quality and performance.
+
+| Component | Selected architecture | POC target | Initial production target |
+|---|---|---:|---:|
+| N1 | Independent causal joint-stereo frequency U-Net, dialogue/non-dialogue outputs | ~100K | ~450K |
+| N2 | Independent causal joint-stereo frequency U-Net on N1's non-dialogue residual, music/effects outputs | ~100K | ~500K |
+| N3 | Gated multiscale causal residual TCN, six width-32 blocks, kernel 3, dilations 1/2/4/8/16/32, cached state and multiscale fusion | ~10K | ~30K |
+
+N1/N2 preserve stereo phase, relative level and transients through aligned
+intermediate supervision. N1 must retain quiet physical effects beneath
+dialogue. N2 must retain quiet effects and overlapping transients beneath
+music. Both stages must pass isolated recognition before curriculum
+advancement. Train each head against explicit source masks and source stems
+before cascade fine-tuning where useful. Do not infer architecture failure
+from a loss curve or an unlearned undersized experiment.
+
+N3 enhances existing physical-effect information and feeds the existing
+deterministic spatial renderer. At the specified 5 ms feature interval, six
+kernel-3 blocks add 126 past intervals (630 ms) with no future neural
+lookahead. Keep independent left/right evidence and enough spectral/tactile
+detail to preserve timing, attack, sustain, decay, texture and moving or
+simultaneous effects. Use bounded residual changes; the renderer continues to
+own synthesis, calibration, capability adaptation and hardware output. The
+Cluster material experiment remains exploratory: its mono audio and
+accelerometer windows are not aligned stereo controller-drive ground truth.
+
+The current N1/N2 POC in [`subband.py`](research/prototype/subband.py) uses
+ordered-frequency input and the same stateful causal mask mechanism for the
+baseline and longer-context comparison. The baseline's five-frame temporal
+kernel has four cached past frames. The multiscale arm adds six dilation
+blocks. Its per-head support is 130 feature-frame intervals plus analysis
+window, about 357.3 ms; N2's residual cascade can compose to about 704 ms of
+past input support. Both have zero future feature-frame dependency. The
+shared WOLA path still has up to 511 samples (10.65 ms at 48 kHz) of analysis
+lookahead; this is separate from neural lookahead and total latency.
+
+Ordered frequency layout keeps all 256 non-Nyquist bins contiguous through
+the local frequency convolutions. The older packed layout maps each 64-bin
+chunk into separate channels, so its local filters cannot cross chunk seams.
+Current parameter counts are 82,086 per baseline head (width 48) and 84,126
+per multiscale head (width 40); they are near the 100K per-stage POC starting
+budget and are not evidence for the 450–500K production models. The current
+U-Net keeps channel width constant across two frequency reductions; exact
+published LiteCASS reproduction and production scaling are unverified.
+
+The signed real-mask parameterization can represent isolated 0/1 masks with
+zero imaginary phase correction. The initial direct binary run nonetheless
+failed recognition: N1 collapsed to all-negative under an unweighted
+one-positive/two-negative source mix; N2 did not recognize its positive music
+class on the one-family validation set. A same-budget class-balanced baseline
+also failed: N1 validation balanced accuracy was 0.546 and N2 was 0.508. This
+is a supervision/optimization investigation, not a representation rejection
+and not a representative DnR gate pass.
+
+All original acceptance thresholds, frozen-heldout rules, licensing and
+provenance constraints, actual renderer scoring, native priority and hardware
+boundaries stay unchanged. Full DnR v3 representative qualification remains
+mandatory. The limited Cloud source panel and current POC experiments do not
+satisfy that qualification, authorize production training, or activate a
+learned fallback.
+
+### Implemented N3 TCN POC
+
+[`n3_causal_tcn.py`](research/prototype/n3_causal_tcn.py) implements the
+selected six-block causal depthwise-separable gated TCN over the existing
+128-field stereo-aware tactile-evidence sequence. It uses dilations
+1/2/4/8/16/32, early/intermediate/deep gated fusion and an explicit per-band
+bounded log-gain residual. It applies the same band gain to left/right RMS,
+left/right rise and aggregate rise; pan, correlation, interchannel lag and
+confidence pass through unchanged. The gain cap is an explicit development
+parameter, and output gains are limited to the existing evidence field bounds.
+
+At width 20 the POC has 10,918 trainable parameters; at width 34 it has
+27,116. The six blocks cache 126 past feature frames (630 ms at 5 ms per
+frame). Zero-initialized output weights make the untrained model exactly
+identity. Five targeted tests pass for both budgets, cache/chunk parity,
+future-prefix invariance, bounded fields, unchanged spatial fields and
+invalid timing rejection. No valid aligned training target is yet established
+for this 128-field interface; the existing Cluster mono contact/accelerometer
+records remain exploratory and do not train or qualify this TCN. No weights,
+renderer integration or physical-output claim exists.
+
+### N1/N2 POC4 and measured CPU execution
+
+The binary-mask POC4 used the signed-complex output constraint with a
+class-balanced, per-example energy-normalized complex reconstruction loss.
+Both heads fit the small training panel; neither has shown reliable
+source-family generalization. The matched 200-update comparison is recorded in
+[N-020](NEURAL_DECISIONS.md). The multiscale arm is a research comparison, not
+a change to the maintainer-selected architecture. It improves the validation
+FX subgroup for N1 while worsening N1 dialogue/music and both N2 groups.
+
+| Variant | Head / isolated target | Train family-macro error | Validation family-macro error | Validation weighted bin accuracy |
+|---|---|---:|---:|---:|
+| Baseline | N1 dialogue | 0.1252 | 0.3235 | 0.4362 |
+| Baseline | N1 effects | 0.0697 | 0.2104 | 0.7187 |
+| Baseline | N1 music | 0.0166 | 0.2053 | 0.7601 |
+| Baseline | N2 effects | 0.0028 | 0.1104 | 0.8622 |
+| Baseline | N2 music | 0.0070 | 0.1920 | 0.7596 |
+| Multiscale | N1 dialogue | 0.1162 | 0.3918 | 0.4317 |
+| Multiscale | N1 effects | 0.0372 | 0.1322 | 0.8712 |
+| Multiscale | N1 music | 0.0067 | 0.2073 | 0.7643 |
+| Multiscale | N2 effects | 0.0005 | 0.2262 | 0.7667 |
+| Multiscale | N2 music | 0.0029 | 0.2711 | 0.6591 |
+
+There are 12 distinct train DX families and 12 FX families, six validation
+families for each, and one music family per split. The 41 panel rows were
+checked with a separate standard-library parser: file hashes match, and
+family labels and source hashes are disjoint across its train, validation and
+exploratory test partitions. Its test partition is not the official DnR v3
+test set. No mixed-source cascade score, renderer metric or tactile
+retention/false-positive gate was measured in POC4.
+
+The two completed training runs used the same private data panel and 200
+updates. Their run timers include periodic evaluation and checkpoint writes
+but exclude source decoding and feature construction. The Cloud guest has
+three visible CPU slots and a two-CPU cgroup quota. A small sequential
+training-step benchmark found the fastest case at one intra-op thread and
+class-balanced microbatch-2 gradient accumulation for both variants; full
+results and run-specific provenance remain in the private handoff artifact.
+This benchmark does not establish final streaming, compiled or renderer
+latency.
+
+Original DnR v3 representative qualification, frozen held-out evaluation,
+source-specific rights review, all existing production gates and the
+separation-plus-renderer acceptance criteria are unchanged. These isolated
+mask results do not pass Stage 2 or authorize production training.

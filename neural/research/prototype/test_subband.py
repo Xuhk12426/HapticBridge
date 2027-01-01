@@ -33,7 +33,7 @@ class Gates(unittest.TestCase):
         torch.set_num_threads(1)
         x = torch.randn(1,2,4099)*.1
         for kind in ['subband_context','subband','subband_direct','subband_signed',
-                     'subband_real']:
+                     'subband_real','subband_ordered','subband_multiscale']:
             model = make_model(kind,8).eval()
             y = full_sequence(model,x)
             torch.testing.assert_close(y.sum(1),x,atol=1e-6,rtol=0)
@@ -41,6 +41,38 @@ class Gates(unittest.TestCase):
             z=x.clone()
             z[...,2511:]=0
             torch.testing.assert_close(full_sequence(model,z)[...,:2000],y[...,:2000])
+
+    def test_frequency_packing_boundary(self):
+        from subband import pack_frequency_features
+        source=torch.zeros(1,1,6,256)
+        source[0,0,0]=torch.arange(256)
+        packed=pack_frequency_features(source,'packed')
+        ordered=pack_frequency_features(source,'ordered')
+        self.assertEqual(tuple(packed.shape),(1,24,1,64))
+        self.assertEqual(tuple(ordered.shape),(1,6,1,256))
+        self.assertEqual(packed[0,0,0,63].item(),63)
+        self.assertEqual(packed[0,1,0,0].item(),64)
+        self.assertEqual(ordered[0,0,0,63].item(),63)
+        self.assertEqual(ordered[0,0,0,64].item(),64)
+
+    @torch.no_grad()
+    def test_signed_head_represents_isolated_binary_masks(self):
+        import math
+        from subband import Head
+        torch.set_num_threads(1)
+        head=Head(8,1,phase=True,signed=True).eval()
+        bound=.5/(2**.5)
+        zero_logit=math.log(bound/(1-bound))
+        one_logit=-zero_logit
+        z=torch.randn(1,3,2,257,dtype=torch.complex64)
+        for target,logit,correction in ((0,zero_logit,-20.),(1,one_logit,20.)):
+            head.out.weight.zero_()
+            head.out.bias.zero_()
+            head.out.bias[:8].fill_(logit)
+            head.out.bias[8:16].fill_(correction)
+            _,_,mask=head(z,return_mask=True)
+            torch.testing.assert_close(mask.real,torch.full_like(mask.real,float(target)),atol=2e-6,rtol=0)
+            torch.testing.assert_close(mask.imag,torch.zeros_like(mask.imag),atol=0,rtol=0)
 
     def test_deadline_handoff(self):
         from deadline_replay import Playout

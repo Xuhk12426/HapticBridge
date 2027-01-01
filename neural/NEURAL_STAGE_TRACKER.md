@@ -43,3 +43,90 @@ isolation. The 20 ms replay still required 558/1,992 fallbacks. Independent
 sensor learning improved on linear regression on two materials only. No
 qualified integrated POC. For the latest recoverable commit use
 `git rev-parse origin/dev/3.0.0-neural-causal-continuation` after fetching.
+
+## Maintainer-selected architecture continuation (2027-01-01)
+
+The user supplied the final architecture plan and explicitly directed work
+toward it in the Cloud POC. Codex Goals confirms the persistent goal is
+**active**. The plan is recorded in [N-019](NEURAL_DECISIONS.md) and
+[architecture](NEURAL_ARCHITECTURE.md). This explicit continuation authorizes
+limited POC implementation and learning experiments; it does not change any
+original production threshold or pass the representative data gate.
+
+Latest source-limited evidence: prior width-96 curriculum trials of 300 and
+600 updates failed the existing renderer-backed development gate. A separate
+200-update direct binary run used 36 isolated N1 examples and 24 isolated N2
+examples. N1 learned the all-negative shortcut (0.667 bin accuracy, no DX
+positive recognition); N2 stayed near chance and failed its one-family music
+validation. The signed mask can express exact isolated 0/1 targets, so this is
+not evidence of representation insufficiency. Independent review verified
+N1's one-positive/two-negative loss imbalance. Its full training checkpoint
+and optimizer state remain in the private Cloud research area; a report-field
+typo was corrected by finalizing that checkpoint without retraining.
+
+A same-budget 200-update class-balanced baseline also failed isolated
+recognition: N1 validation balanced bin accuracy 0.546 (positive DX 0.857,
+negative 0.235); N2 0.508 (positive MX 0.037). Role inputs had nonzero
+variation and gradients were finite, though encoder/temporal gradient norms
+were much smaller than output gradients. The loss still gave silent TF bins
+equal weight. A second correction, energy-weighted class-balanced mask loss,
+is active at the same budget. Its checkpoint reports per-class, energy-weighted
+metrics, feature-plane scales and gradient groups. The matched long-context
+comparison follows after baseline learnability is addressed.
+
+The N3 architecture is now implemented as a separate six-block TCN POC in
+[`n3_causal_tcn.py`](research/prototype/n3_causal_tcn.py), with 128 tactile
+features, bounded per-band residual gain, unchanged direction/correlation/
+timing, width20/34 counts of 10,918/27,116, and 126 cached past frames. Five
+targeted checks pass for parity, causality, output bounds and preservation of
+spatial fields. No aligned qualified N3 training target or renderer integration
+exists yet. Ordered-frequency N1/N2 heads contain 82,086 baseline or 84,126
+multiscale parameters each, with 21.3 ms baseline support versus 357.3 ms per
+multiscale head; the two-head context can compose to about 704 ms. Stateful
+N1/N2 parity is currently verified at width 8 only; no width-40/48 throughput,
+deadline, compiled inference, long-session or renderer integration claim is
+established.
+
+Current private panel SHA-256 is
+`d19039471741349ddaedede000e789f9415541f529f96808a7c8cc314ca6cc50`. It
+contains 85 train DX, 130 train FX, 16 validation DX, 29 validation FX, and
+one MX source family in each split. Its held-out bucket is derived from
+official DnR training material, not the official DnR test partition. This is
+useful restricted POC evidence, but music diversity and representative
+complete-scene coverage remain insufficient. Keep DnR v3 mandatory and do not
+use this panel to claim qualification.
+
+Next active work: complete the energy-weighted fixed-set diagnostic; inspect
+train and validation source-role errors before deciding whether the baseline
+has learned; compare the matched long-context arm only if that direct test is
+meaningful; then test actual N1 residual and N2 on clean versus actual
+residual, continue legitimate data acquisition, and establish independent N3
+supervision/renderer evidence. Progress only through existing acceptance-based
+gates. No production training, model activation, laptop training, or held-out
+test tuning is authorized by this limited continuation.
+
+### User-directed handoff checkpoint — 2027-01-01 UTC
+
+The original master prompt and its production acceptance requirements remain
+unchanged. The width-48 baseline and parameter-matched width-40 multiscale
+POC4 runs each completed 200 updates. Their final isolated role/family errors,
+CPU measurements and private artifact hashes are recorded in [NEURAL_POC.md](NEURAL_POC.md),
+[N-020/N-021](NEURAL_DECISIONS.md) and [NEURAL_ARCHITECTURE.md](NEURAL_ARCHITECTURE.md). Both runs fit training
+sources; neither clears the small-panel validation gap. There is no renderer
+or tactile acceptance result and no POC GO.
+
+The independent panel audit verified 41 selected file hashes and no overlap
+of source hashes or declared family IDs across the panel partitions. The
+panel includes one music family in each split; its exploratory test partition
+is not official DnR v3 test data. Full source audio is excluded from the
+handoff archive and requires separately authorized, rights-aware access in
+Dot's environment.
+
+CPU benchmarking is complete. The measured starting recommendation for the
+next small diagnostic is one PyTorch intra-op thread, one inter-op thread,
+and class-balanced microbatch-2 gradient accumulation. Existing 200-update
+checkpoints, optimizer states and RNG states are preserved. No additional
+training run was started. Work is paused at the user's direction for Dot Cloud
+to continue from the private handoff; this is not completion of the POC. An
+independent reviewer has not yet challenged the final POC4 comparison; the
+separate split parser is not reviewer signoff.

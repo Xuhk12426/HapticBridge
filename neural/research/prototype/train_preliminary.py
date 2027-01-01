@@ -183,9 +183,15 @@ def tensors(ex):
 
 
 def make_model(kind,h):
-    if kind in ('subband_context','subband','subband_real','subband_direct','subband_signed'):
+    if kind in ('subband_context','subband','subband_real','subband_direct','subband_signed','subband_multiscale','subband_ordered'):
+        if kind in ('subband_multiscale','subband_ordered'):
+            from n1_n2_poc import TwoStageCascade
+            return TwoStageCascade(h,multiscale=kind=='subband_multiscale',
+                                   frequency_layout='ordered')
         from subband import Separator
-        return Separator(h, recurrent=kind=='subband_context', direct=kind=='subband_direct', phase=kind!='subband_real', signed=kind=='subband_signed')
+        return Separator(h, recurrent=kind=='subband_context', direct=kind=='subband_direct',
+                         phase=kind!='subband_real', signed=kind in ('subband_signed','subband_multiscale'),
+                         frequency_layout='packed')
     if kind in ('cascade_asinh','cascade_asinh_magnitude'):
         from preliminary_conditioning import ConditionedCascade
         return ConditionedCascade(h,magnitude=kind.endswith('magnitude'))
@@ -383,7 +389,7 @@ def renderer_identity(renderer):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for key in ('root','manifest','output'):parser.add_argument('--'+key,type=Path,required=True)
-    parser.add_argument('--model',choices=('subband_context','subband','subband_real','subband_direct','subband_signed','cascade','direct','complex','cascade_asinh','cascade_asinh_magnitude'),default='cascade')
+    parser.add_argument('--model',choices=('subband_context','subband','subband_real','subband_direct','subband_signed','subband_ordered','subband_multiscale','cascade','direct','complex','cascade_asinh','cascade_asinh_magnitude'),default='cascade')
     parser.add_argument('--channel-mode',choices=('matched_mono','controlled_stereo','native'),default='matched_mono')
     parser.add_argument('--loss',choices=('balanced','legacy'),default='balanced')
     parser.add_argument('--steps-per-stage',type=int,default=30)
@@ -399,8 +405,8 @@ def main():
     parser.add_argument('--renderer-profile',type=Path,required=True)
     parser.add_argument('--dotnet',default='dotnet')
     args=parser.parse_args()
-    if not 1<=args.steps_per_stage<=300 or not 1<=args.batch<=4 or not 4<=args.hidden<=32 or not 1<=args.threads<=4 or not 1<=args.eval_repeats<=30 or not 0<args.lr<=.01:
-        raise ValueError('Bounded CPU preliminary configuration required')
+    if not 1<=args.steps_per_stage<=600 or not 1<=args.batch<=4 or not 4<=args.hidden<=96 or not 1<=args.threads<=4 or not 1<=args.eval_repeats<=30 or not 0<args.lr<=.01:
+        raise ValueError('Bounded CPU preliminary configuration required (hidden width up to 96 and 600-update stage limit)')
     torch.set_num_threads(args.threads);torch.set_num_interop_threads(1);torch.use_deterministic_algorithms(True)
     torch.manual_seed(args.seed);raw=exact_bytes(args.manifest);bank,receipts=load_bank(args.root,raw,decode_splits=('train','val'))
     renderer=(args.renderer_dll.resolve(strict=True),args.renderer_profile.resolve(strict=True),args.dotnet)
@@ -410,7 +416,7 @@ def main():
         'steps_per_stage':args.steps_per_stage,'batch':args.batch,'threads':args.threads,'seed':args.seed,
         'eval_repeats':args.eval_repeats,'loss':args.loss,'channel_mode':args.channel_mode,'renderer_pin':renderer_pin,'context':CONTEXT,'score':SCORE,'right':RIGHT,
         'torch':str(torch.__version__),'numpy':np.__version__,
-        'source_sha256':{n:sha((Path(__file__).parent/n).read_bytes()) for n in ('curriculum.py','subband.py','preliminary_isolated_diagnostic.py','train_preliminary.py','causal_separator.py','bounded_complex.py','train_dnr_prototype.py','preliminary_conditioning.py')}}
+        'source_sha256':{n:sha((Path(__file__).parent/n).read_bytes()) for n in ('curriculum.py','subband.py','n1_n2_poc.py','preliminary_isolated_diagnostic.py','train_preliminary.py','causal_separator.py','bounded_complex.py','train_dnr_prototype.py','preliminary_conditioning.py')}}
     output=args.output;model=make_model(args.model,args.hidden);optimizer=torch.optim.Adam(model.parameters(),lr=args.lr)
     cursor=0;history=[]
     if args.resume:
