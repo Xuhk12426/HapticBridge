@@ -1,0 +1,18 @@
+"""Prospective metadata-only selection before rating inspection or rendering."""
+import pathlib,json,hashlib,collections
+W=pathlib.Path.cwd();D=W/'n3-sound2hap-nc';M=D/'metadata';O=W/'paired-recovery/sound2hap-preference'
+def sha(b):return hashlib.sha256(b).hexdigest()
+def read(n):return json.loads((M/n).read_bytes())
+def canon(x):return (json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+'\n').encode()
+inputs=['prospective-panel.json','prospective-expansion-train.json','selected-hf-expected.json','expansion-hf-expected.json','selected-esc-git-tree.json','expansion-esc-git-tree.json']
+a=read(inputs[0]);b=read(inputs[1]);rows=[x for x in a['rows'] if x['split']=='train']+b['rows'];assert len(rows)==len({x['freesound_id'] for x in rows})==len({x['source_author'].casefold() for x in rows})==111
+assert all(x['split'] in {'train','expansion-train'} and x['esc_fold'] in (1,2,3) and x['original_attribution_license'] in {'CC0','CC-BY','CC-BY-NC'} and x['sound2hap_license']=='CC BY-NC 4.0' and x['esc_collection_license'] in {'CC BY-NC 3.0','CC BY 3.0'} for x in rows)
+hfs={r['path']:r for n in inputs[2:4] for r in read(n)};esc={r['path']:r for n in inputs[4:] for r in read(n)}
+by=collections.defaultdict(list)
+for r in rows:by[r['category']].append(r)
+assert len(by)==17
+chosen=[]
+for c,options in sorted(by.items()):
+ r=min(options,key=lambda r:sha(('HB-N3-paired-pref-1|'+r['id']).encode()));selected=dict(r);selected['family']='ESC Freesound:'+str(r['freesound_id'])+' uploader:'+r['source_author'];selected['hf_publisher_sha256']={role:hfs[path]['lfs']['oid'] for role,path in r['paths'].items()};selected['esc_git_blob_sha1']=esc['audio/'+r['id']+'.wav']['sha'];chosen.append(selected)
+plan=dict(scope='NC-only train-source exploratory reachability; 1 metadata-hash-fixed source per 17 categories from 111 train originals; no sealed media or candidate label-based selection; no training or hardware claim.',seed='HB-N3-paired-pref-1',publisher={'hf':a['hf_repo'],'hf_revision':a['hf_revision'],'esc':a['esc_repo'],'esc_revision':a['esc_revision'],'paper':a['paper'],'licenses':['CC BY-NC 4.0','CC BY-NC 3.0','underlying original CC0, CC-BY or CC-BY-NC']},metadata_sha256={n:sha((M/n).read_bytes()) for n in inputs},row_count=111,selected=chosen,policies={'identity':[1,1,1],**{f'{i}-{tag}':[factor if j==i else 1 for j in range(3)] for i in range(3) for tag,factor in [('down',1/1.1),('up',1.1)]},'contrast-low':[1.1,1,1/1.1],'contrast-high':[1/1.1,1,1.1]},gain_groups=[[4,5],[6],[7]],shared_band_edges=[[20,80],[80,200],[200,240]],shape='Sum Hann-windowed 100ms PSD over entire 5s, within 20-240Hz proportions. Same source candidate and actual renderer spectra; no sample alignment or amplitude matching. Spectral coverage vs 20-4000 reported separately. Temporal shape: 100ms RMS distribution (median / RMS, q90 / RMS), only secondary descriptive.',pair='strict both raters same sign; sensitivity both absolute margins >=10/100. Compare distance to candidate shape; no learned decision or absolute intensity. Privileged oracle across fixed policy catalog is optimistic, not deployable.',guard='Original >5% max or >=1 active reference hop, relative L/R RMS error <=.10 and 90% retention; quiet native mono -70..-35 dBFS, at least 90% active quiet retention if any; stricter previous XCapture diagnostic 0 missed/nonzero added hops, 0.9<=total digital energy ratio<=1.1; no looser acceptance, no physical claim.')
+path=O/'plan.private.json';assert not path.exists();path.write_bytes(canon(plan));path.chmod(0o600);print('plan',sha(path.read_bytes()),'selected',len(chosen),'labels not read')
