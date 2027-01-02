@@ -8,7 +8,7 @@ other audio. A representative training gate is not a production/renderer gate.
 from __future__ import annotations
 import argparse
 import csv
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from dataclasses import asdict, dataclass
 import hashlib
 import io
@@ -43,6 +43,10 @@ CANDIDATE_SHA = "3205cc1a3f4811167a17f109288940f8b4a4b4372331aeef6fbfc77b6753529
 V2_CANDIDATE_SHA = "718c087e1ce4ceb3536e7b7eae894dd2686ec85134272662f7476d6c753522cf"
 V2_PROOF_SHA = "b46268e8d16d93305738cda2d5b72b4a7a9148f9440fdb3b17d62a3ad16012e1"
 V2_PROOF_NAME = "DNR_105_PROSPECTIVE_V2_INDEPENDENT_PROOF.private.json"
+PRIVATE_RIGHTS_V2_SHA = "e65e13bb78a7603095b9af6ed7074a59f9381b27b278d59fb99e44ea22c70d6f"
+PRIVATE_RIGHTS_V2_VALIDATION_SHA = "8c16742fb1c27446400da016472982212bcf85c848d39d5cda05b6160aad5ace"
+PRIVATE_RIGHTS_V2_VALIDATION_NAME = "DNR_105_V2_PRIVATE_RESEARCH_RIGHTS_VALIDATION_V2.private.json"
+
 CHECKLIST_SHA = "fe06b676c39e51bb55b503e47e9c5ebd45ba6de20bb76492af6179ed7a87824c"
 HF_DATASET = "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual"
 SCOPE = "representative prototype only (no production)"
@@ -197,6 +201,46 @@ def scan(root, manifest):
     return rows
 
 
+def scoped_private_review(path, manifest, review):
+    """V2 paper research only: exact independent documentary evidence and known-family proof.
+
+    User approved private NC study; this explicitly does not replace the original
+    integrated rights_check, grant external media retrieval, clear distribution,
+    or invent unknown near-duplicate/composition/performer evidence. The current
+    pinned artifact still has a material conditional source, so must fail before fit.
+    """
+    path=Path(path)
+    if sha(path)!=PRIVATE_RIGHTS_V2_SHA:raise ValueError("Unexpected private V2 source review; independent approval/pin needed")
+    check_path=path.parent/PRIVATE_RIGHTS_V2_VALIDATION_NAME
+    if sha(check_path)!=PRIVATE_RIGHTS_V2_VALIDATION_SHA:raise ValueError("Private V2 independent validation digest mismatch")
+    check=json.loads(check_path.read_bytes())
+    if (review.get('source_manifest_sha256')!=V2_CANDIDATE_SHA or review.get('known_family_proof_sha256')!=V2_PROOF_SHA
+        or check.get('review_sha256')!=PRIVATE_RIGHTS_V2_SHA or check.get('manifest_sha256')!=V2_CANDIDATE_SHA
+        or check.get('known_family_proof_sha256')!=V2_PROOF_SHA or not check.get('all_music_external_fetch_prohibited')
+        or not check.get('no_synthetic_near_duplicate_keys')):
+        raise ValueError("Source review not bound to exact V2 candidate/known-family and external-media policy")
+    expected=set()
+    for row in manifest['scenes']:
+        split,scene=row['split'],row['scene']
+        expected.update(('fma:'+x,split,scene,'music') for x in row['music_ids'])
+        expected.update(('speech:'+x,split,scene,'speech') for x in row['speech_paths'])
+        for role,ids in row['fx_roles'].items():expected.update(('fsd:'+x,split,scene,role) for x in ids)
+    got=set();seen=set();statuses=Counter()
+    for src in review['sources']:
+        identity=src['source_id']
+        if identity in seen or not isinstance(src.get('evidence_tier'),str) or not src['evidence_tier'].strip():raise ValueError('Duplicate or unbound source evidence')
+        seen.add(identity);statuses[src['private_study_status']]+=1
+        for usage in src['scene_usage']:
+            item=(identity,usage['split'],usage['scene'],usage['role'])
+            if item in got:raise ValueError('Duplicate reviewed scene-role source')
+            got.add(item)
+    if got!=expected or seen!={x[0] for x in expected} or len(got)!=check['exact_scene_role_uses'] or len(seen)!=check['exact_source_ids'] or dict(statuses)!=check['status_counts']:
+        raise ValueError('Private review does not exactly cover official manifest source uses')
+    if review['remaining_material_holds'] or set(statuses)!={'candidate_private'} or not check.get('training_authorization'):
+        unresolved=[h['source_id'] for h in review['remaining_material_holds']]
+        raise ValueError('Private NC evidence review conditional, not clearance: '+', '.join(unresolved)+'; missing exact role files separately checked')
+    return {'scope':'private NC POC only, not production/distribution or external retrieval rights','review_sha256':PRIVATE_RIGHTS_V2_SHA,'validation_sha256':PRIVATE_RIGHTS_V2_VALIDATION_SHA,'source_count':len(seen),'source_use_count':len(got)}
+
 def read_review(review_evidence, manifest_path, manifest):
     """Require existing independent per-source recording/content rights + alias evidence.
 
@@ -210,6 +254,9 @@ def read_review(review_evidence, manifest_path, manifest):
     p = Path(review_evidence)
     review = subset.read_json(p)
     digest = sha(Path(manifest_path))
+    if review.get('schema')=='hb.dnr.private_research_review.v1.proposed':
+        if digest!=V2_CANDIDATE_SHA:raise ValueError('Private scope allowed only exact V2')
+        return scoped_private_review(p,manifest,review)
     if (review.get("scope") != SCOPE or review.get("manifest_sha256") != digest
             or not isinstance(review.get("reviewer"),str) or not review["reviewer"].strip()
             or not isinstance(review.get("review_reference"),str) or not review["review_reference"].strip()):

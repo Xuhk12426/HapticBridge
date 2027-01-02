@@ -33,6 +33,22 @@ class VersionedPanelTests(unittest.TestCase):
                     d.bound_manifest(p,None,None)
 
 
+class PrivateScopeReviewTests(unittest.TestCase):
+    def test_exact_private_review_preserves_conditional_hold(self):
+        here=Path(__file__).resolve().parent
+        p=here/'DNR_105_V2_PRIVATE_RESEARCH_RIGHTS_REVIEW_V2.private.json'
+        manifest=here/'DNR_105_PROSPECTIVE_V2.private.json'
+        proof=here/d.PRIVATE_RIGHTS_V2_VALIDATION_NAME
+        if not all(f.exists() for f in (p,manifest,proof)):self.skipTest('Private exact metadata artifacts not checked into Git')
+        with self.assertRaisesRegex(ValueError,'fsd:366419'):
+            d.scoped_private_review(p,json.loads(manifest.read_bytes()),json.loads(p.read_bytes()))
+    def test_unapproved_private_review_rejected_before_proof(self):
+        with tempfile.TemporaryDirectory() as t:
+            f=Path(t)/'unapproved.json';f.write_text('{}')
+            with self.assertRaisesRegex(ValueError,'independent approval'):
+                d.scoped_private_review(f,{}, {})
+
+
 class SpatialTests(unittest.TestCase):
     def test_constant_power_and_mirror(self):
         x=np.array([.2,-.3,.6],np.float32)
