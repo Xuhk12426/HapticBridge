@@ -42,6 +42,8 @@ class LearningDiagnosticTests(unittest.TestCase):
         d.authorize_arm('initialization',0,d.CPU[660])
         with self.assertRaises(ValueError):d.authorize_arm('initialization',0,d.CPU[1320])
         with self.assertRaises(ValueError):d.authorize_arm('gpu',1650,'a'*64)
+        d.authorize_arm('gpu',1800,'f30926d8e515c323951a4e9762d58ce8e3b430a8fa6d5a09b690a460d8ec1a70')
+        with self.assertRaises(ValueError):d.authorize_arm('gpu',1800,d.GPU[1700])
         r={'segments':132,'scenes':12,'waveform_loss':.1,'role_metrics':{'x':[1.]},'scene_macro_role_metrics':{'x':[1.]},'role_metric_support':{'x':[132.]},'itd_undefined_including_silent':[0.],'speech_perceptual':{'status':'computed','score':{'pesq':1.2},'scored_channels':{'pesq':260},'silent_reference_channels':4,'pesq_unavailable_channels':0,'stoi_unavailable_channels':0}}
         changed=copy.deepcopy(r);changed['speech_perceptual']['score']['pesq']=1.25
         v=d.compare_original_acoustic(changed,r)
