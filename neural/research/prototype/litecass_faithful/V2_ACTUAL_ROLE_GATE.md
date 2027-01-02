@@ -21,3 +21,20 @@ The completed checkpoint at update 25 SHA-256 `93fa417a76080248e68d9e8f7ced9392b
 ## Epoch 1 actual learning result
 
 330 joint Adam updates, 660 actual training segments across 60 scenes (one logical epoch), 132 validation segments. No held-out test waveform decode. Actual learning rate at epoch boundary 5e-5, halfway through two-epoch warmup. At update100 L1 .0470781572, role SI-SDR -2.4861/-11.7736/-8.6430, PESQ1.30051/STOI.75535. At update200 L1 .0465377359, SI-SDR -2.6232/-11.6728/-8.5347, PESQ1.29548/STOI.75328. At update330 L1 .0458081395 (2.28% lower than initialization), SI-SDR -2.57554/-11.05595/-8.15327 dB; SI-SDR improvement relative to input -1.21958/+0.37162/-0.27770 dB, PESQ 1.29714/STOI .75269. Music improves modestly compared to initialization; dialogue and SFX remain unqualified. This is partial warmup evidence only, not convergence or a resolved HapticBridge POC. Validated private checkpoint SHA-256 `446a3e344ebbff084d42a1ad8fe8751f8d46c4b8e8b28945ff3c83efc657f9e8`, receipt `25893f7ff9bfbab3f8fd17fa32eb766226ab4615fa31e230194340f3d5dc1587`. First post-migration span reached cursor330 in 1649.52 s incl intermediate validations, final evaluation 154.34 s. Exact same checkpoint and learning configuration resumed for epoch2 (660 total updates) before assessing post-warmup progress. No production or release.
+
+## Warmup and first post-warmup learning
+
+The exact published two-epoch warmup completed at 660 joint updates (1320 segments). The uncompressed cosine phase then advanced to 990 (three actual epochs, 1980 examples) and 1100 (3.333 epochs, 2200 examples). All actual full validation used the same 12 scenes, 132 fixed segments. Test still sealed.
+
+| Joint update | Waveform L1 | SI-SDRi speech / music / SFX (dB) |
+|---:|---:|---:|
+| 0 | .04687913 | -.05088 / +.04759 / -.06856 |
+| 330 | .04580814 | -1.21958 / +.37162 / -.27770 |
+| 660 | .04199350 | -.42423 / +1.14988 / +1.20309 |
+| 800 | .03739217 | +.66861 / +1.69246 / +1.96119 |
+| 900 | .03631866 | +1.64443 / +2.27647 / +2.22477 |
+| 990 | .03468183 | +2.16783 / +2.79985 / +2.38969 |
+| 1000 | .03512399 | +1.81943 / +2.37872 / +2.27377 |
+| 1100 | .03491067 | +2.14761 / +2.04925 / +2.62198 |
+
+Meaningful learned separation trend, not convergence or HapticBridge acceptance. Final checkpoint at 1100 SHA `97b70d83d8935ec48712b602274402b13f49547df0237a03db0fc75afd753d7b`; validation receipt SHA `a00132c9172e8ad2a47c063c2d7f1738196d7c525ac726d3f15addf84e8b5043`. Canonical CPU run stopped naturally at this completed validation checkpoint solely to qualify a prospective RTX 2080 device migration; no incomplete active inference interrupted. No earlier checkpoint rollback. Private exact training-only next batch indices 264/315 at epoch3 within110, LR 9.99889230770019e-5, reference JSON SHA `a8e7f8a3634328d21db0798c241a834e9f6871bc00c478f02298c91d40147e0a` and NPZ `7433e000c5b1a218977acdd395d8db2959169360aa96e1c39c769e94440f66f4`, generated with verified exact source gate and actual consumer check. The prospective disposable matched device-equivalence study uses this original immutable checkpoint; its final disposable weights are never selected as the canonical continuation.
