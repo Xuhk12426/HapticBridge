@@ -120,6 +120,8 @@ def _family_from_url(value):
                 return None
             return f"CC-{family.upper()}-{version}"
         return None
+    if host in {"apache.org", "www.apache.org"} and path in {"/licenses/LICENSE-2.0", "/licenses/LICENSE-2.0.txt"}:
+        return "Apache-2.0"  # explicit reviewed data license, not inferred from generator code
     if host == "artlibre.org" and path == "/licence/lal/en":
         return "FAL-1.3"  # primary text is specifically FAL 1.3
     return None
@@ -142,6 +144,8 @@ def _label_matches(lic):
         return True
     if actual == "CC0-1.0":
         return label in {"cc0 1.0 universal", "cc0 1.0"}
+    if actual == "Apache-2.0":
+        return label in {"apache license 2.0", "apache license, version 2.0", "apache license v.2.0", "apache license v2.0"}
     if actual == "FAL-1.3":
         return label in {"free art license 1.3", "art libre", "licence art libre 1.3"}
     if not (actual.startswith("CC-BY-") and not any(x in actual for x in ("-NC-", "-ND-"))):
@@ -194,6 +198,10 @@ def _license_errors(lic, policy):
         return errors
     if not _nonblank(lic.attribution):
         errors.append("missing attribution")
+    if actual == "Apache-2.0":
+        # Reviewed source-layer permission with retained attribution; no implied
+        # waiver of NOTICE/license terms, compilation or model distribution rights.
+        return errors
     if actual.startswith("CC-BY-") and actual.split("-")[-2] == "BY":
         return errors
     if policy is Policy.MIXTURE_BY_SA_4:

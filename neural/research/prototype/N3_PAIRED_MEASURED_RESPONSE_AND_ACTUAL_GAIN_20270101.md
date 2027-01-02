@@ -1,0 +1,23 @@
+# Actual paired N3 learning and output decision (2027-01-01 17:11 Pacific)
+
+No production training, activation or tactile POC GO. Separate NC and CC BY model/data lineage.
+
+## SENS3 NC
+
+80 verified tapping sessions (30 fit,10 internal-dev materials, both participants grouped); 180 matched Adam updates. Causal TCN measured log band-envelope MAE4.98dB, linear7.17, analytic7.63, shuffled10.04, all ten held materials improve. Independent actual checkpoint replay, wrong-time ±1s worsens ~14.90/16.36dB. These are measured response associations on this apparatus, not calibrated grip physics.
+
+240 independent force/accel corroborated contact peaks, 238 acoustically supported under fixed clock interval, 232 quiet, 205/238 entire event window native renderer silent. Strict all-five offset support excessively conservative for transient contact. Prospectively fixed interval-censored learning: 180 fit positive/347 measured low-response bags,60 dev positive/116 low,59 quiet,52 baseline-silent. Actual TCN and linear both99.67% material-macro balanced accuracy, analytic97.96%; TCN measured peak-band RMS MAE3.845dB vs analytic4.731/linear6.042, positive intensity1.313 vs3.206/9.112, quiet1.280 and silent1.322; low-response intensity linear better4.441 vs5.157. Wrong-time control BA3.447%, intensity20.773dB. No TCN event superiority, genuine scoped intensity benefit, no digital calibration. Source force/contact and uncertain timing not precise waveform truth.
+
+## ADL clean CC BY
+
+200 actual paired captures /2951 coarse windows, 28 fit /12 internal-dev grouped trials,5 vs3 subjects. 215 firm measured fit positives150 native silent;89 dev positives54 native silent. 400 actual matched updates TCN scratch3.186dB trial-macro measured log-g MAE vs linear3.429, identity4.022, raw5.193, constant5.321. Positive recall91.69%, quiet88.47%, baseline-silent85.95%, low-response proxy false activation2.41%; no physical inactivity ground truth. Participant macro3.133 vs shuffled4.224, rank .638 vs.458; held wrong-time +2.925dB. Exact float32→float64 actual renderer20/20; causal/folded parity. Independent audit verifies genuine measured association, no inference of calibrated controller intensity.
+
+Train-only relative transfer gate positive slopes .437–.515 and residual MAE.5523 vs zero.6433/shuffled.5975. One bounded actual N3 output experiment under original log(1.1) coarse gain cap, independently derived signed relative response. 400 optimizer updates, all60 actual native identity checks,50/60 nonidentity, every responsive target saturates gain bound. Strict physical845/1058=79.87%, quiet310/363=85.40%, 0/54 measured baseline-silent physically positive windows recovered, 19 supported/31 unsupported new hops, prior supported35→33; actual rank.51296 vs baseline.51361, no meaningful improvement ±100ms. Independent necessary-condition audit finds no ordinary coarse Low/Body route threshold reached within tested bound for the silent targets. **Reject this specific output objective, not N3 or datasets**. No arbitrary boost or threshold change. Fresh texture objective only if independently supported, preserve measured representations.
+
+Private original/optimizer archives, source labels and exact per-capture results remain separate. Aggregate receipts exact SHA: SENS3 measured dcae597d03396d3a8ba6eec132f2d5594c2936268cc6e19e52ff8404c2370849; interval eb78d3f5bde435de0cdf4bd6fcd5bc376bc3c71ec33326965970defe731c8421; ADL measured b83c42854ea8801d19bb3caa2cdae0132536164d097afbc50ebe810a3240525d; ADL output be06955d6aceabac94af536d6025175f27f42adff06f4e7a3a18d78aea52f432. Exact research scripts committed; no raw waveforms/weights.
+
+## DnR guard bug correction
+
+Official [AISHELL-3](https://www.openslr.org/93/) speech and transcripts explicitly [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0); prior source-layer guard rejected Apache data regardless of evidence. Accept canonical Apache license URL/label only with existing source-specific reviewed documentary evidence and attribution, while compilation still CC BY-SA4 and code/data/model distribution distinct. Preserve applicable Apache notices, no automatic acquisition or release permission, no change to other restrictions. 15 deterministic tests and independent review pass. Prior pilot V1 narrator leakage independently confirmed; prospective V2 metadata correction preserves all33 test scenes and primary30, training remains gated. User authorized direct legitimate cloud acquisition; no external protected music retrieval.
+
+See [faithful N1/N2 direction](../../NEURAL_LITECASS_BASELINE.md) and original production gates.

@@ -31,6 +31,27 @@ def all_events():
 
 
 class GuardTests(unittest.TestCase):
+    def test_reviewed_apache_data_source_not_code_permission(self):
+        # Official AISHELL-3 speech+transcripts explicitly Apache-2.0.
+        apache=lic("Apache-2.0","https://www.apache.org/licenses/LICENSE-2.0")
+        apache=dataclasses.replace(apache,label="Apache License v.2.0")
+        speech=dataclasses.replace(src("speech"),recording=apache,content=apache)
+        rr=[speech if "speech" in s.roles else s for s in records()]
+        result=self.assess(rr)
+        self.assertTrue(result.legal_candidate)
+        self.assertFalse(result.audio_acquisition_allowed)
+        self.assertTrue(self.assess(rr,policy=Policy.PERMISSIVE_ONLY).legal_candidate)
+        for bad in (dataclasses.replace(apache,url="https://example.invalid/LICENSE-2.0"),
+                    dataclasses.replace(apache,url=CODE_LICENSE_URL),
+                    dataclasses.replace(apache,label="CC0-1.0"),
+                    dataclasses.replace(apache,attribution=""),
+                    dataclasses.replace(apache,evidence_ref=""),
+                    dataclasses.replace(apache,reviewed=False)):
+            altered=dataclasses.replace(speech,recording=bad)
+            self.assertFalse(self.assess([altered if "speech" in x.roles else x for x in rr]).legal_candidate)
+        # Still require the original compilation's declared BY-SA provenance.
+        self.assertFalse(self.assess(rr,provenance=dataclasses.replace(prov(),dataset_license=apache)).legal_candidate)
+
     def assess(self, sources=None, events=None, policy=Policy.MIXTURE_BY_SA_4, provenance=None):
         return preflight(all_events() if events is None else events,
                          build_registry(records() if sources is None else sources),
