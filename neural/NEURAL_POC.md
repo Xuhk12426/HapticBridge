@@ -948,3 +948,6 @@ GO. See [actual result](research/prototype/N1_DX290_ORDINARY200_RESULT.md).
 Source acquisition completed all400 approved originals, 399 eligible;
 the frozen DX290 run is unchanged. Fresh mechanism research and
 independent unaffected tasks continue.
+
+### 2027-01-01 16:53 Pacific — actual matched N1 outcome and paired N3 continuation
+Both matched 200-update arms independently failed actual retention, quiet and nuisance gates. Preserve original parent; cease this isolated conditional-loss variant, not the approved architecture. Actual N3 noncommercial acquisitions, baseline audit, route-aware preference diagnostic and new CC BY ADL physical response evidence are recorded in the [matched N1 and N3 research checkpoint](research/prototype/CLOUD_MATCHED_N1_AND_N3_PAIRED_RESULT_20270101.md). Maintainer explicitly rejects baseline inactivity as a veto on independently measured physically justified enhancement; paired scratch learning and separate relative-preference model research now take priority. No production or POC GO.
