@@ -1,0 +1,12 @@
+{
+  "receipt_sha256": "83d11f9c339ee700eb428736d995f9495a326986e8ce9926370d2bb21e9816e7",
+  "eligible_count": 7385,
+  "excluded_count": 415,
+  "all_official_scene_keys_exact": true,
+  "file_sha_size_checks": 7800,
+  "cloud105_disjoint": true,
+  "eligible_bytes": 37480427283,
+  "external_hold_count": 310,
+  "test_hash_only": true,
+  "training_authorized": false
+}

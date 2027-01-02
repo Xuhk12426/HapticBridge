@@ -1,0 +1,59 @@
+{
+  "scope": "metadata-only official combined SFX retrieval candidate triage; no training/distribution/blanket legal clearance; no protected music external retrieval; unknowns/false-negative risks remain, actual source or access contradiction overrides candidacy; exclude 105 cloud scenes",
+  "revision": "24b089134ed926a364e4d165c47938cc76afbbd1",
+  "official_file_base": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/",
+  "metadata_pins": {
+    "netflix": "777202b3c9d12e610c6f0c6567dbf1a0af5e81c7f02f7ccb4d6f8d390cd4fe05",
+    "hf": "162f218f04bb42d69905936235fedac8894a0e52a833d3daf55d7ccfd7287f8f",
+    "fsd_meta": "9a738e032546f9a2c6e3d04566928d04a65fb79b422cc9d78bb781723537bd19",
+    "fsd_groundtruth": "db2396260a7b1fb06feb6ccac71685794fc89917d71c3a8d64a1de85c2cc0ebf",
+    "corrected105": "718c087e1ce4ceb3536e7b7eae894dd2686ec85134272662f7476d6c753522cf"
+  },
+  "official_sources": {
+    "dnr": "https://arxiv.org/html/2407.07275v2#S2.SS4",
+    "fsd": "https://zenodo.org/records/4060432",
+    "hf": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/tree/24b089134ed926a364e4d165c47938cc76afbbd1"
+  },
+  "full_count": 7800,
+  "eligible": 7385,
+  "excluded": 415,
+  "split_status": {
+    "train": {
+      "eligible": 5648,
+      "external_hold": 292,
+      "cloud_v2": 60
+    },
+    "val": {
+      "eligible": 579,
+      "external_hold": 9,
+      "cloud_v2": 12
+    },
+    "test": {
+      "eligible": 1158,
+      "external_hold": 9,
+      "cloud_v2": 33
+    }
+  },
+  "eligible_bytes": {
+    "test": 5868588546,
+    "train": 28768594328,
+    "val": 2843244409
+  },
+  "flagged_unique_sources": 24,
+  "unique_source_ids": 16320,
+  "scene_exclusion_reason_counts": {
+    "music performance or named music content in title/tags": 33,
+    "specific source review: music-tagged carillon performance": 9,
+    "explicit third-party recording origin without stated compatible provenance": 265,
+    "specific source review: digitized vintage vinyl excerpts with unverified original grant": 84,
+    "specific source review: title explicitly harbor + music": 10,
+    "specific source review: transformed unidentified whistled music": 15,
+    "specific source review: third-party YouTube recordings without original permission": 9
+  },
+  "retrieval_rule": "Use exact approved role path only, no music/mixture, verify SHA-256 and size; do not bypass explicit denial, do not train; keep test sealed (hash-only); candidate does not certify every underlying grant. Metadata exclusions are external acquisition holds, not automatically legal disqualification.",
+  "output_sha256": {
+    "eligible_csv": "36fe59061aad832fe9209bb415e9f74ec205ba2d994c2a687061735a0632a60a",
+    "excluded_csv": "ed0f575b6486b234eddbd3135d5ad1bee76055a1dee24f16696b87f76c26252c",
+    "source_flags_json": "68701fc5a238f06a1e3fe447990fb9c317126bd732397e706a7f44ebe81e1d75"
+  }
+}
