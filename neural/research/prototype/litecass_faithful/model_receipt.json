@@ -1,0 +1,42 @@
+{
+  "actual_predicted_non_speech_cascade_phase_check": true,
+  "fold_roundtrip_non_nyquist_exact": true,
+  "full_segment_frames": 512,
+  "full_segment_inference_shape": [
+    1,
+    3,
+    2,
+    261632
+  ],
+  "full_segment_inference_wall_seconds_concurrent_cloud_not_benchmark": 1.163486149000164,
+  "full_segment_loss_finite": true,
+  "full_segment_seconds": 5.450666666666667,
+  "macs_per_frame": 7636992.0,
+  "macs_per_second": 715968000.0,
+  "mask_shape_range_nyquist": [
+    1,
+    2,
+    2,
+    1025,
+    16
+  ],
+  "nyquist_zero_padding": true,
+  "one_synthetic_joint_adam_step_parameter_tensors_changed": [
+    104,
+    104
+  ],
+  "one_synthetic_weighted_loss": 0.015782292932271957,
+  "parameter_count": 1060992,
+  "parameter_count_reported_rounded": "1.06M",
+  "per_stage_parameter_count": [
+    530496,
+    530496
+  ],
+  "python_version": "3.12.16",
+  "reported_macs_per_second_rounded": 720000000.0,
+  "scope": "Engineering tests only. One synthetic optimizer step is not training or semantic qualification.",
+  "stage2_loss_gradient_reaches_stage1": 1.04371902054452,
+  "stage2_loss_gradient_reaches_stage2": 0.2813968733745096,
+  "stft_istft_full_bin_max_error": 1.4901161193847656e-08,
+  "torch_version": "2.14.1+cpu"
+}
