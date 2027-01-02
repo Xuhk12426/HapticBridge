@@ -48,3 +48,16 @@ Validated CPU source SHA `5c7c3e4f867ddd019b9c75b5fbc662df7c927f223930f47072554a
 ## Epoch 4 and matched provisional GPU rollback
 
 At validated original CPU update1320 (4.0 logical epochs, 2640 examples), original DEV waveform L1 **.0311090407** (33.64% below initialization); SI-SDRi +3.11387/+3.49481/+3.04336 dB speech/music/SFX. Music improves relative to1200; speech/effects retreat despite lower aggregate loss. This is partial learning, not convergence; no change to acceptance criteria. Actual CPU checkpoint SHA `0c2e136971d1916e4520145be9c1de51985ebc2dac1a462820f2e85a36f878a6`, validated receipt SHA `59824381b919a64d3a939e3100c36d1fb3215a6670cb8a7b88c72d5461c427ae`. Separate 120-update RTX2080 provisional branch failed predeclared music stereo-coherence noninferiority, despite near-identical acoustic separation metrics and speed advantage; see GPU_PROVISIONAL_1200_1320_RESULT.md for measured evidence and independent rollback recommendation. CPU canonical1320 continued toward epoch5 without scientific or method changes. Test remains sealed.
+
+## Epoch 5 original CPU baseline and separate GPU learner
+
+Original canonical CPU learning continued unchanged to the next natural validation milestones, then stopped at complete epoch5 as a private rollback while the user prioritized independent provisional GPU learning. The prior strict, 25-step and matched120 comparative failures remain recorded, but do not require matching optimization trajectories in this separate learner. All rows are actual original DEV validation of 132 segments from 12 scenes; test stays sealed.
+
+| CPU updates | Waveform L1 | SI-SDRi dialogue / music / SFX (dB) |
+| ---: | ---: | --- |
+| 1320 | .03110904 | 3.11387 / 3.49481 / 3.04336 |
+| 1400 | .03000099 | 3.90425 / 4.10513 / 3.46187 |
+| 1500 | .03030049 | 3.93311 / 3.76027 / 3.54534 |
+| 1650 | .02978081 | 3.98674 / 3.94212 / 3.53723 |
+
+Five actual epochs, 3300 examples, waveform objective 36.47% below initialization; intermediate variation in both aggregate and role-specific learning is visible and not a production pass. Exact canonical CPU1650 SHA `dd06b692ae8eecc94b2e5b9233f6dde3e611bbc54bda079d92caef544ba039a7`, original receipt SHA `abc565842fce228a0ccdd7fbce6b6bc45ae7c842bb79c080ceae5c74e475868f`. No additional CPU training active, all earlier checkpoints preserved.
