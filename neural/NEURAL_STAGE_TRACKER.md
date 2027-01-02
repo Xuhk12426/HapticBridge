@@ -741,3 +741,7 @@ source trials. Stage 0 scoped PASS unchanged.
   tiny actual recovery but severe joint failure to date. Pause at next durable
   boundary, run previously specified matched ordinary control after review.
 - No phase advancement, no production gate change, no representative DnR pass.
+
+## 16:53 Pacific — matched N1 and N3 actual paired research
+- Both N1 paired arms reached 200 actual updates; independent actual renderer evaluation rejects the tested conditional loss. No Phase 1 gate GO, no representative DnR qualification. Preserve original parent and all experimental checkpoints.
+- N3 Sound2Hap 123 paired clips; SENS3 100 tap sessions, six sliding sessions (~47.3 min); separate CC BY ADL actual paired physical support. No model activation. Native renderer inactivity is not a ground-truth veto; investigate measured physical response, uncertainty and legitimate new output, with scratch paired learning and separately tracked preference supervision. See [actual evidence and runner checkpoint](research/prototype/CLOUD_MATCHED_N1_AND_N3_PAIRED_RESULT_20270101.md).
