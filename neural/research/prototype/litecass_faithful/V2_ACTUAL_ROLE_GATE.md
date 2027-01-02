@@ -1,0 +1,13 @@
+# Exact DnR V2 role-input gate — 2027-01-01
+
+Scope: private, noncommercial, bounded cloud LiteCASS-K8 prototype only. No production training, model activation, distribution or release. The original 630-file integrated HapticBridge qualification is separate and unchanged.
+
+- 105 complete official scenes, three aligned source stems each, 315 exact SHA-256/size verified files, 1,360,402,215 bytes (60 train / 12 validation / 33 held test). Source data came from permitted acquisition and the maintainer's exact authorized local supply. The independent reviewer reread all raw hashes; held test was not waveform-decoded.
+- Exact V2 candidate and family proof unchanged. Independent source-specific scoped review retained all 3,622 identities and 3,785 unique scene-role uses. The prior unresolved FSD366419 conditional was addressed by notified authorized supply of the exact official material and documented bounded private research disposition. Underlying whistled-song identity and individual authorization remain unknown; this is not source licensing certification, external media-fetch permission or distribution clearance. Both prior external SFX holds and the music external-fetch restriction remain. Old review V2 remains rejected.
+- Import receipt SHA-256: `a948c2c4726ce65503b1639f16ba542a71b5765f348fd90b655ff6b19c528b2c`.
+- Scoped review V3 SHA-256: `74ba34839cf28084eea3aaa5ebfd260fc0988e02f75e94341ca46b5ca429213e`.
+- Independent validation SHA-256: `76c81eb0f9610158139cda7e56589911388b37b2489b6f8c2ff3265a43b4948a`.
+- Actual gate-only preflight passed all three checks (exact frozen metadata/known families, all 315 official role stems, independent rights/family review). Gate config SHA-256 `230123fa8fea4a79fb1f096e90d82aaf71242c8f2ed95d9c5823cbf1eba1d7c9`; private artifacts retained outside Git. Independent static audit of gate pin change passed.
+- Fresh joint K8 run launched with batch 2, one CPU thread, 660 train segments per logical epoch, 132 validation segments, initial and every 25 actual update validation, exact published waveform L1 objective and uncompressed 200-logical-epoch schedule. Torch 2.14.1+cpu, NumPy 2.3.5, SoundFile 0.14.0, PESQ 0.0.4, pystoi 0.4.1. Batch reduction is a POC computational deviation with non-equivalent BN statistics, not the paper's batch64 training. Initial update-zero pending-validation checkpoint retained. At this checkpoint no semantic training result, no production GO, and no claim of representative convergence.
+
+Later evidence must report actual joint optimizer updates, exposure, logical epochs, independent validation, checkpoint recovery and original physical/quiet/spatial/timing renderer acceptance separately. No held-out tuning.
