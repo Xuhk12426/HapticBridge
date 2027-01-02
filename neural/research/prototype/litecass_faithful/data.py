@@ -254,7 +254,7 @@ def read_review(review_evidence, manifest_path, manifest):
     p = Path(review_evidence)
     review = subset.read_json(p)
     digest = sha(Path(manifest_path))
-    if review.get('schema')=='hb.dnr.private_research_review.v1.proposed':
+    if review.get('schema')=='hb.dnr.private_research_review.v2.proposed':
         if digest!=V2_CANDIDATE_SHA:raise ValueError('Private scope allowed only exact V2')
         return scoped_private_review(p,manifest,review)
     if (review.get("scope") != SCOPE or review.get("manifest_sha256") != digest

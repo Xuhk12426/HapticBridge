@@ -41,7 +41,7 @@ class PrivateScopeReviewTests(unittest.TestCase):
         proof=here/d.PRIVATE_RIGHTS_V2_VALIDATION_NAME
         if not all(f.exists() for f in (p,manifest,proof)):self.skipTest('Private exact metadata artifacts not checked into Git')
         with self.assertRaisesRegex(ValueError,'fsd:366419'):
-            d.scoped_private_review(p,json.loads(manifest.read_bytes()),json.loads(p.read_bytes()))
+            d.read_review(p,manifest,json.loads(manifest.read_bytes()))
     def test_unapproved_private_review_rejected_before_proof(self):
         with tempfile.TemporaryDirectory() as t:
             f=Path(t)/'unapproved.json';f.write_text('{}')
