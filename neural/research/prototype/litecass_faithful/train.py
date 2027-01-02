@@ -22,6 +22,33 @@ def paper_lr(update:int,steps_per_epoch:int)->float:
 def sha(path):
     with Path(path).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def canonical(x):return json.dumps(x,sort_keys=True,allow_nan=False,separators=(',',':')).encode()
+def config_digest(x):return hashlib.sha256(canonical(x)).hexdigest()
+LEGACY_TRAIN_SHA="b62000a6ddc4d8b25bf96f1df560a28014fe0e9c9f81bc2ed6baa0e96d3b3d8e"
+FIRST_VALIDATED_SHA="93fa417a76080248e68d9e8f7ced9392bf9a444d78943c02e63ae482c7f12b00"
+def validation_due(cursor,steps,interval):
+    if cursor==0:return True
+    if interval!=100:return cursor%interval==0
+    # Prospectively avoid near-duplicate full validation at a pending epoch end.
+    return cursor%steps==0 or (cursor%interval==0 and steps-cursor%steps>50)
+def validate_cadence_migration(old,new_config,old_sha):
+    """Permit exactly one reviewed operational migration, not scientific changes."""
+    previous=old['config']; cursor=old['cursor']; records=old['validation']
+    if (old_sha!=FIRST_VALIDATED_SHA or cursor!=25 or old['pending_validation']
+        or len(old['history'])!=cursor or [r['update'] for r in records]!=[0,25]
+        or old.get('migrations') or previous['validate_every']!=25 or new_config['validate_every']!=100
+        or previous['code_pins']['train.py']!=LEGACY_TRAIN_SHA):
+        raise ValueError('Cadence migration requires the exact completed first validation checkpoint')
+    expected=json.loads(json.dumps(previous))
+    expected['validate_every']=100
+    expected['validation_policy']=new_config['validation_policy']
+    expected['code_pins']['train.py']=new_config['code_pins']['train.py']
+    if expected!=new_config:raise ValueError('Cadence migration would change unrelated configuration')
+    return {'scope':'validation frequency only; no change to learning or acceptance',
+            'cursor':cursor,'source_checkpoint_sha256':old_sha,'old_config_sha256':config_digest(previous),
+            'new_config_sha256':config_digest(new_config),'old_train_sha256':LEGACY_TRAIN_SHA,
+            'new_train_sha256':new_config['code_pins']['train.py'],'old_validate_every':25,
+            'new_validation_policy':new_config['validation_policy']}
+
 def atomic_json(path,x):
     q=path.with_suffix('.partial');q.write_bytes(canonical(x)+b'\n');q.chmod(0o600);os.replace(q,path)
 def atomic_pt(path,x):
@@ -122,7 +149,7 @@ def verify_batch(mix,stems):
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--root-flac',type=Path,required=True);ap.add_argument('--manifest',type=Path,required=True);ap.add_argument('--netflix-metadata',type=Path,required=True);ap.add_argument('--hf-metadata',type=Path,required=True);ap.add_argument('--review-evidence',type=Path,required=True);ap.add_argument('--output',type=Path,required=True)
-    ap.add_argument('--batch-size',type=int,required=True);ap.add_argument('--max-additional-updates',type=int,required=True);ap.add_argument('--validate-every',type=int,default=25);ap.add_argument('--seed',type=int,default=20270101);ap.add_argument('--threads',type=int,default=1);ap.add_argument('--scene-cache-mib',type=int,default=512);ap.add_argument('--speech-metrics',choices=['auto','required','off'],default='auto');ap.add_argument('--resume-sha256');ap.add_argument('--gate-only',action='store_true');args=ap.parse_args()
+    ap.add_argument('--batch-size',type=int,required=True);ap.add_argument('--max-additional-updates',type=int,required=True);ap.add_argument('--validate-every',type=int,default=25);ap.add_argument('--seed',type=int,default=20270101);ap.add_argument('--threads',type=int,default=1);ap.add_argument('--scene-cache-mib',type=int,default=512);ap.add_argument('--speech-metrics',choices=['auto','required','off'],default='auto');ap.add_argument('--resume-sha256');ap.add_argument('--migrate-validation-cadence',action='store_true');ap.add_argument('--gate-only',action='store_true');args=ap.parse_args()
     if not(1<=args.batch_size<=64 and args.max_additional_updates>=1 and args.validate_every>=1 and args.threads>=1 and 0<=args.scene_cache_mib<=2048):raise SystemExit('invalid bounded research settings')
     # No model or optimizer allocated until ALL original role files for fixed panel are present and reviewed.
     from data import PaperDNrDataset
@@ -136,27 +163,35 @@ def main():
     if len(train)==0 or len(dev)==0:raise SystemExit('no complete train/val segments')
     speech_backend,speech_config=load_speech_metrics(args.speech_metrics)
     config={'speech_perceptual_metrics':speech_config,'scope':'fresh cloud research-only LiteCASS K8, DnR v3 role stems only; no release/activation; no tactile loss','architecture':'K8 independent masks joint','paper_epochs':200,'paper_batch':64,'actual_batch':args.batch_size,'actual_batch_deviation':args.batch_size!=64,'gradient_accumulation':False,'bn_microbatch_not_equivalent_to_paper':args.batch_size!=64,'train_segments_per_epoch':len(train),'dev_segments':len(dev),'lr':'update-linear warmup 2 logical epochs 1e-4 peak, cosine1e-6 at 200th epoch; no schedule compression','loss':'waveform mean L1 speech .3/music1/sfx1/non-speech1','segment_samples':SEGMENT_SAMPLES,'sample_rate':RATE,'fft':FFT,'hop':HOP,'seed':args.seed,'threads':args.threads,'validate_every':args.validate_every,'scene_cache_mib':args.scene_cache_mib,'versions':{'torch':str(torch.__version__),'numpy':np.__version__,'soundfile':sf.__version__},'input_pins':{name:sha(getattr(args,name)) for name in ('manifest','netflix_metadata','hf_metadata','review_evidence')},'code_pins':{name:sha(Path(__file__).with_name(name)) for name in ('model.py','data.py','train.py')},'role_gate':gate}
+    config['validation_policy']={'interval':args.validate_every,'epoch_boundaries':args.validate_every==100,'skip_periodic_when_epoch_within':50 if args.validate_every==100 else 0,'bounded_end':True,'recovery_checkpoint_every':25}
     if args.gate_only:print(json.dumps(config,indent=2));return
     torch.set_num_threads(args.threads);torch.set_num_interop_threads(1);torch.use_deterministic_algorithms(True);seed_all(args.seed)
     model=LiteCASSK8();opt=torch.optim.Adam(model.parameters(),lr=PEAK_LR,betas=(.9,.999),eps=1e-8,weight_decay=0.)
-    output=args.output;output.mkdir(mode=0o700,parents=True,exist_ok=True);cp=output/'current.pt';steps=math.ceil(len(train)/args.batch_size);cursor=0;records=[];history=[];pending=False
-    def checkpoint():atomic_pt(cp,{'config':config,'cursor':cursor,'history':history,'validation':records,'pending_validation':pending,'model':model.state_dict(),'optimizer':opt.state_dict(),'torch_rng':torch.get_rng_state()})
-    def write_receipt():atomic_json(output/'receipt.json',{'configuration':config,'actual_updates':cursor,'logical_epochs':cursor/steps,'actual_examples':sum(v['batch_examples'] for v in history),'checkpoint_sha256':sha(cp),'pending_validation':pending,'validations':records,'scene_cache_stats':{'train':train.scene_cache_stats,'validation':dev.scene_cache_stats}})
+    output=args.output;output.mkdir(mode=0o700,parents=True,exist_ok=True);cp=output/'current.pt';steps=math.ceil(len(train)/args.batch_size);cursor=0;records=[];history=[];pending=False;migrations=[]
+    def checkpoint():atomic_pt(cp,{'config':config,'cursor':cursor,'history':history,'validation':records,'pending_validation':pending,'model':model.state_dict(),'optimizer':opt.state_dict(),'torch_rng':torch.get_rng_state(),'migrations':migrations})
+    def write_receipt():atomic_json(output/'receipt.json',{'configuration':config,'actual_updates':cursor,'logical_epochs':cursor/steps,'actual_examples':sum(v['batch_examples'] for v in history),'checkpoint_sha256':sha(cp),'pending_validation':pending,'validations':records,'migrations':migrations,'scene_cache_stats':{'train':train.scene_cache_stats,'validation':dev.scene_cache_stats}})
     def finish_validation():
         nonlocal pending
         records.append({'update':cursor,'epoch':cursor/steps,'metrics':validate(model,dev,args.batch_size,speech_backend)});pending=False;checkpoint();write_receipt();model.train()
     if args.resume_sha256:
         if not cp.is_file() or sha(cp)!=args.resume_sha256:raise SystemExit('resume exact checkpoint mismatch')
         old=torch.load(cp,map_location='cpu',weights_only=True)
-        if old['config']!=config:raise SystemExit('resume config differs')
+        migrations=list(old.get('migrations',[]))
+        if args.migrate_validation_cadence:
+            migrations.append(validate_cadence_migration(old,config,args.resume_sha256))
+        elif old['config']!=config:raise SystemExit('resume config differs')
         cursor=old['cursor'];history=old['history'];records=old['validation'];pending=bool(old['pending_validation'])
         if len(history)!=cursor:raise SystemExit('resume history cursor mismatch')
         model.load_state_dict(old['model']);opt.load_state_dict(old['optimizer']);torch.set_rng_state(old['torch_rng'])
         if (cursor and {int(v['step']) for v in opt.state.values()}!={cursor}) or (not cursor and opt.state):raise SystemExit('resume optimizer step mismatch')
         if pending and records and records[-1]['update']>=cursor:raise SystemExit('inconsistent pending validation ledger')
-        if not pending and (not records or records[-1]['update']>cursor or (cursor%args.validate_every==0 and records[-1]['update']!=cursor)):raise SystemExit('required validation receipt missing')
-        if pending:finish_validation()
+        if not pending and (not records or records[-1]['update']>cursor or (validation_due(cursor,steps,args.validate_every) and records[-1]['update']!=cursor)):raise SystemExit('required validation receipt missing')
+        if args.migrate_validation_cadence:
+            checkpoint();atomic_json(output/'cadence-migration-25.json',migrations[-1]);write_receipt()
+            print(json.dumps({'migration_only':True,'actual_updates':cursor,'checkpoint_sha256':sha(cp)}),flush=True);return
+        elif pending:finish_validation()
         else:write_receipt()
+    elif args.migrate_validation_cadence:raise SystemExit('migration requires exact --resume-sha256')
     elif cp.exists():raise SystemExit('existing checkpoint requires exact --resume-sha256')
     else:
         pending=True;checkpoint();finish_validation()
@@ -172,7 +207,7 @@ def main():
             loss.backward()
             if any(p.grad is None or not torch.isfinite(p.grad).all() for p in model.parameters()):raise RuntimeError('gradient missing/nonfinite')
             opt.step();cursor+=1;history.append({'update':cursor,'logical_epoch':cursor/steps,'batch_examples':len(mix),'learning_rate':lr,'loss':float(loss.detach()),'terms':{k:float(v.detach()) for k,v in terms.items()}})
-            pending=(cursor%args.validate_every==0 or cursor==target)
+            pending=(validation_due(cursor,steps,args.validate_every) or cursor==target)
             if cursor%25==0 or pending:checkpoint();print('checkpoint',cursor,'epoch',cursor/steps,'sha',sha(cp),'seconds',time.monotonic()-started,flush=True)
             if pending:finish_validation()
             if cursor>=target:break
