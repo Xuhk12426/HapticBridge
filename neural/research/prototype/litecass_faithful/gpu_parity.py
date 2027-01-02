@@ -68,6 +68,9 @@ def gpu_monitor():
 
 def main():
     args=arguments();guard=HostMemoryGuard();start=time.monotonic();old=read_checkpoint(args.source_checkpoint,args.source_sha256);cfg=validate_cpu_source(old,args.source_sha256)
+    immutable_model=cpu_snapshot(old['model']);immutable_optimizer=cpu_snapshot(old['optimizer'])
+    def check_source():
+        exact_tree_equal(immutable_model,old['model'],'immutable source model');exact_tree_equal(immutable_optimizer,old['optimizer'],'immutable source optimizer')
     torch.set_num_threads(cfg['threads']);torch.set_num_interop_threads(1)
     device,dev_cfg=configure_cuda();new=copy.deepcopy(cfg);new['versions']['torch']=str(torch.__version__);new['device_execution']=dev_cfg;new['gpu_code_pins']=migration_code_pins();cache=cfg['scene_cache_mib'] if args.scene_cache_mib is None else args.scene_cache_mib
     if cache!=cfg['scene_cache_mib']:
@@ -81,28 +84,28 @@ def main():
     prep=compare_cloud_batch(args.cloud_batch_receipt,args.cloud_batch_receipt_sha256,args.cloud_batch_npz,args.cloud_batch_npz_sha256,args.source_sha256,old,*batches[0]);del train,dev;gc.collect();guard.check()
     decode_seconds=time.monotonic()-started
     # Explicitly verify default-auto CPU optimizer agrees exactly with scalar nonforeach/nonfused execution.
-    cdev=torch.device('cpu');auto=LiteCASSK8();auto.load_state_dict(old['model']);auto_opt=torch.optim.Adam(auto.parameters(),lr=1e-4,betas=(.9,.999),eps=1e-8,weight_decay=0.);auto_opt.load_state_dict(old['optimizer'])
-    torch.set_rng_state(old['torch_rng']);m,s,identity=batches[0];a=capture_update(auto,auto_opt,m,s,identity['next_lr'],cdev);del auto,auto_opt;gc.collect();guard.check()
-    cpu,co=restore_model_optimizer(old,cdev,migration=True);torch.set_rng_state(old['torch_rng']);b=capture_update(cpu,co,m,s,identity['next_lr'],cdev)
+    cdev=torch.device('cpu');auto=LiteCASSK8();auto.load_state_dict(old['model']);auto_opt=torch.optim.Adam(auto.parameters(),lr=1e-4,betas=(.9,.999),eps=1e-8,weight_decay=0.);load_isolated_optimizer_state(auto_opt,old['optimizer'])
+    torch.set_rng_state(old['torch_rng']);m,s,identity=batches[0];a=capture_update(auto,auto_opt,m,s,identity['next_lr'],cdev);check_source();del auto,auto_opt;gc.collect();guard.check()
+    cpu,co=restore_model_optimizer(old,cdev,migration=True);torch.set_rng_state(old['torch_rng']);b=capture_update(cpu,co,m,s,identity['next_lr'],cdev);check_source()
     exact_tree_equal(a['model'],b['model'],'CPU default vs explicit scalar model');exact_tree_equal(optimizer_copy_for_device(a['optimizer']),b['optimizer'],'CPU default vs explicit scalar optimizer');exact_tree_equal(a['grads'],b['grads'],'CPU gradients');del a
     # Retain only comparison tensors, not duplicate full states.
     b.pop('model');b.pop('optimizer');cpu_rows=[b]
     for m,s,identity in batches[1:]:
-        guard.check();row=capture_update(cpu,co,m,s,identity['next_lr'],cdev);row.pop('model');row.pop('optimizer');cpu_rows.append(row);guard.check()
+        guard.check();row=capture_update(cpu,co,m,s,identity['next_lr'],cdev);check_source();row.pop('model');row.pop('optimizer');cpu_rows.append(row);guard.check()
     del cpu,co;gc.collect();guard.check()
     torch.cuda.empty_cache();torch.cuda.reset_peak_memory_stats();gpu_before=gpu_monitor();loaded=time.monotonic();gpu,go=restore_model_optimizer(old,device,migration=True);restore_rng(old,args.source_sha256);torch.cuda.synchronize();cuda_load_seconds=time.monotonic()-loaded
     rows=[];first_gpu=None
     for i,(m,s,identity) in enumerate(batches):
-        guard.check();g=capture_update(gpu,go,m,s,identity['next_lr'],device);guard.check()
+        guard.check();g=capture_update(gpu,go,m,s,identity['next_lr'],device);check_source();guard.check()
         row=compare_steps(cpu_rows[i],g,identity['next_lr'],old['cursor']+i+1);row['batch']=identity;rows.append(row)
         if i==0:first_gpu=g
     gpu_after=gpu_monitor();mem={'peak_allocated_bytes':torch.cuda.max_memory_allocated(),'peak_reserved_bytes':torch.cuda.max_memory_reserved(),'total_bytes':dev_cfg['total_memory_bytes'],'system_before':gpu_before,'system_after':gpu_after};del gpu,go
     # Repeat the first CUDA update from exactly the same state and RNG to challenge deterministic kernels.
-    gpu,go=restore_model_optimizer(old,device,migration=True);restore_rng(old,args.source_sha256);m,s,identity=batches[0];r=capture_update(gpu,go,m,s,identity['next_lr'],device);exact_tree_equal(first_gpu['model'],r['model'],'CUDA repeat model');exact_tree_equal(first_gpu['optimizer'],r['optimizer'],'CUDA repeat optimizer');exact_tree_equal(first_gpu['grads'],r['grads'],'CUDA repeat gradients');exact_tree_equal(first_gpu['outputs'],r['outputs'],'CUDA repeat outputs');del gpu,go
+    gpu,go=restore_model_optimizer(old,device,migration=True);restore_rng(old,args.source_sha256);m,s,identity=batches[0];r=capture_update(gpu,go,m,s,identity['next_lr'],device);check_source();exact_tree_equal(first_gpu['model'],r['model'],'CUDA repeat model');exact_tree_equal(first_gpu['optimizer'],r['optimizer'],'CUDA repeat optimizer');exact_tree_equal(first_gpu['grads'],r['grads'],'CUDA repeat gradients');exact_tree_equal(first_gpu['outputs'],r['outputs'],'CUDA repeat outputs');del gpu,go
     guard_summary=guard.finish()
     def time_summary(x):
         ordered=sorted(x);return {'samples':len(x),'p50_seconds':statistics.median(x),'p95_seconds_observed_nearest_rank':ordered[math.ceil(.95*len(x))-1],'mean_seconds':statistics.mean(x),'updates_per_second':len(x)/sum(x)}
-    receipt={'scope':'disposable identical real training batches; no canonical optimizer/cursor updates, no held test decode, no product qualification','base_commit':BASE_COMMIT,'source_checkpoint_sha256':args.source_sha256,'source_cursor':old['cursor'],'source_config_sha256':config_digest(cfg),'candidate_config_sha256':config_digest(new),'code_pins':new['gpu_code_pins'],'device_execution':dev_cfg,'limits':PARITY_LIMITS,'cpu_default_vs_scalar_exact':True,'cuda_repeat_exact':True,'state_roundtrip_exact':True,'pass':all(r['pass'] for r in rows),'rows':rows,'times':{'input_and_gate_seconds':input_seconds,'decode_and_batch_seconds':decode_seconds,'cuda_load_seconds':cuda_load_seconds,'cpu':time_summary([r['cpu_seconds'] for r in rows]),'cuda':time_summary([r['gpu_seconds'] for r in rows]),'total_wall_seconds':time.monotonic()-start},'cuda_memory':mem,'test_sealed':True,'cloud_batch_reference_sha256':args.cloud_batch_receipt_sha256,'cross_host_first_batch_exact':prep['exact'],'cross_host_preprocessing':prep,'host_memory_guard':guard_summary,'scene_cache_mib':cache,'speech_metrics_not_run':'disposable objective parity only; canonical validation unchanged and required'}
+    receipt={'scope':'disposable identical real training batches; no canonical optimizer/cursor updates, no held test decode, no product qualification','base_commit':BASE_COMMIT,'source_checkpoint_sha256':args.source_sha256,'source_cursor':old['cursor'],'source_config_sha256':config_digest(cfg),'candidate_config_sha256':config_digest(new),'code_pins':new['gpu_code_pins'],'device_execution':dev_cfg,'limits':PARITY_LIMITS,'cpu_default_vs_scalar_exact':True,'cuda_repeat_exact':True,'state_roundtrip_exact':True,'immutable_source_model_optimizer_after_updates':True,'pass':all(r['pass'] for r in rows),'rows':rows,'times':{'input_and_gate_seconds':input_seconds,'decode_and_batch_seconds':decode_seconds,'cuda_load_seconds':cuda_load_seconds,'cpu':time_summary([r['cpu_seconds'] for r in rows]),'cuda':time_summary([r['gpu_seconds'] for r in rows]),'total_wall_seconds':time.monotonic()-start},'cuda_memory':mem,'test_sealed':True,'cloud_batch_reference_sha256':args.cloud_batch_receipt_sha256,'cross_host_first_batch_exact':prep['exact'],'cross_host_preprocessing':prep,'host_memory_guard':guard_summary,'scene_cache_mib':cache,'speech_metrics_not_run':'disposable objective parity only; canonical validation unchanged and required'}
     with args.output_receipt.open('x',encoding='utf-8') as f:json.dump(receipt,f,indent=2,allow_nan=False);f.write('\n')
     print(json.dumps({'pass':receipt['pass'],'receipt_sha256':sha(args.output_receipt),'times':receipt['times'],'cuda_memory':mem},indent=2));return 0 if receipt['pass'] else 2
 

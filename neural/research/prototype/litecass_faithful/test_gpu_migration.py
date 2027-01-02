@@ -24,6 +24,21 @@ class MigrationTests(unittest.TestCase):
         for bad in [torch.tensor([1.,2.],dtype=torch.float64),torch.tensor([1.,3.]),torch.tensor([[1.,2.]])]:
             b=cpu_snapshot(a);b['state']['x']=bad
             with self.assertRaises(ValueError):exact_tree_equal(a,b)
+    def test_adam_clone_does_not_alias_immutable_cpu_checkpoint(self):
+        # Actual tiny Adam step; plain same-device load_state_dict aliases state
+        # tensors on the pinned Torch CPU release. Source must not be modified.
+        p=torch.nn.Parameter(torch.tensor([.5,-.25]));opt=torch.optim.Adam([p],lr=1e-4)
+        p.grad=torch.tensor([.1,-.2]);opt.step();source_model=p.detach().clone();source_opt=cpu_snapshot(opt.state_dict());frozen=cpu_snapshot(source_opt)
+        clones=[]
+        for explicit in (False,True):
+            q=torch.nn.Parameter(source_model.clone());kwargs={'foreach':False,'fused':False} if explicit else {};o=torch.optim.Adam([q],lr=1e-4,**kwargs)
+            state=optimizer_copy_for_device(source_opt) if explicit else source_opt
+            load_isolated_optimizer_state(o,state)
+            for k in ('step','exp_avg','exp_avg_sq'):
+                self.assertNotEqual(o.state[q][k].data_ptr(),source_opt['state'][0][k].data_ptr())
+            q.grad=torch.tensor([.2,-.1]);o.step();exact_tree_equal(frozen,source_opt);self.assertTrue(torch.equal(source_model,p.detach()));self.assertEqual(int(o.state[q]['step']),2);self.assertEqual(int(source_opt['state'][0]['step']),1)
+            clones.append((q.detach().clone(),optimizer_copy_for_device(o.state_dict())))
+        exact_tree_equal(clones[0],clones[1])
     def test_read_checkpoint_integrity(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'p.pt';torch.save({'x':torch.tensor([1.])},p);x=read_checkpoint(p,sha(p));self.assertEqual(float(x['x']),1.)
@@ -32,10 +47,10 @@ class MigrationTests(unittest.TestCase):
         o={'config':self.old,'cursor':660};s='a'*64
         v={'rel_l2':0.,'absmax':0.,'cosine':1.,'cpu_norm':1.,'gpu_norm':1.};lr=.0001;roles=('speech','music','sfx','non_speech');stages=('all','stage1','stage2');lv={'cpu':.1,'gpu':.1,'absolute_error':0.,'limit':.0001}
         row={'lr':lr,'pass':True,'checks':{k:True for k in ('outputs','losses','gradients','updates','moments','bn_counters_and_adam_step','bn_running_buffers')},'outputs':{k:v for k in roles},'losses':{k:lv for k in (*roles,'joint')},'gradients':{k:v for k in stages},'parameter_updates':{k:v for k in stages},'moments':{k:v for k in ('exp_avg','exp_avg_sq')},'batchnorm_running_buffers':v}
-        r={'source_checkpoint_sha256':s,'source_cursor':660,'source_config_sha256':config_digest(self.old),'candidate_config_sha256':config_digest(self.new),'code_pins':self.new['gpu_code_pins'],'device_execution':self.new['device_execution'],'limits':PARITY_LIMITS,'base_commit':BASE_COMMIT,'pass':True,'cpu_default_vs_scalar_exact':True,'cuda_repeat_exact':True,'state_roundtrip_exact':True,'test_sealed':True,'cross_host_first_batch_exact':True,'cross_host_preprocessing':{'pass':True,'exact':True,'limits':PREPROCESS_LIMITS,'actual_errors':{}},'cloud_batch_reference_sha256':'f'*64,'host_memory_guard':{'aborted':False},'scene_cache_mib':512,'rows':[{**row,'step':i+661,'lr':paper_lr(660+i,330),'batch':{'epoch':2,'within_epoch':i,'indices':epoch_indices(660,self.old['seed'],2)[2*i:2*(i+1)],'mix_sha256':'a'*64,'stems_sha256':'b'*64,'next_lr':paper_lr(660+i,330),'source_segments':[{'index':j} for j in epoch_indices(660,self.old['seed'],2)[2*i:2*(i+1)]]}} for i in range(3)]}
+        r={'source_checkpoint_sha256':s,'source_cursor':660,'source_config_sha256':config_digest(self.old),'candidate_config_sha256':config_digest(self.new),'code_pins':self.new['gpu_code_pins'],'device_execution':self.new['device_execution'],'limits':PARITY_LIMITS,'base_commit':BASE_COMMIT,'pass':True,'cpu_default_vs_scalar_exact':True,'cuda_repeat_exact':True,'state_roundtrip_exact':True,'immutable_source_model_optimizer_after_updates':True,'test_sealed':True,'cross_host_first_batch_exact':True,'cross_host_preprocessing':{'pass':True,'exact':True,'limits':PREPROCESS_LIMITS,'actual_errors':{}},'cloud_batch_reference_sha256':'f'*64,'host_memory_guard':{'aborted':False},'scene_cache_mib':512,'rows':[{**row,'step':i+661,'lr':paper_lr(660+i,330),'batch':{'epoch':2,'within_epoch':i,'indices':epoch_indices(660,self.old['seed'],2)[2*i:2*(i+1)],'mix_sha256':'a'*64,'stems_sha256':'b'*64,'next_lr':paper_lr(660+i,330),'source_segments':[{'index':j} for j in epoch_indices(660,self.old['seed'],2)[2*i:2*(i+1)]]}} for i in range(3)]}
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'r.json';p.write_text(json.dumps(r));self.assertEqual(verify_parity_receipt(p,sha(p),s,o,self.new),r)
-            for k,v in [('source_checkpoint_sha256','b'*64),('source_cursor',661),('test_sealed',False),('pass',False),('rows',r['rows'][:1]),('limits',{})]:
+            for k,v in [('source_checkpoint_sha256','b'*64),('source_cursor',661),('test_sealed',False),('immutable_source_model_optimizer_after_updates',False),('pass',False),('rows',r['rows'][:1]),('limits',{})]:
                 b=copy.deepcopy(r);b[k]=v;p.write_text(json.dumps(b))
                 with self.subTest(field=k),self.assertRaises(ValueError):verify_parity_receipt(p,sha(p),s,o,self.new)
             b=copy.deepcopy(r);b['rows'][0]['outputs']['speech']={'rel_l2':.7,'absmax':.7,'cosine':.5,'cpu_norm':1.,'gpu_norm':1.};p.write_text(json.dumps(b))

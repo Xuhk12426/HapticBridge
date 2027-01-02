@@ -158,12 +158,23 @@ def optimizer_copy_for_device(old):
     return s
 
 
+def load_isolated_optimizer_state(opt,source):
+    """Adam.load_state_dict may retain CPU tensor storage. Always clone the source.
+
+    This protects the immutable checkpoint snapshot from disposable updates and
+    same-device resume; optimizer state stays numerically identical at load.
+    """
+    cloned=copy.deepcopy(source)
+    opt.load_state_dict(cloned)
+    exact_tree_equal(source,opt.state_dict(),'optimizer loaded clone')
+
+
 def restore_model_optimizer(old,device,*,migration=False):
     model=LiteCASSK8().to(device=device,dtype=torch.float32)
     opt=torch.optim.Adam(model.parameters(),lr=1e-4,betas=(.9,.999),eps=1e-8,weight_decay=0.,foreach=False,fused=False)
     model.load_state_dict(old['model'],strict=True)
     expected=optimizer_copy_for_device(old['optimizer']) if migration else old['optimizer']
-    opt.load_state_dict(expected)
+    load_isolated_optimizer_state(opt,expected)
     exact_tree_equal(old['model'],model.state_dict(),'model')
     exact_tree_equal(expected,opt.state_dict(),'optimizer')
     # Noncapturable Adam leaves scalar step on CPU; moment tensors must follow parameter device.
