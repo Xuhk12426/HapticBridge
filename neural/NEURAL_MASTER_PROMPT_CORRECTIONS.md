@@ -17,3 +17,6 @@ The earlier public-domain-only interpretation is **not a legal requirement**. Ma
 ## Status addendum — 2027-01-01 UTC (no requirement changes)
 
 The final maintainer-selected architecture is recorded in [N-019](NEURAL_DECISIONS.md) and the current measured N1/N2 results and CPU findings in [N-020/N-021](NEURAL_DECISIONS.md). This status update does not revise the mandatory official DnR v3 foundation, rights/provenance rules, frozen-heldout requirements, production thresholds, acceptance gates, local-training gate or hardware qualification requirements in the original prompt and this correction. POC4 is limited isolated-source engineering evidence and has no POC GO. See [the handoff plan](NEURAL_CLOUD_HANDOFF.md).
+
+## 2027-01-01 17:00 Pacific — authoritative N1/N2 methodology replacement
+See [faithful LiteCASS-K8 baseline direction](NEURAL_LITECASS_BASELINE.md). The maintainer supersedes earlier alternative N1/N2 training objectives/curricula/datasets: fresh, jointly trained published methodology using actual DnR v3 aligned sources only. Adapt latency/streaming only after learning established; N3 paired research continues independently. Prior results preserved; all scope, original production acceptance and release restrictions unchanged.
