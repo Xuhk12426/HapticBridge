@@ -1,0 +1,505 @@
+{
+  "absolute_scale": "Input source features include raw normalized PCM level; candidate authored normalization prevents calibrated intensity target. No candidate waveform sent renderer.",
+  "fitstats": {
+    "algorithm": {
+      "final_grad_norm": 3.0572075435297442e-06,
+      "iterations": 3,
+      "objective": 0.6517569636031164,
+      "parameters": 4
+    },
+    "candidate": {
+      "final_grad_norm": 1.5515341563825678e-05,
+      "iterations": 25,
+      "objective": 0.6332840649649535,
+      "parameters": 38
+    },
+    "conditioned": {
+      "final_grad_norm": 4.1558642358621045e-05,
+      "iterations": 46,
+      "objective": 0.6008758275658578,
+      "parameters": 161
+    },
+    "shuffled": {
+      "final_grad_norm": 2.4387567261129544e-05,
+      "iterations": 51,
+      "objective": 0.6341497052408706,
+      "parameters": 161
+    }
+  },
+  "limits": "One small train-only internal development panel, all groups independent, no full official val/test or hardware. No rollout unless clear benefit over algorithm+candidate baseline, decisive accuracy and calibration supported. Clip pooling training-only reward, no causal runtime head claim.",
+  "model_scope": "NC-only, clip preference diagnostic, not haptic generation; no deployment / physical controller validation",
+  "paired_bootstrap": {
+    "algorithm": {
+      "conditioned_minus_comparator_decisive_accuracy": [
+        -0.042261904761904764,
+        -0.11547619047619048,
+        0.019642857142857146
+      ],
+      "conditioned_minus_comparator_logloss_improvement": [
+        0.003288311316477982,
+        -0.030160001661312455,
+        0.03602841515960716
+      ]
+    },
+    "analytic": {
+      "conditioned_minus_comparator_decisive_accuracy": [
+        0.04940476190476191,
+        -0.11785714285714284,
+        0.21369047619047618
+      ],
+      "conditioned_minus_comparator_logloss_improvement": [
+        0.04220643337463635,
+        -0.004192580164719928,
+        0.0876970515221895
+      ]
+    },
+    "candidate": {
+      "conditioned_minus_comparator_decisive_accuracy": [
+        -0.0041666666666666675,
+        -0.06607142857142857,
+        0.05952380952380952
+      ],
+      "conditioned_minus_comparator_logloss_improvement": [
+        0.005429989846892702,
+        -0.022800097566021672,
+        0.03279829590773173
+      ]
+    },
+    "shuffled": {
+      "conditioned_minus_comparator_decisive_accuracy": [
+        0.1392857142857143,
+        -0.1101190476190476,
+        0.37559523809523815
+      ],
+      "conditioned_minus_comparator_logloss_improvement": [
+        0.1099262160253493,
+        0.02479497032729884,
+        0.1945913932867016
+      ]
+    },
+    "tie": {
+      "conditioned_minus_comparator_decisive_accuracy": [
+        0.17142857142857143,
+        0.02136904761904766,
+        0.3142857142857142
+      ],
+      "conditioned_minus_comparator_logloss_improvement": [
+        0.05155756817318445,
+        -0.008900594336362108,
+        0.10980711694343805
+      ]
+    }
+  },
+  "plan_sha256": "07352e6c39850b20e7ce570d8c009b34c2baafa78c0aec2a0fc2a76ce327e916",
+  "rating_pair": {
+    "fit_decisive": 200,
+    "internal_dev_decisive": 89,
+    "permutation_invariant_decisive": 289,
+    "same_sign_aligned_strict": 369,
+    "soft_ties": 139,
+    "total": 666
+  },
+  "roles": {
+    "fit": 81,
+    "internal-development": 30
+  },
+  "scope": "NC Sound2Hap preference learning, 111 training originals only; all four candidates and two anonymous ratings; independent source/uploader groups; category-stratified metadata-hash internal development held out from fit; sealed official validation/test untouched.",
+  "scores": {
+    "algorithm": {
+      "fit": {
+        "brier": 0.10073743356502521,
+        "calibration_bins": [
+          {
+            "n": 162,
+            "observed": 0.32098765432098764,
+            "prediction": 0.3275133365206471
+          },
+          {
+            "n": 162,
+            "observed": 0.5185185185185185,
+            "prediction": 0.5193997676974067
+          },
+          {
+            "n": 162,
+            "observed": 0.6527777777777778,
+            "prediction": 0.6392317754028367
+          }
+        ],
+        "decisive_accuracy": 0.7825870646766169,
+        "decisive_groups": 67,
+        "decisive_pairs": 200,
+        "groups_used": 81,
+        "logloss": 0.6494020485972606,
+        "non_tie_accuracy": 0.698125,
+        "pairs": 486
+      },
+      "internal_dev": {
+        "brier": 0.1171454755656401,
+        "calibration_bins": [
+          {
+            "n": 60,
+            "observed": 0.29375,
+            "prediction": 0.3275133365206472
+          },
+          {
+            "n": 60,
+            "observed": 0.46458333333333335,
+            "prediction": 0.5193997676974068
+          },
+          {
+            "n": 60,
+            "observed": 0.6520833333333333,
+            "prediction": 0.6392317754028365
+          }
+        ],
+        "decisive_accuracy": 0.7136904761904762,
+        "decisive_groups": 28,
+        "decisive_pairs": 89,
+        "groups_used": 30,
+        "logloss": 0.6448779237032388,
+        "non_tie_accuracy": 0.6900000000000001,
+        "pairs": 180
+      }
+    },
+    "analytic": {
+      "fit": {
+        "brier": 0.11690235870010005,
+        "calibration_bins": [
+          {
+            "n": 3,
+            "observed": 0.25,
+            "prediction": 0.16502537041021112
+          },
+          {
+            "n": 68,
+            "observed": 0.36764705882352944,
+            "prediction": 0.32997448654678374
+          },
+          {
+            "n": 333,
+            "observed": 0.49286786786786785,
+            "prediction": 0.5055991399715635
+          },
+          {
+            "n": 77,
+            "observed": 0.6185064935064936,
+            "prediction": 0.6743054405881747
+          },
+          {
+            "n": 5,
+            "observed": 0.85,
+            "prediction": 0.8596534862299008
+          }
+        ],
+        "decisive_accuracy": 0.6121890547263682,
+        "decisive_groups": 67,
+        "decisive_pairs": 200,
+        "groups_used": 81,
+        "logloss": 0.6833389414397955,
+        "non_tie_accuracy": 0.6004166666666666,
+        "pairs": 486
+      },
+      "internal_dev": {
+        "brier": 0.13603874532618404,
+        "calibration_bins": [
+          {
+            "n": 2,
+            "observed": 0.0,
+            "prediction": 0.18346544779349278
+          },
+          {
+            "n": 27,
+            "observed": 0.4027777777777778,
+            "prediction": 0.3302030656641947
+          },
+          {
+            "n": 114,
+            "observed": 0.4473684210526316,
+            "prediction": 0.5082044886270551
+          },
+          {
+            "n": 31,
+            "observed": 0.5564516129032258,
+            "prediction": 0.6984615264695482
+          },
+          {
+            "n": 6,
+            "observed": 0.9166666666666666,
+            "prediction": 0.8421387729245534
+          }
+        ],
+        "decisive_accuracy": 0.6220238095238094,
+        "decisive_groups": 28,
+        "decisive_pairs": 89,
+        "groups_used": 30,
+        "logloss": 0.6837960457613972,
+        "non_tie_accuracy": 0.5905555555555555,
+        "pairs": 180
+      }
+    },
+    "candidate": {
+      "fit": {
+        "brier": 0.0914824109061564,
+        "calibration_bins": [
+          {
+            "n": 16,
+            "observed": 0.1640625,
+            "prediction": 0.16430852630012738
+          },
+          {
+            "n": 132,
+            "observed": 0.3115530303030303,
+            "prediction": 0.31357344667830295
+          },
+          {
+            "n": 185,
+            "observed": 0.46756756756756757,
+            "prediction": 0.5018358840674919
+          },
+          {
+            "n": 144,
+            "observed": 0.7135416666666666,
+            "prediction": 0.6667621397256122
+          },
+          {
+            "n": 9,
+            "observed": 0.9722222222222222,
+            "prediction": 0.8398491646650834
+          }
+        ],
+        "decisive_accuracy": 0.799502487562189,
+        "decisive_groups": 67,
+        "decisive_pairs": 200,
+        "groups_used": 81,
+        "logloss": 0.6286105781231135,
+        "non_tie_accuracy": 0.7170833333333333,
+        "pairs": 486
+      },
+      "internal_dev": {
+        "brier": 0.11845406483401609,
+        "calibration_bins": [
+          {
+            "n": 3,
+            "observed": 0.3333333333333333,
+            "prediction": 0.17904561290720378
+          },
+          {
+            "n": 43,
+            "observed": 0.25872093023255816,
+            "prediction": 0.32759464822328555
+          },
+          {
+            "n": 80,
+            "observed": 0.4765625,
+            "prediction": 0.5109883519778158
+          },
+          {
+            "n": 52,
+            "observed": 0.6274038461538461,
+            "prediction": 0.6651284840816406
+          },
+          {
+            "n": 2,
+            "observed": 0.875,
+            "prediction": 0.8329922230207729
+          }
+        ],
+        "decisive_accuracy": 0.675595238095238,
+        "decisive_groups": 28,
+        "decisive_pairs": 89,
+        "groups_used": 30,
+        "logloss": 0.6470196022336536,
+        "non_tie_accuracy": 0.6449999999999999,
+        "pairs": 180
+      }
+    },
+    "conditioned": {
+      "fit": {
+        "brier": 0.07351710050953682,
+        "calibration_bins": [
+          {
+            "n": 41,
+            "observed": 0.11280487804878049,
+            "prediction": 0.1524989824067461
+          },
+          {
+            "n": 118,
+            "observed": 0.2934322033898305,
+            "prediction": 0.31266018996808614
+          },
+          {
+            "n": 169,
+            "observed": 0.48298816568047337,
+            "prediction": 0.504682708393532
+          },
+          {
+            "n": 136,
+            "observed": 0.734375,
+            "prediction": 0.6829290256172424
+          },
+          {
+            "n": 22,
+            "observed": 0.9545454545454546,
+            "prediction": 0.8542906859063834
+          }
+        ],
+        "decisive_accuracy": 0.8532338308457712,
+        "decisive_groups": 67,
+        "decisive_pairs": 200,
+        "groups_used": 81,
+        "logloss": 0.5872960071379859,
+        "non_tie_accuracy": 0.7879166666666666,
+        "pairs": 486
+      },
+      "internal_dev": {
+        "brier": 0.11582042139243655,
+        "calibration_bins": [
+          {
+            "n": 11,
+            "observed": 0.20454545454545456,
+            "prediction": 0.14933090211761907
+          },
+          {
+            "n": 49,
+            "observed": 0.2857142857142857,
+            "prediction": 0.31304847632292665
+          },
+          {
+            "n": 59,
+            "observed": 0.5169491525423728,
+            "prediction": 0.5040021321783257
+          },
+          {
+            "n": 54,
+            "observed": 0.5949074074074074,
+            "prediction": 0.675774616264662
+          },
+          {
+            "n": 7,
+            "observed": 0.8214285714285714,
+            "prediction": 0.845582894845386
+          }
+        ],
+        "decisive_accuracy": 0.6714285714285714,
+        "decisive_groups": 28,
+        "decisive_pairs": 89,
+        "groups_used": 30,
+        "logloss": 0.6415896123867608,
+        "non_tie_accuracy": 0.6444444444444444,
+        "pairs": 180
+      }
+    },
+    "shuffled": {
+      "fit": {
+        "brier": 0.14737623241770428,
+        "calibration_bins": [
+          {
+            "n": 12,
+            "observed": 0.4166666666666667,
+            "prediction": 0.1697620596522659
+          },
+          {
+            "n": 115,
+            "observed": 0.5434782608695652,
+            "prediction": 0.3166365023902584
+          },
+          {
+            "n": 249,
+            "observed": 0.49748995983935745,
+            "prediction": 0.49820675646441814
+          },
+          {
+            "n": 109,
+            "observed": 0.46215596330275227,
+            "prediction": 0.6685612733370868
+          },
+          {
+            "n": 1,
+            "observed": 0.0,
+            "prediction": 0.8064962661980626
+          }
+        ],
+        "decisive_accuracy": 0.4524875621890547,
+        "decisive_groups": 67,
+        "decisive_pairs": 200,
+        "groups_used": 81,
+        "logloss": 0.7495571737287281,
+        "non_tie_accuracy": 0.4947916666666667,
+        "pairs": 486
+      },
+      "internal_dev": {
+        "brier": 0.16715878853411872,
+        "calibration_bins": [
+          {
+            "n": 3,
+            "observed": 0.375,
+            "prediction": 0.16411533223310157
+          },
+          {
+            "n": 41,
+            "observed": 0.5396341463414634,
+            "prediction": 0.32762656733229306
+          },
+          {
+            "n": 78,
+            "observed": 0.46153846153846156,
+            "prediction": 0.49571486470313303
+          },
+          {
+            "n": 52,
+            "observed": 0.41586538461538464,
+            "prediction": 0.6631154848147254
+          },
+          {
+            "n": 6,
+            "observed": 0.625,
+            "prediction": 0.8408465198297782
+          }
+        ],
+        "decisive_accuracy": 0.5321428571428571,
+        "decisive_groups": 28,
+        "decisive_pairs": 89,
+        "groups_used": 30,
+        "logloss": 0.7515158284121101,
+        "non_tie_accuracy": 0.5266666666666666,
+        "pairs": 180
+      }
+    },
+    "tie": {
+      "fit": {
+        "brier": 0.12210648148148151,
+        "calibration_bins": [
+          {
+            "n": 486,
+            "observed": 0.4974279835390947,
+            "prediction": 0.5
+          }
+        ],
+        "decisive_accuracy": 0.5,
+        "decisive_groups": 67,
+        "decisive_pairs": 200,
+        "groups_used": 81,
+        "logloss": 0.6931471805599453,
+        "non_tie_accuracy": 0.5,
+        "pairs": 486
+      },
+      "internal_dev": {
+        "brier": 0.14071180555555557,
+        "calibration_bins": [
+          {
+            "n": 180,
+            "observed": 0.4701388888888889,
+            "prediction": 0.5
+          }
+        ],
+        "decisive_accuracy": 0.5,
+        "decisive_groups": 28,
+        "decisive_pairs": 89,
+        "groups_used": 30,
+        "logloss": 0.693147180559945,
+        "non_tie_accuracy": 0.5,
+        "pairs": 180
+      }
+    }
+  }
+}

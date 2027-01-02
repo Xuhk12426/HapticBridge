@@ -1,0 +1,119 @@
+{
+  "coarse_correlations": {
+    "0.1": {
+      "-0.1": {
+        "audio_acceleration_spearman": {
+          "median_trial_macro": 0.31890503708814905,
+          "sensor_rows": 30,
+          "trial_groups": 6
+        },
+        "renderer_acceleration_spearman": {
+          "median_trial_macro": 0.18792513425681698,
+          "sensor_rows": 22,
+          "trial_groups": 6
+        }
+      },
+      "0": {
+        "audio_acceleration_spearman": {
+          "median_trial_macro": 0.41875303933890273,
+          "sensor_rows": 30,
+          "trial_groups": 6
+        },
+        "renderer_acceleration_spearman": {
+          "median_trial_macro": 0.39549494585249145,
+          "sensor_rows": 22,
+          "trial_groups": 6
+        }
+      },
+      "0.1": {
+        "audio_acceleration_spearman": {
+          "median_trial_macro": 0.4292164579439779,
+          "sensor_rows": 30,
+          "trial_groups": 6
+        },
+        "renderer_acceleration_spearman": {
+          "median_trial_macro": 0.4301322078397473,
+          "sensor_rows": 22,
+          "trial_groups": 6
+        }
+      }
+    },
+    "0.25": {
+      "-0.1": {
+        "audio_acceleration_spearman": {
+          "median_trial_macro": 0.4288011988011988,
+          "sensor_rows": 30,
+          "trial_groups": 6
+        },
+        "renderer_acceleration_spearman": {
+          "median_trial_macro": 0.3206820428684034,
+          "sensor_rows": 22,
+          "trial_groups": 6
+        }
+      },
+      "0": {
+        "audio_acceleration_spearman": {
+          "median_trial_macro": 0.5107592407592407,
+          "sensor_rows": 30,
+          "trial_groups": 6
+        },
+        "renderer_acceleration_spearman": {
+          "median_trial_macro": 0.5164631657544083,
+          "sensor_rows": 22,
+          "trial_groups": 6
+        }
+      },
+      "0.1": {
+        "audio_acceleration_spearman": {
+          "median_trial_macro": 0.5370706744236156,
+          "sensor_rows": 30,
+          "trial_groups": 6
+        },
+        "renderer_acceleration_spearman": {
+          "median_trial_macro": 0.5752940678466125,
+          "sensor_rows": 22,
+          "trial_groups": 6
+        }
+      }
+    }
+  },
+  "counts": {
+    "bank_participants": 11,
+    "bank_sensor_rows": 2270,
+    "bank_trials": 454,
+    "identity_parity": 30,
+    "native_audio_fullscale_samples": 0,
+    "nonzero_renderer_hops": 813,
+    "quiet_native_hops": 21900,
+    "quiet_renderer_active_hops": 118,
+    "renderer_active_sensor_rows": 22,
+    "renderer_active_subject_groups": 3,
+    "renderer_active_trial_groups": 6,
+    "selected_sensor_rows": 30,
+    "selected_subjects": 3,
+    "selected_trial_groups": 6,
+    "sensor_fullscale_samples": 0,
+    "threshold_active_hops": 632,
+    "total_renderer_hops": 25093,
+    "valid_PCM16": 30
+  },
+  "duration_difference_s_quantiles": [
+    -0.00027486321680303405,
+    2.8936658865497122e-05,
+    0.0009078298726246103
+  ],
+  "native_rms_quantiles": [
+    0.004358340564293042,
+    0.011536792783250196,
+    0.02697357279037509
+  ],
+  "plan_sha256": "0a91d9c258203128faa79bc462d34ebd2a1115557e0659241b21efc3a283247e",
+  "renderer": {
+    "bridge": "e47754d188f2e802e30fd60e31aeda5b63d2650515aac72d3b46899e5e1188e4",
+    "core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672",
+    "reference": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a"
+  },
+  "runner_sha256": "1beeeadd911aadff84380ac53cdfce72bd1615827ae02346147d809d0fa46fd0",
+  "scope": "CC BY4 physical close-door native support, 6 trial group/3 participant/5 sensor captures; same scene/sensor captures not independent; one room, one contact scenario; no training, no calibrated device/sensor target, no silence forced to activate. Publisher shifted audio to correlation when possible, no exact timestamps; coarse \u00b1100ms sensitivity only."
+}

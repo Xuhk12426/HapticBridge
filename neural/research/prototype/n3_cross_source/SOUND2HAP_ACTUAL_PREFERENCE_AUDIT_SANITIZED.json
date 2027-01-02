@@ -1,0 +1,16 @@
+{
+  "scope": "train-only NC independent structural checks and exact reproducibility; no official sealed eval or physical claim",
+  "counts": {
+    "originals": 111,
+    "pair_permutation_exhaustive": 666,
+    "decisive": 289,
+    "decisive_internal-development": 89,
+    "soft_ties": 139,
+    "decisive_fit": 200,
+    "publisher_sha_verified": 555
+  },
+  "all_group_keys_disjoint": true,
+  "fit_only_normalization_and_optimization": "reviewed run.py: mu/std and pair objective mask restrict fit; source features on dev only used for scoring; fixed regularization; no category or family ID features",
+  "limitation": "Algorithm identity is included in both waveform-conditioned models; fair algorithm prior comparison but cannot port directly to arbitrary native-renderer PCM lacking candidate algorithm label. No domain bridge unless separately prospectively validated. Aggregate feature diagnostic does not establish temporal causality runtime or preference reward. Actual decisive interval ordering cannot recover hidden rater identities.",
+  "reproduction_equal": true
+}
